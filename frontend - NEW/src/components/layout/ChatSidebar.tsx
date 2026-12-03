@@ -421,7 +421,7 @@ export const ChatSidebar: React.FC = () => {
                     </Button>
                     <div 
                       className="relative cursor-pointer hover:scale-105 transition-transform"
-                      onClick={() => selectedRecipient && openProfile(selectedRecipient.id)}
+                      onClick={() => selectedRecipient && openProfile(Number(selectedRecipient.id))}
                     >
                       <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 font-black">
                         {selectedRecipient.name?.[0]}

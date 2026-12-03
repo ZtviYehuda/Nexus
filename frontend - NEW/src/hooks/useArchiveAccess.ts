@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { format, isBefore, startOfDay, subMonths } from "date-fns";
-import { apiClient } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
+import apiClient from "@/config/api.client";
+import { useAuthContext } from "@/context/AuthContext";
 
 export interface ArchiveGrant {
   id?: string;
@@ -14,7 +14,7 @@ export interface ArchiveGrant {
 }
 
 export function useArchiveAccess() {
-  const { user } = useAuth();
+  const { user } = useAuthContext();
   const [grants, setGrants] = useState<ArchiveGrant[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 

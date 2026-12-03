@@ -27,7 +27,8 @@ def create_app() -> Flask:
     app.config["JWT_SECRET_KEY"] = settings.JWT_SECRET_KEY
     
     # 4. Enable Cross-Origin Resource Sharing (CORS)
-    CORS(app, resources={r"/*": {"origins": "*"}})
+    cors_origins = "*" if settings.CORS_ORIGINS == ["*"] else settings.CORS_ORIGINS
+    CORS(app, resources={r"/*": {"origins": cors_origins}}, supports_credentials=cors_origins != "*")
     
     # 5. Initialize JWT Manager
     jwt.init_app(app)
@@ -41,6 +42,10 @@ def create_app() -> Flask:
         
     # 7. Register request logging middleware
     register_request_logging(app)
+
+    # Global authentication guard: every non-public endpoint requires a valid access token
+    from app.middleware.require_auth import init_require_auth_middleware
+    init_require_auth_middleware(app)
     
     # 8. Register tenant context middleware
     from app.middleware.tenant_context import init_tenant_context_middleware

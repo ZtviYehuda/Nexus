@@ -1,6 +1,17 @@
 from flask import jsonify, Response
 from typing import Any, Optional, Tuple
 
+
+def _json_safe(value: Any) -> Any:
+    """Recursively converts values (e.g. exceptions inside pydantic e.errors()) into JSON-safe types."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_json_safe(v) for v in value]
+    return str(value)
+
 class ApiResponse:
     """Standardized API JSON response generator."""
     
@@ -35,7 +46,7 @@ class ApiResponse:
             "error": {
                 "code": error_code,
                 "message": message,
-                "details": details
+                "details": _json_safe(details)
             }
         }
         return jsonify(response_body), status_code

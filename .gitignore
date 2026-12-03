@@ -36,3 +36,16 @@ htmlcov/
 Thumbs.db
 
 .vercel
+
+# TLS certificates / private keys (never commit)
+*.key
+*.pem
+*.crt
+
+# Local databases & user uploads
+*.db
+*.sqlite3
+backend/app/uploads/
+
+# Frontend build output
+frontend - NEW/dist/

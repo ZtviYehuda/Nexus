@@ -93,7 +93,7 @@ export const AppModalContent = React.forwardRef<
 });
 AppModalContent.displayName = "AppModalContent";
 
-export interface AppModalHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface AppModalHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
   iconVariant?: VariantProps<typeof headerIconVariants>["variant"];
   iconClassName?: string;

@@ -77,6 +77,12 @@ def mock_db():
         yield mock_cur
 
 
+
+@pytest.fixture(autouse=True)
+def _default_effective_scope(effective_scope):
+    """Default org scope for this module's commander user (see conftest.effective_scope)."""
+    effective_scope(["unit-uuid-555", "unit-uuid-child1"])
+
 def test_commander_dashboard_scope_limitation(client, mock_db, app):
     """Test that commander gets blocked with 403 when trying to access an unauthorized unit ID."""
     with app.app_context():

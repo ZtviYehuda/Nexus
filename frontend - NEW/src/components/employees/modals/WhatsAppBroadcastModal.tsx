@@ -1,4 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { authFetch } from "@/config/api.client";
+import { getEndpoint } from "@/features/whatsapp/whatsappShared";
+import type { DepartmentNode } from "@/types/employee.types";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AppModalContent, AppModalHeader, AppModalBody, AppModalFooter } from "@/components/common/AppModal";
 import { Button } from "@/components/ui/button";
@@ -40,30 +43,6 @@ interface CustomGroup {
   createdAt?: string;
 }
 
-const getGatewayUrl = () => {
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    return "http://localhost:3001";
-  }
-  return "/api/messaging";
-};
-
-const getEndpoint = (path: string) => {
-  const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    const target = cleanPath.startsWith("/api") ? cleanPath : `/api${cleanPath}`;
-    return `http://localhost:3001${target.replace("/api/messaging", "/api")}`;
-  }
-  if (cleanPath.startsWith("/api/messaging")) {
-    return cleanPath;
-  }
-  return cleanPath.replace("/api/whatsapp", "/api/messaging/whatsapp");
-};
 
 const TEMPLATE_PRESETS = [
   {
@@ -93,7 +72,8 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   onOpenChange,
 }) => {
   const { user } = useAuthContext();
-  const { employees: rawEmployees, structure, loading, fetchEmployees, getStructure } = useEmployees();
+  const { employees: rawEmployees, loading, fetchEmployees, getStructure } = useEmployees();
+  const [structure, setStructure] = useState<DepartmentNode[]>([]);
   const employees = useMemo(() => (Array.isArray(rawEmployees) ? rawEmployees : []), [rawEmployees]);
   
   const [targetType, setTargetType] = useState<"employees" | "groups">("employees");
@@ -135,7 +115,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   const checkGatewayStatus = useCallback(async () => {
     try {
       const endpoint = getEndpoint("/api/whatsapp/status");
-      const res = await fetch(endpoint);
+      const res = await authFetch(endpoint);
       if (res.ok) {
         const data = await res.json();
         setGatewayStatus(data.status === "connected" ? "connected" : "disconnected");
@@ -177,7 +157,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   useEffect(() => {
     if (open) {
       fetchEmployees();
-      if (getStructure) getStructure();
+      getStructure().then((s) => setStructure(Array.isArray(s) ? s : []));
       loadStoredGroups();
       checkGatewayStatus();
       setBroadcastMode(false);
@@ -420,7 +400,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
 
           const endpoint = getEndpoint("/api/whatsapp/broadcast");
 
-          const res = await fetch(endpoint, {
+          const res = await authFetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ targets, message: message.trim(), delayMs: 400 }),
@@ -445,7 +425,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
             const group = selectedGroupsList[i];
             if (group.link) {
               try {
-                const res = await fetch(endpoint, {
+                const res = await authFetch(endpoint, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ target: group.link, message: message.trim() }),

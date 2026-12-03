@@ -1,178 +1,23 @@
 import React, { useState, useEffect, useMemo } from "react";
-import {
-  MessageSquare,
-  Send,
-  History,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  X,
-  Settings,
-  Search,
-  User,
-  Activity,
-  Archive,
-  RefreshCw,
-  ChevronLeft,
-  ChevronDown,
-  ShieldCheck,
-  Download,
-  Eye,
-  Filter,
-  Loader2,
-  Trash2,
-  Plus,
-  Users,
-  GitPullRequest,
-  ArrowRight,
-  RotateCcw,
-  Clock,
-  Calendar,
-  HelpCircle,
-  Bug,
-  Lightbulb,
-  Sparkles,
-  Headphones,
-} from "lucide-react";
+import { MessageSquare, Send, History, AlertCircle, CheckCircle2, XCircle, X, Search, Activity, Archive, RefreshCw, ChevronLeft, ChevronDown, ShieldCheck, Download, Eye, Filter, Loader2, Trash2, Plus, Users, GitPullRequest, ArrowRight, RotateCcw, Clock, Calendar } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "react-router-dom";
 import apiClient from "../config/api.client";
 import { toast } from "sonner";
-import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { cn, extractErrorMessage } from "../lib/utils";
 import { Card } from "../components/ui/card";
 import { useAuthContext } from "../context/AuthContext";
 import { useChat } from "@/context/ChatContext";
-import { Dialog, DialogContent } from "../components/ui/dialog";
+import { Dialog } from "../components/ui/dialog";
 import { useNotifications } from "../hooks/useNotifications";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "../components/ui/popover";
-
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { PageHeader } from "@/components/layout/PageHeader";
 import type { SupportTicket, Ticket } from "@/types/feedback.types";
 import { WhatsAppBroadcastTab } from "@/components/messaging/WhatsAppBroadcastTab";
-
-const parseDateSafe = (dateStr: any) => {
-  if (!dateStr) return new Date(0);
-  if (dateStr instanceof Date) return dateStr;
-
-  if (
-    typeof dateStr === "string" &&
-    !dateStr.endsWith("Z") &&
-    !/[+-]\d{2}:\d{2}$/.test(dateStr)
-  ) {
-    const parts = dateStr.split(/[-T:]/);
-    if (parts.length >= 5) {
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      const hour = parseInt(parts[3], 10);
-      const minute = parseInt(parts[4], 10);
-      const second = parts[5] ? parseFloat(parts[5]) : 0;
-      return new Date(year, month, day, hour, minute, second);
-    }
-  }
-  return new Date(dateStr);
-};
-
-const getScreenshotUrl = (url?: string) => {
-  if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  const baseURL = apiClient.defaults.baseURL || "";
-  if (baseURL.startsWith("http://") || baseURL.startsWith("https://")) {
-    const origin = baseURL.replace(/\/api$/, "");
-    return `${origin}${url}`;
-  }
-  return url;
-};
-
-const isSupportAlias = (id: any) => {
-  if (!id) return false;
-  const s = String(id).toLowerCase();
-  return ["1", "admin", "admin-support", "691b0694-1c0f-49de-9213-1f4ed4ea2936"].includes(s);
-};
-
-const isSameContactId = (id1: any, id2: any) => {
-  if (id1 === null || id1 === undefined || id2 === null || id2 === undefined) return false;
-  const s1 = String(id1).toLowerCase();
-  const s2 = String(id2).toLowerCase();
-  if (s1 === s2) return true;
-  if (isSupportAlias(s1) && isSupportAlias(s2)) return true;
-  return false;
-};
-
-export type TicketCategoryType =
-  | "archive_restore"
-  | "support"
-  | "bug"
-  | "improvement"
-  | "feature";
-
-export const normalizeCategory = (
-  category?: string,
-  title?: string,
-): TicketCategoryType => {
-  const cat = (category || "").toLowerCase().trim();
-  const t = (title || "").toLowerCase().trim();
-
-  // Archive restore requests
-  if (
-    cat === "archive_restore" ||
-    cat.includes("ארכיון") ||
-    cat.includes("שחזור") ||
-    t.includes("שחזור מהארכיון") ||
-    t.includes("שחזור ארכיון")
-  ) {
-    return "archive_restore";
-  }
-
-  // Bug reports
-  if (
-    cat === "bug" ||
-    cat.includes("באג") ||
-    cat.includes("תקלה") ||
-    t.includes("באג") ||
-    t.includes("תקלה")
-  ) {
-    return "bug";
-  }
-
-  // Improvement suggestions
-  if (
-    cat === "improvement" ||
-    cat.includes("שיפור") ||
-    cat.includes("הצעה") ||
-    t.includes("שיפור")
-  ) {
-    return "improvement";
-  }
-
-  // New feature requests
-  if (
-    cat === "feature" ||
-    cat.includes("פיצ'ר") ||
-    cat.includes("יכולת חדשה") ||
-    t.includes("פיצ'ר")
-  ) {
-    return "feature";
-  }
-
-  // General support / help
-  return "support";
-};
-
-const feedbackCategoryLabels: Record<string, string> = {
-  archive_restore: "שחזור ארכיון",
-  support: "קריאת תמיכה",
-  bug: "דיווח על באג",
-  improvement: "הצעה לשיפור",
-  feature: "פיצ'ר חדש",
-};
+import { TabItem, MobileBottomNavLink } from "@/features/feedback/feedbackNavItems";
+import { getScreenshotUrl, isSupportAlias, isSameContactId, normalizeCategory, feedbackCategoryLabels } from "@/features/feedback/feedbackUtils";
 
 const FeedbackPage = () => {
   const { user: currentUser } = useAuthContext();
@@ -3649,9 +3494,7 @@ const FeedbackPage = () => {
               <MobileBottomNavLink
                 label="הודעות"
                 icon={MessageSquare}
-                active={
-                  activeTab === "messages" || activeTab === "whatsapp-broadcast"
-                }
+                active={false}
                 onClick={() => {
                   setActiveTab("messages");
                   setSearchParams({ tab: "messages" });
@@ -3688,147 +3531,5 @@ const FeedbackPage = () => {
   );
 };
 
-function TabItem({
-  id,
-  label,
-  active,
-  onClick,
-  className,
-  badge,
-  icon: Icon,
-}: {
-  id?: string;
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  className?: string;
-  badge?: number;
-  icon?: any;
-}) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={cn(
-        "relative flex items-center gap-2 h-9 px-3.5 rounded-xl transition-all font-semibold text-xs whitespace-nowrap shrink-0 select-none cursor-pointer",
-        active
-          ? "bg-card text-foreground font-bold shadow-xs border border-border/60"
-          : "text-muted-foreground hover:text-foreground hover:bg-background/50",
-        className,
-      )}
-    >
-      {Icon && (
-        <Icon
-          className={cn(
-            "w-4 h-4 shrink-0 transition-colors",
-            active ? "text-primary" : "text-muted-foreground",
-          )}
-        />
-      )}
-      <span className={cn(active && "font-bold text-foreground")}>{label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span
-          className={cn(
-            "text-[10px] font-black h-4 min-w-[16px] px-1.5 rounded-full flex items-center justify-center leading-none",
-            active
-              ? "bg-primary/10 text-primary"
-              : "bg-destructive text-destructive-foreground",
-          )}
-        >
-          {badge}
-        </span>
-      )}
-    </button>
-  );
-}
-
-function MobileBottomNavLink({
-  id,
-  label,
-  icon: Icon,
-  active,
-  onClick,
-  badge,
-}: {
-  id?: string;
-  label: string;
-  icon: any;
-  active: boolean;
-  onClick: () => void;
-  badge?: number;
-}) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={`relative flex flex-col items-center justify-center w-full h-full space-y-1 ${
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      <div
-        className={`p-1.5 rounded-xl transition-all ${active ? "bg-primary/10" : "bg-transparent"}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <span className="text-[10px] font-bold">{label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span className="absolute top-1 right-[calc(50%-18px)] bg-destructive text-destructive-foreground text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm animate-pulse">
-          {badge}
-        </span>
-      )}
-      {active && (
-        <span className="absolute bottom-0 w-8 h-1 bg-primary rounded-t-full " />
-      )}
-    </button>
-  );
-}
-
-function StatItem({
-  label,
-  value,
-  sub,
-  icon: Icon,
-  color,
-  bgColor,
-  className,
-}: any) {
-  return (
-    <Card
-      className={cn(
-        "group relative overflow-hidden p-3 sm:p-4 rounded-xl sm:rounded-2xl transition-all flex items-center justify-between bg-card/80 border-border/40 hover:bg-accent/30 hover:border-primary/20",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between w-full gap-2">
-        <div className="space-y-0.5 text-right min-w-0 flex-1">
-          <p className="text-[9px] sm:text-[11px] font-bold text-muted-foreground/80 uppercase tracking-wide leading-none truncate">
-            {label}
-          </p>
-          <p
-            className={cn(
-              "text-base sm:text-xl font-black tracking-tight leading-none mt-1",
-              color || "text-foreground",
-            )}
-          >
-            {value}
-          </p>
-          {sub && (
-            <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground/50 leading-none mt-1">
-              {sub}
-            </p>
-          )}
-        </div>
-        <div
-          className={cn(
-            "w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105 shrink-0 shadow-sm",
-            bgColor,
-          )}
-        >
-          <Icon className={cn("w-4 h-4 sm:w-5 sm:h-5", color)} />
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 export default FeedbackPage;

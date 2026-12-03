@@ -902,10 +902,10 @@ export default function MainLayout() {
                           <button
                             onClick={
                               notificationTab === "active"
-                                ? refreshAlerts
+                                ? () => refreshAlerts()
                                 : notificationTab === "history"
-                                  ? fetchHistory
-                                  : () => {}
+                                  ? () => fetchHistory()
+                                  : undefined
                             }
                             className="text-[10px] font-black text-muted-foreground hover:text-primary hover:underline"
                           >

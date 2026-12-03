@@ -95,6 +95,12 @@ def mock_db():
         yield mock_cur
 
 
+
+@pytest.fixture(autouse=True)
+def _default_effective_scope(effective_scope):
+    """Default org scope for this module's commander user (see conftest.effective_scope)."""
+    effective_scope(["unit-uuid-555"])
+
 def test_direct_status_mode(client, mock_db, app):
     """Test assigning daily status under DIRECT_STATUS mode restricts shift parameters."""
     with app.app_context():
@@ -182,8 +188,9 @@ def test_shift_based_mode(client, mock_db, app):
     assert res_data["data"]["shift_type_id"] == "shift-uuid-morning"
 
 
-def test_commander_only_access(client, mock_db, app):
+def test_commander_only_access(client, mock_db, app, effective_scope):
     """Test that unauthorized users lacking permissions are blocked from planning endpoints."""
+    effective_scope([])  # user without any organizational scope
     with app.app_context():
         token = create_access_token(identity="user-uuid-123", additional_claims={"tenant_id": "tenant-uuid-456"})
 

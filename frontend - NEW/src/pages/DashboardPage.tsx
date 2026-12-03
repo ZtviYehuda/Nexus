@@ -332,14 +332,14 @@ export default function DashboardPage() {
           setSelectedDeptId(user.assigned_department_id.toString());
         if (user.assigned_section_id)
           setSelectedSectionId(user.assigned_section_id.toString());
-        setSelectedTeamId((user.commands_team_id || user.assigned_team_id).toString());
+        setSelectedTeamId(String(user.commands_team_id || user.assigned_team_id));
       } else if (user.commands_section_id || user.assigned_section_id) {
         if (user.assigned_department_id)
           setSelectedDeptId(user.assigned_department_id.toString());
-        setSelectedSectionId((user.commands_section_id || user.assigned_section_id).toString());
+        setSelectedSectionId(String(user.commands_section_id || user.assigned_section_id));
         setSelectedTeamId("");
       } else if (user.commands_department_id || user.assigned_department_id) {
-        setSelectedDeptId((user.commands_department_id || user.assigned_department_id).toString());
+        setSelectedDeptId(String(user.commands_department_id || user.assigned_department_id));
         setSelectedSectionId("");
         setSelectedTeamId("");
       }
@@ -492,7 +492,7 @@ export default function DashboardPage() {
       | "reset",
     value?: any,
   ) => {
-    if (type === "reset" || type === "clearAll") {
+    if (type === "reset") {
       localStorage.removeItem("dashboard_filters");
       if (isTopLevelCommander) {
         setSelectedDeptId("");
@@ -501,15 +501,15 @@ export default function DashboardPage() {
       } else if (user?.commands_team_id || user?.assigned_team_id) {
         if (user?.assigned_department_id) setSelectedDeptId(user.assigned_department_id.toString());
         if (user?.assigned_section_id) setSelectedSectionId(user.assigned_section_id.toString());
-        setSelectedTeamId((user.commands_team_id || user.assigned_team_id).toString());
+        setSelectedTeamId(String(user.commands_team_id || user.assigned_team_id));
       } else if (user?.commands_section_id || user?.assigned_section_id) {
         if (user?.assigned_department_id) {
           setSelectedDeptId(user.assigned_department_id.toString());
         }
-        setSelectedSectionId((user.commands_section_id || user.assigned_section_id).toString());
+        setSelectedSectionId(String(user.commands_section_id || user.assigned_section_id));
         setSelectedTeamId("");
       } else if (user?.commands_department_id || user?.assigned_department_id) {
-        setSelectedDeptId((user.commands_department_id || user.assigned_department_id).toString());
+        setSelectedDeptId(String(user.commands_department_id || user.assigned_department_id));
         setSelectedSectionId("");
         setSelectedTeamId("");
       } else {

@@ -22,22 +22,19 @@ def require_permission(permission: str, scope: ScopeType = ScopeType.ORGANIZATIO
     def decorator(fn):
         @wraps(fn)
         def wrapper(*args, **kwargs):
-            # 1. Verify JWT presence (with optional fallback for dev environments)
-            try:
-                verify_jwt_in_request(optional=True)
-            except Exception:
-                pass
-            
-            user_id = get_jwt_identity() or "default-user"
-            claims = get_jwt() if get_jwt_identity() else {}
+            # 1. A valid access token is mandatory (raises 401 when missing/invalid)
+            verify_jwt_in_request()
+
+            user_id = get_jwt_identity()
+            claims = get_jwt() or {}
             tenant_id = claims.get("tenant_id") or "default-tenant"
 
-            # Admins & system users possess global permission to create/manage users
-            if claims.get("is_admin", False) or user_id in ["admin", "default-user"]:
+            # Real (non-impersonated) admins have global access
+            if not claims.get("is_impersonated") and (claims.get("is_admin", False) or user_id == "admin"):
                 return fn(*args, **kwargs)
 
             # 2. Resolve complete AuthorizationContext (with inherited subtrees closure)
-            ctx = resolve_access_scope(user_id, tenant_id)
+            ctx = resolve_access_scope(user_id, tenant_id, claims=claims)
 
             # Try to safely read parameters from JSON body if present
             json_data = {}
@@ -55,8 +52,11 @@ def require_permission(permission: str, scope: ScopeType = ScopeType.ORGANIZATIO
                 request.view_args.get("unit_id") or 
                 request.view_args.get("org_unit_id") or 
                 request.args.get("org_unit_id") or
+                request.args.get("unit_id") or
+                request.args.get("organization_unit_id") or
                 json_data.get("org_unit_id") or
-                json_data.get("unit_id")
+                json_data.get("unit_id") or
+                json_data.get("organization_unit_id")
             )
             
             resource_owner_id = (

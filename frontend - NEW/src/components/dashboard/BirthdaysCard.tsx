@@ -32,6 +32,8 @@ interface BirthdayEmployee {
   phone_number?: string;
   day: number;
   month: number;
+  day_of_week?: string;
+  date?: string;
 }
 
 interface BirthdaysCardProps {

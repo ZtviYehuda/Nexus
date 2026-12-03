@@ -326,8 +326,8 @@ export const EmployeeDetailsModal: React.FC<EmployeeDetailsModalProps> = ({
                     onClick={() => {
                       if (!isCommanderOrAdmin) return;
                       const isSelected =
-                        searchParams.get("dept") === employee.department_name;
-                      navigate(
+                        new URLSearchParams(router.state.location.search).get("dept") === employee.department_name;
+                      router.navigate(
                         isSelected
                           ? "/employees"
                           : `/employees?dept=${encodeURIComponent(employee.department_name || "")}`,
@@ -354,8 +354,8 @@ export const EmployeeDetailsModal: React.FC<EmployeeDetailsModalProps> = ({
                     onClick={() => {
                       if (!isCommanderOrAdmin) return;
                       const isSelected =
-                        searchParams.get("section") === employee.section_name;
-                      navigate(
+                        new URLSearchParams(router.state.location.search).get("section") === employee.section_name;
+                      router.navigate(
                         isSelected
                           ? "/employees"
                           : `/employees?section=${encodeURIComponent(employee.section_name || "")}`,
@@ -382,8 +382,8 @@ export const EmployeeDetailsModal: React.FC<EmployeeDetailsModalProps> = ({
                     onClick={() => {
                       if (!isCommanderOrAdmin) return;
                       const isSelected =
-                        searchParams.get("team") === employee.team_name;
-                      navigate(
+                        new URLSearchParams(router.state.location.search).get("team") === employee.team_name;
+                      router.navigate(
                         isSelected
                           ? "/employees"
                           : `/employees?team=${encodeURIComponent(employee.team_name || "")}`,

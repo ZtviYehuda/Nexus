@@ -141,4 +141,15 @@ apiClient.interceptors.response.use(
   },
 );
 
+/**
+ * fetch() wrapper that attaches the current access token.
+ * Use it for the few places that cannot go through apiClient (e.g. absolute gateway URLs).
+ */
+export function authFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = localStorage.getItem("token");
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+  return fetch(input, { ...init, headers });
+}
+
 export default apiClient;

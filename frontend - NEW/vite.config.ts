@@ -7,14 +7,19 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig(({ mode }) => {
   const useHttps = mode === "https" || process.env.VITE_USE_HTTPS === "true";
-  const keyPath = path.resolve(__dirname, "matzevet.tail44b7c4.ts.net.key");
-  const certPath = path.resolve(__dirname, "matzevet.tail44b7c4.ts.net.crt");
+  // Local Tailscale TLS cert for `npm run dev:https` (git-ignored, never commit).
+  // Override with VITE_HTTPS_KEY / VITE_HTTPS_CERT if your host name differs.
+  const keyPath = path.resolve(__dirname, process.env.VITE_HTTPS_KEY || "toren.tail44b7c4.ts.net.key");
+  const certPath = path.resolve(__dirname, process.env.VITE_HTTPS_CERT || "toren.tail44b7c4.ts.net.crt");
   const httpsConfig = useHttps && fs.existsSync(keyPath) && fs.existsSync(certPath)
     ? {
         key: fs.readFileSync(keyPath),
         cert: fs.readFileSync(certPath),
       }
     : undefined;
+  if (useHttps && !httpsConfig) {
+    console.warn(`[vite] HTTPS requested but cert files not found (${keyPath}, ${certPath}); falling back to HTTP.`);
+  }
 
   return {
     plugins: [

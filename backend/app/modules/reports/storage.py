@@ -123,8 +123,9 @@ def get_default_storage_backend() -> StorageBackend:
 
 # Adaptive class that delegates to the configured backend
 class ReportStorage(StorageBackend):
-    def __init__(self):
-        self._delegate = get_default_storage_backend()
+    def __init__(self, base_dir: Optional[str] = None):
+        # An explicit base_dir forces local filesystem storage (used by tests / local tooling).
+        self._delegate = LocalStorageBackend(base_dir) if base_dir else get_default_storage_backend()
 
     def save_report(self, tenant_id: str, filename: str, content: bytes) -> Dict[str, Any]:
         return self._delegate.save_report(tenant_id, filename, content)

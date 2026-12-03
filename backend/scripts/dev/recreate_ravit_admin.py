@@ -1,3 +1,4 @@
+import os
 import sys
 import uuid
 import json
@@ -30,7 +31,10 @@ with get_db_connection() as conn:
         new_user_id = str(uuid.uuid4())
         username = "Ravit Admin"
         email = "ravit.admin@matzevet.gov.il"
-        password_hash = hash_pw("123456")
+        initial_password = os.environ.get("RAVIT_ADMIN_PASSWORD")
+        if not initial_password:
+            sys.exit("Set RAVIT_ADMIN_PASSWORD env var before running this script.")
+        password_hash = hash_pw(initial_password)
 
         cur.execute("""
             INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active, created_at, updated_at)

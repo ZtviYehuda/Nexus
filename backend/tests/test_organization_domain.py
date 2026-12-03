@@ -100,6 +100,12 @@ def mock_db():
         yield mock_cur
 
 
+
+@pytest.fixture(autouse=True)
+def _default_effective_scope(effective_scope):
+    """Default org scope for this module's commander user (see conftest.effective_scope)."""
+    effective_scope(["unit-uuid-111", "unit-uuid-222"])
+
 def test_create_unit_authorized(client, mock_db, app):
     """Test that creating an organization unit succeeds when operator is authorized."""
     with app.app_context():

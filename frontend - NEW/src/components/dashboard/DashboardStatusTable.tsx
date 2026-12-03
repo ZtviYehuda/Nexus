@@ -21,7 +21,7 @@ interface DashboardStatusTableProps {
   onClose?: () => void;
 }
 
-const getStatusBadgeStyle = (statusName: string, customColor?: string) => {
+const getStatusBadgeStyle = (statusName: string, customColor?: string | null) => {
   const norm = (statusName || "").trim();
   if (norm.includes("משרד") || norm.includes("נוכח") || norm.includes("מהבית") || norm.includes("שטח")) {
     return {
@@ -135,8 +135,7 @@ export const DashboardStatusTable = ({
       const deptIds = cleanDept.split(",").map((d) => d.trim());
       list = list.filter(
         (e) =>
-          deptIds.includes(String(e.department_id)) ||
-          deptIds.includes(String(e.departmentId))
+          deptIds.includes(String(e.department_id))
       );
     }
 
@@ -144,8 +143,7 @@ export const DashboardStatusTable = ({
       const sectIds = cleanSect.split(",").map((s) => s.trim());
       list = list.filter(
         (e) =>
-          sectIds.includes(String(e.section_id)) ||
-          sectIds.includes(String(e.sectionId))
+          sectIds.includes(String(e.section_id))
       );
     }
 
@@ -153,8 +151,7 @@ export const DashboardStatusTable = ({
       const teamIds = cleanTm.split(",").map((t) => t.trim());
       list = list.filter(
         (e) =>
-          teamIds.includes(String(e.team_id)) ||
-          teamIds.includes(String(e.teamId))
+          teamIds.includes(String(e.team_id))
       );
     }
 

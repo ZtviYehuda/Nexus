@@ -1,211 +1,20 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import {
-  MessageCircle,
-  Users,
-  Copy,
-  Check,
-  Building2,
-  ChevronDown,
-  ChevronRight,
-  Search,
-  CheckCircle2,
-  ExternalLink,
-  Link2,
-  AlertCircle,
-  X,
-  User,
-  QrCode,
-  Wifi,
-  LogOut,
-  Loader2,
-  Bell,
-  Plus,
-  Save,
-  Trash2,
-  Edit2,
-  RotateCcw,
-  Send,
-  ChevronLeft,
-  FileText,
-  Sparkles,
-} from "lucide-react";
+import { Users, Copy, Check, Building2, ChevronDown, ChevronRight, Search, Link2, AlertCircle, X, QrCode, LogOut, Loader2, Bell, Plus, Save, Trash2, Edit2, RotateCcw, Sparkles } from "lucide-react";
 import { AiMessageGeneratorModal } from "./AiMessageGeneratorModal";
 import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useEmployeeContext } from "@/context/EmployeeContext";
 import { useAuthContext } from "@/context/AuthContext";
-import apiClient from "@/config/api.client";
+import apiClient, { authFetch } from "@/config/api.client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type {
-  DepartmentNode,
-  SectionNode,
-  TeamNode,
-  Employee,
-} from "@/types/employee.types";
-
-const getGatewayUrl = () => {
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    return "http://localhost:3001";
-  }
-  return "/api/messaging";
-};
-
-const getEndpoint = (path: string) => {
-  const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    const target = cleanPath.startsWith("/api") ? cleanPath : `/api${cleanPath}`;
-    return `http://localhost:3001${target.replace("/api/messaging", "/api")}`;
-  }
-  if (cleanPath.startsWith("/api/messaging")) {
-    return cleanPath;
-  }
-  return cleanPath.replace("/api/whatsapp", "/api/messaging/whatsapp");
-};
-
-
-
-type OrgLevel = "department" | "section" | "team";
-
-interface OrgTarget {
-  level: OrgLevel;
-  id: number;
-  name: string;
-}
-
-interface GatewayStatus {
-  status: "connected" | "connecting" | "disconnected";
-  qr: string | null;
-  user: { id: string; name: string } | null;
-}
-
-export interface CustomWhatsAppGroup {
-  id: string;
-  name: string;
-  link: string;
-  createdAt: string;
-}
-
-export interface MessageTemplate {
-  id: string;
-  label: string;
-  title: string;
-  content: string;
-  isCustom?: boolean;
-}
-
-const DEFAULT_TEMPLATES: MessageTemplate[] = [
-  {
-    id: "attendance_reminder",
-    label: "תזכורת נוכחות",
-    title: "תזכורת: דיווח נוכחות יומי",
-    content:
-      "שלום לכולם,\nנא לדווח נוכחות במערכת בהקדם האפשרי. שוטר שלא דיווח מתבקש לעדכן את המפקד הישיר.\nתודה והמשך יום מוצלח!",
-  },
-  {
-    id: "operational_briefing",
-    label: "עדכון מבצעי",
-    title: "עדכון מבצעי והנחיות",
-    content:
-      "צוות יקר,\nלהלן דגשים מבצעיים חשובים לפעילות הקרובה:\n1. שמירה על ערנות וקשר רציף.\n2. וידוא ציוד ותקינות קשר.\nבהצלחה לכולם!",
-  },
-  {
-    id: "team_meeting",
-    label: "זימון לתדריך",
-    title: "זימון לתדריך / פגישת יחידה",
-    content:
-      "שלום לכולם,\nהנכם מזומנים לתדריך יחידתי שיתקיים היום.\nנא להגיע בזמן ובמוכנות מלאה.",
-  },
-  {
-    id: "urgent_notice",
-    label: "הודעה דחופה",
-    title: "הודעה דחופה ליחידה",
-    content:
-      "שימו לב: הנחיה מיידית לכלל השוטרים.\nנא לאשר קבלת הודעה זו מול המפקד בהקדם.",
-  },
-];
-
-const cleanUnitName = (name: string): string => {
-  if (!name) return "";
-  return name.replace(/^(\d+\s*[-–.]\s*)/, "").trim();
-};
-
-const canCommanderEditUnit = (
-  user: any,
-  target: OrgTarget,
-  structure: DepartmentNode[],
-): boolean => {
-  if (!user) return false;
-  if (user.is_admin) return true;
-
-  if (user.commands_department_id) {
-    if (target.level === "department") {
-      return target.id === user.commands_department_id;
-    }
-    const dept = structure.find((d) => d.id === user.commands_department_id);
-    if (!dept) return false;
-    if (target.level === "section") {
-      return dept.sections?.some((s) => s.id === target.id) ?? false;
-    }
-    if (target.level === "team") {
-      return (
-        dept.sections?.some((s) => s.teams?.some((t) => t.id === target.id)) ??
-        false
-      );
-    }
-  }
-
-  if (user.commands_section_id) {
-    if (target.level === "department") return false;
-    if (target.level === "section") {
-      return target.id === user.commands_section_id;
-    }
-    if (target.level === "team") {
-      for (const d of structure) {
-        const sec = d.sections?.find((s) => s.id === user.commands_section_id);
-        if (sec) {
-          return sec.teams?.some((t) => t.id === target.id) ?? false;
-        }
-      }
-    }
-  }
-
-  if (user.commands_team_id) {
-    return target.level === "team" && target.id === user.commands_team_id;
-  }
-
-  return false;
-};
+import type { Employee } from "@/types/employee.types";
+import { getEndpoint, type OrgLevel, type OrgTarget, type GatewayStatus, type CustomWhatsAppGroup, type MessageTemplate, DEFAULT_TEMPLATES, cleanUnitName, canCommanderEditUnit } from "@/features/whatsapp/whatsappShared";
 
 export const WhatsAppBroadcastTab: React.FC = () => {
   const { structure: rawStructure, employees: rawEmployees, refreshReferenceData } = useEmployeeContext();
@@ -366,7 +175,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
   // Fetch Gateway Status
   const fetchGatewayStatus = useCallback(async () => {
     try {
-      const res = await fetch(getEndpoint("/api/whatsapp/status"));
+      const res = await authFetch(getEndpoint("/api/whatsapp/status"));
       if (res.ok) {
         const data = await res.json();
         setGatewayStatus((prev) => {
@@ -390,7 +199,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
 
   const handleGatewayLogout = async () => {
     try {
-      await fetch(getEndpoint("/api/whatsapp/logout"), { method: "POST" });
+      await authFetch(getEndpoint("/api/whatsapp/logout"), { method: "POST" });
       setGatewayStatus({ status: "disconnected", qr: null, user: null });
       toast.info("הוואטסאפ נותק בהצלחה מהשרת");
       setTimeout(fetchGatewayStatus, 400);
@@ -709,7 +518,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
     if (gatewayStatus.status === "connected") {
       setAutoSending(true);
       try {
-        const res = await fetch(getEndpoint("/api/whatsapp/send"), {
+        const res = await authFetch(getEndpoint("/api/whatsapp/send"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ target: group.link, message: fullText }),
@@ -753,7 +562,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
     if (gatewayStatus.status === "connected") {
       setAutoSending(true);
       try {
-        const res = await fetch(getEndpoint("/api/whatsapp/send"), {
+        const res = await authFetch(getEndpoint("/api/whatsapp/send"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ target: link, message: fullText }),
@@ -844,7 +653,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
     setAutoSending(true);
     try {
       const fullText = getFullFormattedMessage();
-      const res = await fetch(getEndpoint("/api/whatsapp/send"), {
+      const res = await authFetch(getEndpoint("/api/whatsapp/send"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ target: link, message: fullText }),
@@ -887,7 +696,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
       const fullText = getFullFormattedMessage();
       const targets = validOfficers.map((e) => e.phone_number!);
 
-      const res = await fetch(getEndpoint("/api/whatsapp/broadcast"), {
+      const res = await authFetch(getEndpoint("/api/whatsapp/broadcast"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targets, message: fullText, delayMs: 400 }),
@@ -932,7 +741,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
     if (gatewayStatus.status === "connected") {
       setAutoSending(true);
       try {
-        const res = await fetch(getEndpoint("/api/whatsapp/send"), {
+        const res = await authFetch(getEndpoint("/api/whatsapp/send"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ target: link, message: fullText }),

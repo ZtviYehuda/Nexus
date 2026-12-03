@@ -42,4 +42,7 @@ export interface SupportTicket {
   admin_reply: string | null;
   is_read_by_user: boolean;
   created_at: string;
+  title?: string;
+  department_name?: string;
+  screenshot_url?: string;
 }

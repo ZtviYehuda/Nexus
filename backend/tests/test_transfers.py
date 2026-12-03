@@ -131,6 +131,12 @@ def mock_db_transfers():
         yield mock_cur
 
 
+
+@pytest.fixture(autouse=True)
+def _default_effective_scope(effective_scope):
+    """Default org scope for this module's commander user (see conftest.effective_scope)."""
+    effective_scope(["unit-uuid-555", "unit-uuid-777"])
+
 def test_transfer_request(client, mock_db_transfers, app):
     """Test creating a pending transfer request successfully."""
     with app.app_context():
@@ -168,8 +174,9 @@ def test_transfer_approval(client, mock_db_transfers, app):
         assert data["data"]["status"] == "COMPLETED"
 
 
-def test_transfer_scope_validation(client, mock_db_transfers, app):
+def test_transfer_scope_validation(client, mock_db_transfers, app, effective_scope):
     """Test that requesting a transfer with mismatched organization unit scope fails."""
+    effective_scope(["unit-uuid-unauthorized"])  # no access to unit-uuid-555
     # Redefine fetchall hook to return unauthorized units
     def restricted_fetchall():
         q = mock_db_transfers.active_query.lower() if mock_db_transfers.active_query else ""

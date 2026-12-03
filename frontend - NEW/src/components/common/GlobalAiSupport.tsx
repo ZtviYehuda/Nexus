@@ -884,7 +884,7 @@ export function GlobalAiSupport() {
         step?.id === "group_message_step"
       ) {
         if (!isChatOpen) {
-          openChat(null as any);
+          openChat(null);
         }
       } else {
         if (isChatOpen) {

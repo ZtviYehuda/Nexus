@@ -13,6 +13,7 @@ export interface AuthUser {
   team_id?: number;
   assigned_department_id?: number;
   assigned_section_id?: number;
+  assigned_team_id?: number;
   commands_department_id?: number;
   commands_section_id?: number;
   commands_team_id?: number;
@@ -35,6 +36,13 @@ export interface AuthUser {
   security_clearance?: boolean;
   last_password_change?: string | null;
   is_temp_commander?: boolean;
+  is_department_commander?: boolean;
+  is_section_commander?: boolean;
+  is_team_commander?: boolean;
+  employee_id?: string | number | null;
+  user_id?: string | number | null;
+  terms_accepted?: boolean;
+  terms_accepted_at?: string | null;
   active_delegate_id?: number;
   is_support?: boolean;
   roles?: string[];

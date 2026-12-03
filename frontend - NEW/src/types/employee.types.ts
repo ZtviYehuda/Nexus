@@ -64,6 +64,20 @@ export interface Employee {
   is_temp_commander?: boolean;
   delegated_from_commander_id?: number | null;
   active_delegate_id?: number | null;
+
+  // Fields returned by the workforce domain API (backend Employee model)
+  employee_number?: string | null;
+  personal_number?: string | null;
+  rank?: string | null;
+  position?: string | null;
+  role?: string | null;
+  service_type?: string | null;
+  phone?: string | null;
+  personal_email?: string | null;
+  status?: string | null;
+  current_status?: string | null;
+  status_type_id?: number | null;
+  user_id?: string | number | null;
 }
 
 export interface CreateEmployeePayload {
@@ -93,6 +107,9 @@ export interface CreateEmployeePayload {
   notif_sick_leave?: boolean;
   notif_transfers?: boolean;
   notif_morning_report?: boolean;
+  position?: string;
+  rank?: string;
+  is_division_commander?: boolean;
 }
 
 // Hierarchy Tree Structure

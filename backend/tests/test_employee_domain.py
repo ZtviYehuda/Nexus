@@ -10,11 +10,11 @@ from app.core.authorization import ScopeType
 @pytest.fixture
 def mock_employee_data():
     """Generates valid AES-256-GCM encrypted PII data blocks for the database mock tuple."""
-    phone_cipher, phone_nonce, phone_tag = encrypt_value("+123456789")
+    phone_cipher, phone_nonce, phone_tag = encrypt_value("0501234567")
     email_cipher, email_nonce, email_tag = encrypt_value("test@employee.com")
     bd_cipher, bd_nonce, bd_tag = encrypt_value("1990-01-01")
     
-    phone_hash = generate_blind_index("+123456789")
+    phone_hash = generate_blind_index("0501234567")
     email_hash = generate_blind_index("test@employee.com")
     
     return {
@@ -110,6 +110,12 @@ def mock_db(mock_employee_data):
         yield mock_cur
 
 
+
+@pytest.fixture(autouse=True)
+def _default_effective_scope(effective_scope):
+    """Default org scope for this module's commander user (see conftest.effective_scope)."""
+    effective_scope(["unit-uuid-555"])
+
 def test_create_employee_authorized(client, mock_db, app):
     """Test creating an employee succeeds when correct permissions and scopes are held."""
     with app.app_context():
@@ -124,7 +130,7 @@ def test_create_employee_authorized(client, mock_db, app):
         "rank": "Captain",
         "position": "Operations Chief",
         "service_type": "Regular Service",
-        "phone": "+123456789",
+        "phone": "0501234567",
         "personal_email": "test@employee.com",
         "status": "ACTIVE"
     }
@@ -138,8 +144,9 @@ def test_create_employee_authorized(client, mock_db, app):
     assert res_data["data"]["first_name"] == "John"
     assert res_data["data"]["personal_email"] == "test@employee.com" # Plain decrypted
 
-def test_create_employee_unauthorized_scope(client, mock_db, app):
+def test_create_employee_unauthorized_scope(client, mock_db, app, effective_scope):
     """Test creating an employee gets rejected if the manager lacks access scope for the target unit."""
+    effective_scope(["unit-uuid-999"])  # no access to unit-uuid-555
     with app.app_context():
         token = create_access_token(identity="user-uuid-123", additional_claims={"tenant_id": "tenant-uuid-456"})
 
@@ -190,7 +197,7 @@ def test_get_employee_authorized(client, mock_db, app):
     res_data = json.loads(response.data)
     assert res_data["success"] is True
     assert res_data["data"]["first_name"] == "John"
-    assert res_data["data"]["phone"] == "+123456789" # Decrypted
+    assert res_data["data"]["phone"] == "0501234567" # Decrypted
     assert res_data["data"]["personal_email"] == "test@employee.com" # Decrypted
 
 def test_blind_index_search(mock_db, mock_employee_data, app):

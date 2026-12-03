@@ -31,7 +31,7 @@ def self_view(user_id):
     return jsonify({"success": True, "message": "Access Granted"}), 200
 
 @test_auth_bp.route("/test/wildcard-view", methods=["GET"])
-@require_permission("employees.update", ScopeType.GLOBAL)
+@require_permission("employees.update", ScopeType.ORGANIZATION_UNIT)
 def wildcard_view():
     return jsonify({"success": True, "message": "Access Granted"}), 200
 
@@ -99,8 +99,9 @@ def mock_db():
         yield mock_cur
 
 
-def test_permission_granted_success(client, mock_db, app):
+def test_permission_granted_success(client, mock_db, app, effective_scope):
     """Test accessing a route with valid permissions and scopes."""
+    effective_scope(["unit-uuid-111"])
     with app.app_context():
         token = create_access_token(identity="user-uuid-123", additional_claims={"tenant_id": "tenant-uuid-456"})
     
@@ -133,8 +134,9 @@ def test_permission_denied_forbidden(client, mock_db, app):
     # The active query when failing should contain audit_logs insert statement
     assert "audit.audit_logs" in mock_db.active_query.lower()
 
-def test_wildcard_permission_resolves(client, mock_db, app):
+def test_wildcard_permission_resolves(client, mock_db, app, effective_scope):
     """Test that wildcard permission 'employees.*' matches requested 'employees.update' action."""
+    effective_scope(["unit-uuid-111"])
     with app.app_context():
         token = create_access_token(identity="user-uuid-123", additional_claims={"tenant_id": "tenant-uuid-456"})
 
@@ -142,7 +144,7 @@ def test_wildcard_permission_resolves(client, mock_db, app):
     def fetchall_wildcard():
         q = mock_db.active_query.lower() if mock_db.active_query else ""
         if "role_permissions" in q or "permissions" in q:
-            return [("employees.*", "GLOBAL")]
+            return [("employees.*",)]
         return []
         
     mock_db.fetchall.side_effect = fetchall_wildcard

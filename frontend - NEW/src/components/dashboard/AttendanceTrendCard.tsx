@@ -199,7 +199,7 @@ export const AttendanceTrendCard = forwardRef(
 
     const averagePct = useMemo(() => {
       if (!chartData.length) return 0;
-      const sum = chartData.reduce((acc, curr) => acc + curr.percentage, 0);
+      const sum = chartData.reduce((acc: number, curr: { percentage: number }) => acc + curr.percentage, 0);
       return Math.round(sum / chartData.length);
     }, [chartData]);
 
@@ -750,8 +750,9 @@ export const AttendanceTrendCard = forwardRef(
                   margin={{ top: 16, right: 16, left: -10, bottom: 6 }}
                   barCategoryGap={displayedData.length <= 8 ? "28%" : displayedData.length <= 16 ? "20%" : "12%"}
                   onClick={(e) => {
-                    if (e && e.activePayload && e.activePayload.length) {
-                      handleBarClick(e.activePayload[0].payload);
+                    const activePayload = (e as { activePayload?: Array<{ payload: any }> } | null)?.activePayload;
+                    if (activePayload && activePayload.length) {
+                      handleBarClick(activePayload[0].payload);
                     }
                   }}
                 >

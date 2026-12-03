@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/popover";
 import { DialogDragHandle } from "@/components/ui/dialog";
 import { useMemo, useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
@@ -1131,7 +1132,7 @@ export const DashboardFilters = ({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => onFilterChange("reset")}
+                onClick={() => onFilterChange?.("reset")}
                 className="h-7 rounded-full px-3 text-[11px] font-black text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
                 נקה הכל

@@ -12,7 +12,7 @@ export interface ChatRecipient {
 interface ChatContextType {
   isChatOpen: boolean;
   selectedRecipient: ChatRecipient | null;
-  openChat: (recipient: ChatRecipient) => void;
+  openChat: (recipient?: ChatRecipient | null) => void;
   closeChat: () => void;
   toggleChat: () => void;
   isGroupModalOpen: boolean;
@@ -27,8 +27,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [selectedRecipient, setSelectedRecipient] = useState<ChatRecipient | null>(null);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
 
-  const openChat = useCallback((recipient: ChatRecipient) => {
-    setSelectedRecipient(recipient);
+  const openChat = useCallback((recipient?: ChatRecipient | null) => {
+    setSelectedRecipient(recipient ?? null);
     setIsChatOpen(true);
   }, []);
 
