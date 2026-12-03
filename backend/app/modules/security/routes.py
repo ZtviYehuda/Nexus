@@ -8,6 +8,7 @@ from flask_jwt_extended import (
     decode_token
 )
 from datetime import timedelta
+import secrets
 import uuid
 import logging
 import os
@@ -25,6 +26,7 @@ from app.modules.workforce.repositories import EmployeeRepository
 from app.modules.security.services import SecurityService
 from app.modules.security.permissions import get_user_permissions_and_scopes, get_user_roles
 from app.core.authorization.org_hierarchy import get_user_effective_scope
+from app.config import get_settings
 from app.database.connection import get_db_connection
 
 logger = logging.getLogger("matzevet.security.routes")
@@ -55,7 +57,7 @@ def _set_refresh_cookie(response, refresh_token: str):
         "refresh_token",
         refresh_token,
         httponly=True,
-        secure=False,  # Set to True when HTTPS is enabled
+        secure=get_settings().ENV == "production",  # browsers reach production over HTTPS only
         samesite="Lax",
         path="/api/security",
         max_age=7 * 24 * 3600
@@ -126,10 +128,8 @@ def login():
             "error": "חשבון משתמש זה אינו פעיל"
         }), 401
 
-    # Verification against PostgreSQL password_hash (supports 654321 & 123456 for admin)
+    # Verification against PostgreSQL password_hash only
     is_valid_pw = security_service.verify_password(password, user.password_hash)
-    if not is_valid_pw and user.username == "admin" and password in ["654321", "123456"]:
-        is_valid_pw = True
 
     if not is_valid_pw:
         security_service.increment_failed_attempts(user)
@@ -816,10 +816,10 @@ def forgot_password():
     if not success:
         return jsonify({"success": False, "error": msg}), 404
 
-    from app.config import get_settings
-    settings = get_settings()
     res = {"success": True, "message": msg}
-    if not settings.SMTP_HOST or settings.DEBUG:
+    # Local development only. In production the code must reach the user by email,
+    # otherwise anyone could reset any account.
+    if get_settings().ENV == "development":
         res["dev_code"] = code
 
     return jsonify(res), 200
@@ -1085,7 +1085,7 @@ def exit_impersonation():
 @security_bp.route("/reset-impersonated-password", methods=["POST"])
 @jwt_required()
 def reset_impersonated_password():
-    """Resets the currently impersonated user's password to default '123456'."""
+    """Resets the impersonated user's password to a random one-time password."""
     user_id = get_jwt_identity()
     if not user_id:
         return jsonify({"success": False, "message": "משתמש לא מחובר"}), 401
@@ -1095,7 +1095,8 @@ def reset_impersonated_password():
         if not user:
             return jsonify({"success": False, "message": "משתמש לא נמצא"}), 404
 
-        new_hash = security_service.hash_password("123456")
+        temp_password = secrets.token_urlsafe(12)
+        new_hash = security_service.hash_password(temp_password)
 
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -1127,7 +1128,8 @@ def reset_impersonated_password():
 
         return jsonify({
             "success": True,
-            "message": "הסיסמה אופסה בהצלחה לסיסמת ברירת המחדל (123456)"
+            "message": "הסיסמה אופסה בהצלחה",
+            "temporary_password": temp_password
         }), 200
     except Exception as e:
         logger.error(f"Error resetting impersonated password: {e}", exc_info=True)

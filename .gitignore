@@ -48,4 +48,4 @@ Thumbs.db
 backend/app/uploads/
 
 # Frontend build output
-frontend - NEW/dist/
+frontend/dist/

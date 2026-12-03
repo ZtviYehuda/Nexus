@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "cd \"frontend - NEW\" && npm install --legacy-peer-deps && npm run build",
-  "outputDirectory": "frontend - NEW/dist",
+  "buildCommand": "cd frontend && npm install --legacy-peer-deps && npm run build",
+  "outputDirectory": "frontend/dist",
   "framework": "vite",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "https://ztvi.tail2d7e55.ts.net/api/$1" },

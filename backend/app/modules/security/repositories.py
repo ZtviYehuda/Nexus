@@ -2,6 +2,9 @@ from typing import List, Optional
 from datetime import datetime
 import logging
 import json
+import os
+import uuid
+import bcrypt
 from app.repositories.base import BaseRepository
 from app.database.connection import get_db_connection
 from app.modules.security.models import User, UserSession, UserLoginHistory
@@ -170,31 +173,42 @@ class UserRepository(BaseRepository[User, str]):
             return False
 
     def ensure_seed_users(self):
-        """Ensures Administrator account exists in PostgreSQL security.users table and cleans non-admin users."""
-        try:
-            tenant_id = '00000000-0000-0000-0000-000000000001'
-            import bcrypt, uuid
-            def hash_pw(pw: str) -> str:
-                return bcrypt.hashpw(pw.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        """
+        Creates the first admin, only when BOOTSTRAP_ADMIN_PASSWORD is set.
 
-            default_hash = hash_pw('123456')
-            seed_accounts = [
-                ('admin', 'admin@matzevet.gov.il'),
-            ]
+        There is no default password. An existing password is never changed; an admin
+        row without a password (fresh seed) receives the bootstrap password.
+        """
+        bootstrap_password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+        if not bootstrap_password:
+            return
+        if len(bootstrap_password) < 12:
+            logger.error("BOOTSTRAP_ADMIN_PASSWORD is shorter than 12 characters; admin was not created.")
+            return
+
+        tenant_id = '00000000-0000-0000-0000-000000000001'
+        try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
-                    cur.execute("SELECT id FROM core.tenants WHERE id = %s;", (tenant_id,))
-                    if not cur.fetchone():
-                        cur.execute("INSERT INTO core.tenants (id, name, code, is_active) VALUES (%s, %s, %s, TRUE);", (tenant_id, "Default Tenant", "DEFAULT"))
-                    
-                    for uname, email in seed_accounts:
-                        cur.execute("SELECT id FROM security.users WHERE LOWER(username) = LOWER(%s);", (uname,))
+                    cur.execute("SELECT password_hash FROM security.users WHERE LOWER(username) = 'admin';")
+                    row = cur.fetchone()
+                    if row and row[0]:
+                        return
+
+                    password_hash = bcrypt.hashpw(bootstrap_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                    if row:
+                        cur.execute(
+                            "UPDATE security.users SET password_hash = %s WHERE LOWER(username) = 'admin' AND password_hash IS NULL;",
+                            (password_hash,)
+                        )
+                    else:
+                        cur.execute("SELECT id FROM core.tenants WHERE id = %s;", (tenant_id,))
                         if not cur.fetchone():
-                            cur.execute("""
-                                INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
-                                VALUES (%s, %s, %s, %s, %s, TRUE);
-                            """, (str(uuid.uuid4()), tenant_id, uname, email, default_hash))
-                    
+                            cur.execute("INSERT INTO core.tenants (id, name, code, is_active) VALUES (%s, %s, %s, TRUE);", (tenant_id, "Default Tenant", "DEFAULT"))
+                        cur.execute("""
+                            INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
+                            VALUES (%s, %s, %s, %s, %s, TRUE);
+                        """, (str(uuid.uuid4()), tenant_id, 'admin', 'admin@matzevet.gov.il', password_hash))
                     conn.commit()
         except Exception as e:
             logger.warning(f"Notice in ensure_seed_users: {e}")

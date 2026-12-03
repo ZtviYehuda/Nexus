@@ -78,7 +78,7 @@ class TestingSettings(Settings):
     DEBUG: bool = True
     DB_NAME: str = f"{os.getenv('POSTGRES_DB', 'matzevet_db')}_test"
 
-_INSECURE_SECRET_MARKERS = ("dev-only-insecure", "dev_secret_key", "dev_jwt_secret_key", "change_this")
+_INSECURE_SECRET_MARKERS = ("dev-only-insecure", "dev-matzevet-default", "dev_secret_key", "dev_jwt_secret_key", "change_this")
 
 
 class ProductionSettings(Settings):
@@ -88,7 +88,7 @@ class ProductionSettings(Settings):
 
     def validate(self) -> None:
         """Fail fast if production is about to run with missing / placeholder secrets."""
-        for name in ("SECRET_KEY", "JWT_SECRET_KEY"):
+        for name in ("SECRET_KEY", "JWT_SECRET_KEY", "ENCRYPTION_KEY", "HMAC_KEY"):
             value = os.getenv(name, "")
             if not value or any(marker in value for marker in _INSECURE_SECRET_MARKERS):
                 raise RuntimeError(

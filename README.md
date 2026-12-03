@@ -12,7 +12,7 @@ support workspace for administrators. Installable as a PWA with Web Push notific
 | `backend/app/modules/` | Domain modules: `security`, `workforce`, `organization`, `workforce_schedule`, `transfers`, `notifications`, `messaging`, `admin`, `analytics`, `reports`, `audit`, `feedback`, `support`, `intelligence` |
 | `backend/tests/` | Pytest suite (DB pool is mocked; no live database needed) |
 | `backend/scripts/` | Seed / maintenance scripts. `scripts/dev/` holds ad-hoc scripts that hit the real DB |
-| `frontend - NEW/` | React 19 + Vite 7 + Tailwind v4 + shadcn/Radix SPA (PWA) |
+| `frontend/` | React 19 + Vite 7 + Tailwind v4 + shadcn/Radix SPA (PWA) |
 | `whatsapp-service/` | Node service that bridges WhatsApp messaging |
 | `database/schema/` | PostgreSQL schema, indexes, triggers, RLS policies and seed data |
 | `docker/`, `docker-compose.yml` | Local container stack (Postgres, backend, WhatsApp service, frontend) |
@@ -33,7 +33,7 @@ python -m venv venv && venv/Scripts/pip install -r requirements.txt   # Windows
 venv/Scripts/python run.py
 
 # 3. Frontend (http://localhost:5173, proxies /api → :5000)
-cd "frontend - NEW"
+cd frontend
 npm install --legacy-peer-deps
 npm run dev
 ```
@@ -44,7 +44,7 @@ Or run everything with `docker compose up --build`.
 
 ```bash
 cd backend && venv/Scripts/python -m pytest -q
-cd "frontend - NEW" && npx tsc -b && npm run lint
+cd frontend && npx tsc -b && npm run lint
 ```
 
 ## Security notes

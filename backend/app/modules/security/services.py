@@ -2,8 +2,10 @@ import uuid
 import bcrypt
 import hashlib
 import logging
+import secrets
 from datetime import datetime, timedelta
 from typing import Optional, Tuple
+from app.config import get_settings
 from app.modules.security.models import User, UserSession, UserLoginHistory
 from app.modules.security.repositories import (
     UserRepository, 
@@ -315,10 +317,10 @@ class SecurityService:
 
     # In-memory store for verification codes: email -> {code, expires_at}
     _reset_codes = {}
+    _MAX_RESET_ATTEMPTS = 5
 
     def request_password_reset(self, email: str) -> Tuple[bool, str, Optional[str]]:
         """Validates email existence and issues a 6-digit verification code."""
-        import random
         clean_email = (email or "").strip().lower()
         if not clean_email:
             return False, "נא להזין כתובת אימייל תקינה", None
@@ -328,24 +330,28 @@ class SecurityService:
         if not user:
             return False, "כתובת האימייל אינה קיימת במערכת", None
 
-        code = str(random.randint(100000, 999999))
+        code = str(secrets.randbelow(900000) + 100000)
         expires_at = datetime.utcnow() + timedelta(minutes=15)
         self._reset_codes[clean_email] = {
             "code": code,
             "expires_at": expires_at,
-            "user_id": user.id
+            "user_id": user.id,
+            "failed_attempts": 0
         }
 
-        # Safe logging without emojis to prevent cp1255 encoding issues on Windows
-        logger.info(f"[Password Reset] Verification code generated for '{clean_email}': {code} (expires: {expires_at})")
+        # Safe logging without emojis to prevent cp1255 encoding issues on Windows.
+        # The code itself is never logged outside local development.
+        logger.info(f"[Password Reset] Verification code generated for '{clean_email}' (expires: {expires_at})")
         
         # Dispatch email via SMTP if configured
         from app.core.email_service import send_password_reset_email
         email_sent = send_password_reset_email(clean_email, code)
         if email_sent:
             logger.info(f"[Password Reset] Verification email successfully sent to '{clean_email}'")
-        else:
+        elif get_settings().ENV == "development":
             logger.info(f"[Password Reset] Dev mode - Verification code is: {code}")
+        else:
+            logger.warning("[Password Reset] Verification email was not sent; SMTP is missing or failing.")
 
         return True, "קוד אימות נשלח בהצלחה", code
 
@@ -362,7 +368,11 @@ class SecurityService:
             self._reset_codes.pop(clean_email, None)
             return False, "קוד האימות פג תוקף. נא לבקש קוד חדש."
 
-        if stored["code"] != clean_code:
+        if not secrets.compare_digest(stored["code"].encode("utf-8"), clean_code.encode("utf-8")):
+            stored["failed_attempts"] += 1
+            if stored["failed_attempts"] >= self._MAX_RESET_ATTEMPTS:
+                self._reset_codes.pop(clean_email, None)
+                return False, "יותר מדי ניסיונות שגויים. נא לבקש קוד חדש."
             return False, "קוד אימות שגוי"
 
         return True, "הקוד אומת בהצלחה"

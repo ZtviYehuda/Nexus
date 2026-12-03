@@ -13,12 +13,12 @@ ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 
 # Copy package descriptors first to leverage Docker layer caching
-COPY ["frontend - NEW/package*.json", "./"]
+COPY ["frontend/package*.json", "./"]
 
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
 # Copy frontend source code
-COPY ["frontend - NEW/", "./"]
+COPY ["frontend/", "./"]
 
 # Build production bundle
 RUN npm run build

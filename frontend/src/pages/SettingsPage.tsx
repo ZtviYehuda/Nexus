@@ -376,7 +376,7 @@ export default function SettingsPage() {
   };
 
   const handleResetImpersonatedPassword = async () => {
-    if (!confirm("האם אתה בטוח שברצונך לאפס את סיסמת המשתמש לסיסמת ברירת המחדל (123456)?")) {
+    if (!confirm("האם אתה בטוח שברצונך לאפס את סיסמת המשתמש לסיסמה זמנית?")) {
       return;
     }
 
@@ -386,7 +386,11 @@ export default function SettingsPage() {
         "/auth/reset-impersonated-password",
       );
       if (response.data?.success || response.status === 200) {
-        toast.success(response.data?.message || "הסיסמה אופסה בהצלחה (123456)");
+        const tempPassword = response.data?.temporary_password;
+        toast.success(response.data?.message || "הסיסמה אופסה בהצלחה", {
+          description: tempPassword ? `סיסמה זמנית: ${tempPassword}` : undefined,
+          duration: 60000,
+        });
       } else {
         toast.error(response.data?.message || "שגיאה באיפוס הסיסמה");
       }
