@@ -59,7 +59,12 @@ export const LoadingScreen = () => {
           transition={{
             opacity: { duration: 0.5 },
             scale: { duration: 0.5 },
-            y: { duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 },
+            y: {
+              duration: 3.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+              delay: 0.5,
+            },
           }}
           className="relative flex items-center justify-center p-3"
         >
@@ -78,13 +83,13 @@ export const LoadingScreen = () => {
           className="flex flex-col items-center gap-1.5"
         >
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white font-sans">
-            The Office
+            Nexus
           </h1>
           <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
             מערכת שליטה ובקרה מבצעית
           </p>
           <span className="text-[10px] font-mono font-bold tracking-widest text-blue-600 dark:text-blue-400 uppercase mt-0.5">
-            THE OFFICE · COMMAND CONTROL
+            Nexus · COMMAND CONTROL
           </span>
         </motion.div>
 
@@ -101,7 +106,11 @@ export const LoadingScreen = () => {
               className="absolute top-0 bottom-0 w-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-blue-600 dark:from-blue-500 dark:via-cyan-400 dark:to-blue-500"
               initial={{ x: "-100%" }}
               animate={{ x: "100%" }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              transition={{
+                duration: 1.6,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
             />
           </div>
 

@@ -35,7 +35,13 @@ interface LockedUser {
   last_name: string;
 }
 
-const HexagonPatrolGrid = ({ theme, accentColor }: { theme: string; accentColor: string }) => {
+const HexagonPatrolGrid = ({
+  theme,
+  accentColor,
+}: {
+  theme: string;
+  accentColor: string;
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mousePosRef = useRef({ x: -1000, y: -1000 });
 
@@ -177,7 +183,10 @@ const HexagonPatrolGrid = ({ theme, accentColor }: { theme: string; accentColor:
           const baseColor = hex.isRed
             ? colors.hexActiveRed
             : colors.hexActiveBlue;
-          const finalColor = baseColor.replace(/[\d.]+\)$/, `${fillOpacity.toFixed(2)})`);
+          const finalColor = baseColor.replace(
+            /[\d.]+\)$/,
+            `${fillOpacity.toFixed(2)})`,
+          );
 
           fillHexagon(hex.x, hex.y, hexSize - 3, finalColor);
         }
@@ -244,22 +253,30 @@ function AdminChoiceOverlay({
       >
         {/* Header */}
         <div className="text-center mb-8">
-          <div className={cn(
-            "w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center",
-            isDark ? "bg-slate-800 border border-slate-700" : "bg-slate-100 border border-slate-200",
-          )}>
+          <div
+            className={cn(
+              "w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center",
+              isDark
+                ? "bg-slate-800 border border-slate-700"
+                : "bg-slate-100 border border-slate-200",
+            )}
+          >
             <ShieldCheck className="w-7 h-7 text-[var(--primary)]" />
           </div>
-          <h2 className={cn(
-            "text-xl font-black tracking-tight",
-            isDark ? "text-white" : "text-slate-900",
-          )}>
+          <h2
+            className={cn(
+              "text-xl font-black tracking-tight",
+              isDark ? "text-white" : "text-slate-900",
+            )}
+          >
             ברוך הבא, צוות התמיכה
           </h2>
-          <p className={cn(
-            "text-sm mt-1 font-medium",
-            isDark ? "text-slate-400" : "text-slate-500",
-          )}>
+          <p
+            className={cn(
+              "text-sm mt-1 font-medium",
+              isDark ? "text-slate-400" : "text-slate-500",
+            )}
+          >
             כיצד תרצה להיכנס?
           </p>
         </div>
@@ -276,32 +293,40 @@ function AdminChoiceOverlay({
                 : "bg-white border-slate-200 hover:border-[var(--primary)] hover:bg-slate-50",
             )}
           >
-            <div className={cn(
-              "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
-              isDark
-                ? "bg-[var(--primary)]/10 group-hover:bg-[var(--primary)]/20"
-                : "bg-[var(--primary)]/8 group-hover:bg-[var(--primary)]/15",
-            )}>
+            <div
+              className={cn(
+                "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                isDark
+                  ? "bg-[var(--primary)]/10 group-hover:bg-[var(--primary)]/20"
+                  : "bg-[var(--primary)]/8 group-hover:bg-[var(--primary)]/15",
+              )}
+            >
               <ShieldCheck className="w-6 h-6 text-[var(--primary)]" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={cn(
-                "font-black text-base leading-snug",
-                isDark ? "text-white" : "text-slate-900",
-              )}>
+              <p
+                className={cn(
+                  "font-black text-base leading-snug",
+                  isDark ? "text-white" : "text-slate-900",
+                )}
+              >
                 כניסה כצוות תמיכה
               </p>
-              <p className={cn(
-                "text-xs mt-0.5 font-medium",
-                isDark ? "text-slate-400" : "text-slate-500",
-              )}>
+              <p
+                className={cn(
+                  "text-xs mt-0.5 font-medium",
+                  isDark ? "text-slate-400" : "text-slate-500",
+                )}
+              >
                 ממשק ניהול מערכת ותמיכה מלאה
               </p>
             </div>
-            <ChevronLeft className={cn(
-              "w-5 h-5 shrink-0 transition-all group-hover:-translate-x-0.5",
-              isDark ? "text-slate-500" : "text-slate-400",
-            )} />
+            <ChevronLeft
+              className={cn(
+                "w-5 h-5 shrink-0 transition-all group-hover:-translate-x-0.5",
+                isDark ? "text-slate-500" : "text-slate-400",
+              )}
+            />
           </button>
 
           {/* Commander Simulation */}
@@ -314,32 +339,40 @@ function AdminChoiceOverlay({
                 : "bg-white border-slate-200 hover:border-amber-500/60 hover:bg-amber-50/30",
             )}
           >
-            <div className={cn(
-              "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
-              isDark
-                ? "bg-amber-500/10 group-hover:bg-amber-500/20"
-                : "bg-amber-50 group-hover:bg-amber-100/80",
-            )}>
+            <div
+              className={cn(
+                "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                isDark
+                  ? "bg-amber-500/10 group-hover:bg-amber-500/20"
+                  : "bg-amber-50 group-hover:bg-amber-100/80",
+              )}
+            >
               <Users className="w-6 h-6 text-amber-500" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={cn(
-                "font-black text-base leading-snug",
-                isDark ? "text-white" : "text-slate-900",
-              )}>
+              <p
+                className={cn(
+                  "font-black text-base leading-snug",
+                  isDark ? "text-white" : "text-slate-900",
+                )}
+              >
                 כניסה כמפקד
               </p>
-              <p className={cn(
-                "text-xs mt-0.5 font-medium",
-                isDark ? "text-slate-400" : "text-slate-500",
-              )}>
+              <p
+                className={cn(
+                  "text-xs mt-0.5 font-medium",
+                  isDark ? "text-slate-400" : "text-slate-500",
+                )}
+              >
                 סימולציה — צפייה במערכת כמפקד
               </p>
             </div>
-            <ChevronLeft className={cn(
-              "w-5 h-5 shrink-0 transition-all group-hover:-translate-x-0.5",
-              isDark ? "text-slate-500" : "text-slate-400",
-            )} />
+            <ChevronLeft
+              className={cn(
+                "w-5 h-5 shrink-0 transition-all group-hover:-translate-x-0.5",
+                isDark ? "text-slate-500" : "text-slate-400",
+              )}
+            />
           </button>
         </div>
       </motion.div>
@@ -761,7 +794,10 @@ export default function LoginPage() {
   // Navigate from admin choice overlay
   const handleAdminChoice = (dest: "/support-workspace" | "/") => {
     // Persist the mode so router RBAC doesn't override the choice
-    sessionStorage.setItem("admin_mode", dest === "/support-workspace" ? "support" : "commander");
+    sessionStorage.setItem(
+      "admin_mode",
+      dest === "/support-workspace" ? "support" : "commander",
+    );
     setShowAdminChoice(false);
     navigate(dest, { replace: true });
   };
@@ -787,8 +823,8 @@ export default function LoginPage() {
 
       {/* Cybernetic Theme Toggle Panel */}
       <div className="fixed top-4 left-4 md:top-6 md:left-6 z-50">
-        <ThemeToggle 
-          variant="minimal" 
+        <ThemeToggle
+          variant="minimal"
           className="w-10 h-10 bg-white/80 dark:bg-slate-900/65 border border-slate-200/50 dark:border-slate-800/50 rounded-2xl shadow-sm hover:bg-white/95 dark:hover:bg-slate-800/80 text-foreground hover:text-foreground transition-all duration-300 backdrop-blur-md"
         />
       </div>
@@ -805,7 +841,8 @@ export default function LoginPage() {
       <div
         className="fixed top-0 left-0 w-full h-1 z-50 opacity-50"
         style={{
-          background: "linear-gradient(90deg, var(--primary) 0%, #22d3ee 50%, var(--primary) 100%)"
+          background:
+            "linear-gradient(90deg, var(--primary) 0%, #22d3ee 50%, var(--primary) 100%)",
         }}
       />
 
@@ -820,50 +857,68 @@ export default function LoginPage() {
           {/* Logo / Header Section - Theme Adaptive (Light & Dark Mode) */}
           <div className="text-center mb-5 relative flex flex-col items-center select-none group">
             {/* Shield Emblem Icon */}
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.5 }}
               className="relative flex items-center justify-center -mb-1"
             >
-              <img 
-                src="/logo_unit.png" 
-                alt="סמל היחידה" 
+              <img
+                src="/logo_unit.png"
+                alt="סמל היחידה"
                 className={cn(
                   "w-28 h-28 md:w-32 md:h-32 object-contain transition-all duration-300 hover:scale-105",
                   isDark
                     ? "filter drop-shadow-[0_4px_24px_rgba(56,189,248,0.5)]"
-                    : "filter drop-shadow-[0_4px_16px_rgba(37,99,235,0.25)]"
-                )} 
+                    : "filter drop-shadow-[0_4px_16px_rgba(37,99,235,0.25)]",
+                )}
               />
             </motion.div>
-            
+
             {/* Large, Bold & Theme-Adaptive System Name Typography */}
             <div className="flex flex-col items-center justify-center">
-              <h1 className={cn(
-                "text-2xl md:text-3xl font-black tracking-[0.2em] uppercase bg-clip-text text-transparent font-mono leading-none transition-all duration-300",
-                isDark
-                  ? "bg-gradient-to-r from-sky-200 via-white to-cyan-300 drop-shadow-[0_2px_16px_rgba(56,189,248,0.6)]"
-                  : "bg-gradient-to-r from-slate-900 via-blue-950 to-slate-800 drop-shadow-[0_2px_8px_rgba(30,58,138,0.15)]"
-              )}>
-                THE OFFICE
+              <h1
+                className={cn(
+                  "text-2xl md:text-3xl font-black tracking-[0.2em] uppercase bg-clip-text text-transparent font-mono leading-none transition-all duration-300",
+                  isDark
+                    ? "bg-gradient-to-r from-sky-200 via-white to-cyan-300 drop-shadow-[0_2px_16px_rgba(56,189,248,0.6)]"
+                    : "bg-gradient-to-r from-slate-900 via-blue-950 to-slate-800 drop-shadow-[0_2px_8px_rgba(30,58,138,0.15)]",
+                )}
+              >
+                Nexus
               </h1>
-              <div className={cn(
-                "h-0.5 w-14 bg-gradient-to-r from-transparent mt-1.5 mb-2 rounded-full transition-colors",
-                isDark ? "via-cyan-400 to-transparent opacity-90" : "via-blue-600 to-transparent opacity-80"
-              )} />
+              <div
+                className={cn(
+                  "h-0.5 w-14 bg-gradient-to-r from-transparent mt-1.5 mb-2 rounded-full transition-colors",
+                  isDark
+                    ? "via-cyan-400 to-transparent opacity-90"
+                    : "via-blue-600 to-transparent opacity-80",
+                )}
+              />
             </div>
 
             {/* Subtitle - Theme Adaptive */}
             <div className="flex items-center justify-center gap-2">
-              <div className={cn("h-px w-6 md:w-8 transition-colors", isDark ? "bg-cyan-500/40" : "bg-blue-600/30")} />
-              <span className={cn(
-                "text-[10px] md:text-xs font-bold tracking-[0.25em] uppercase transition-colors",
-                isDark ? "text-cyan-400" : "text-blue-700"
-              )}>
+              <div
+                className={cn(
+                  "h-px w-6 md:w-8 transition-colors",
+                  isDark ? "bg-cyan-500/40" : "bg-blue-600/30",
+                )}
+              />
+              <span
+                className={cn(
+                  "text-[10px] md:text-xs font-bold tracking-[0.25em] uppercase transition-colors",
+                  isDark ? "text-cyan-400" : "text-blue-700",
+                )}
+              >
                 Operational Control Center
               </span>
-              <div className={cn("h-px w-6 md:w-8 transition-colors", isDark ? "bg-cyan-500/40" : "bg-blue-600/30")} />
+              <div
+                className={cn(
+                  "h-px w-6 md:w-8 transition-colors",
+                  isDark ? "bg-cyan-500/40" : "bg-blue-600/30",
+                )}
+              />
             </div>
           </div>
 
@@ -888,7 +943,9 @@ export default function LoginPage() {
                         : "bg-slate-100 border-slate-200 text-[var(--primary)]",
                     )}
                   >
-                    {lockedUser.first_name?.[0] || lockedUser.username?.[0] || "U"}
+                    {lockedUser.first_name?.[0] ||
+                      lockedUser.username?.[0] ||
+                      "U"}
                     {lockedUser.last_name?.[0] || ""}
                     <div className="absolute bottom-0 right-0 w-5 h-5 bg-green-500 rounded-full border-2 border-white dark:border-slate-900 " />
                   </div>
@@ -984,8 +1041,6 @@ export default function LoginPage() {
                         </motion.div>
                       )}
                     </AnimatePresence>
-
-
 
                     <div className="flex gap-2">
                       {isBiometricAvailable && (
@@ -1180,8 +1235,6 @@ export default function LoginPage() {
                       )}
                     </AnimatePresence>
 
-
-
                     {/* Submit Button & Biometric */}
                     <div className="pt-2 flex gap-3">
                       {isBiometricAvailable && (
@@ -1237,7 +1290,7 @@ export default function LoginPage() {
             </button>
 
             <p className="text-[10px] text-muted-foreground/70 font-medium font-mono uppercase tracking-[0.2em] leading-relaxed select-none">
-              © 2026 • THE OFFICE • v1.1.3
+              © 2026 • Nexus • v1.1.3
             </p>
           </div>
         </motion.div>

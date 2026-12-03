@@ -712,15 +712,29 @@ export function GlobalAiSupport() {
       return (
         <React.Fragment key={lineIdx}>
           {parts.map((part, partIdx) => {
-            if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            if (
+              part.startsWith("**") &&
+              part.endsWith("**") &&
+              part.length > 4
+            ) {
               return (
-                <strong key={partIdx} className="font-extrabold text-slate-900 dark:text-slate-50">
+                <strong
+                  key={partIdx}
+                  className="font-extrabold text-slate-900 dark:text-slate-50"
+                >
                   {part.slice(2, -2)}
                 </strong>
               );
-            } else if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+            } else if (
+              part.startsWith("*") &&
+              part.endsWith("*") &&
+              part.length > 2
+            ) {
               return (
-                <em key={partIdx} className="italic text-slate-600 dark:text-slate-300">
+                <em
+                  key={partIdx}
+                  className="italic text-slate-600 dark:text-slate-300"
+                >
                   {part.slice(1, -1)}
                 </em>
               );
@@ -737,7 +751,7 @@ export function GlobalAiSupport() {
     id: "welcome",
     isBot: true,
     text: `שלום ${user?.first_name || user?.username || "משתמש"}!
-אני עוזר הניווט והתמיכה של מערכת The Office.
+אני עוזר הניווט והתמיכה של מערכת Nexus.
 
 **שאלות בזמן אמת על נתוני נוכחות וכוח אדם (בהתאם להרשאות פיקודך):**
 • *"מי לא נמצא היום?"*
@@ -1001,15 +1015,15 @@ export function GlobalAiSupport() {
       "מי במחלה",
       "במחלה",
       "גימלים",
-      "מי בחו\"ל",
+      'מי בחו"ל',
       "מי בחו''ל",
       "מי בחו״ל",
-      "בחו\"ל",
+      'בחו"ל',
       "בחו''ל",
       "בחו״ל",
       "בחול",
       "חול",
-      "חו\"ל",
+      'חו"ל',
       "חו''ל",
       "חו״ל",
       "מי חסר",
@@ -1031,7 +1045,9 @@ export function GlobalAiSupport() {
       "בתאריך",
     ];
 
-    const isWorkforceQuery = workforceKeywords.some((k) => q.includes(k)) || /\d{1,2}[\.\/-]\d{1,2}/.test(q);
+    const isWorkforceQuery =
+      workforceKeywords.some((k) => q.includes(k)) ||
+      /\d{1,2}[\.\/-]\d{1,2}/.test(q);
 
     if (isWorkforceQuery) {
       try {
@@ -1048,7 +1064,10 @@ export function GlobalAiSupport() {
           return;
         }
       } catch (err) {
-        console.warn("AI backend query failed, falling back to scoped context", err);
+        console.warn(
+          "AI backend query failed, falling back to scoped context",
+          err,
+        );
       }
 
       // Smart Client-Side Fallback scoped strictly by user permissions and command level
@@ -1070,7 +1089,9 @@ export function GlobalAiSupport() {
 
       // Date parsing
       let targetDateStr = "היום";
-      const dateMatch = q.match(/(\d{1,2})[\.\/-](\d{1,2})(?:[\.\/-](\d{2,4}))?/);
+      const dateMatch = q.match(
+        /(\d{1,2})[\.\/-](\d{1,2})(?:[\.\/-](\d{2,4}))?/,
+      );
       if (dateMatch) {
         const d = dateMatch[1].padStart(2, "0");
         const m = dateMatch[2].padStart(2, "0");
@@ -1134,7 +1155,7 @@ export function GlobalAiSupport() {
           ...prev,
           {
             id: Date.now().toString(),
-            text: "תוכל לשאול אותי על נוכחות והיעדרויות (למשל: \"מי לא נמצא היום?\", \"מי הקצינים שנמצאים היום?\") או על תכונות המערכת (משמרות, דוחות, הוספת עובד).",
+            text: 'תוכל לשאול אותי על נוכחות והיעדרויות (למשל: "מי לא נמצא היום?", "מי הקצינים שנמצאים היום?") או על תכונות המערכת (משמרות, דוחות, הוספת עובד).',
             isBot: true,
           },
         ]);

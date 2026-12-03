@@ -34,11 +34,13 @@ export default function ChangePasswordPage() {
   const { theme } = useTheme();
 
   const isLengthValid = newPassword.length >= 4;
-  const isCombinedValid = /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword);
+  const isCombinedValid =
+    /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword);
 
   const getPasswordStrength = () => {
-    if (!newPassword) return { score: 0, label: "", color: "bg-slate-200 dark:bg-slate-800" };
-    
+    if (!newPassword)
+      return { score: 0, label: "", color: "bg-slate-200 dark:bg-slate-800" };
+
     let score = 0;
     if (newPassword.length >= 4) score += 1;
     if (isCombinedValid) score += 1;
@@ -85,7 +87,9 @@ export default function ChangePasswordPage() {
       });
 
       if (checkRes.data && !checkRes.data.unique) {
-        setError("סיסמה זו נמצאת כבר בשימוש במערכת. אנא בחר סיסמה ייחודית אחרת.");
+        setError(
+          "סיסמה זו נמצאת כבר בשימוש במערכת. אנא בחר סיסמה ייחודית אחרת.",
+        );
         setIsLoading(false);
         return;
       }
@@ -97,7 +101,10 @@ export default function ChangePasswordPage() {
         setError(error || "שגיאה בעדכון הסיסמה. נסה שוב מאוחר יותר.");
       }
     } catch (err: any) {
-      const msg = extractErrorMessage(err, "שגיאה בעדכון הסיסמה. נסה שוב מאוחר יותר.");
+      const msg = extractErrorMessage(
+        err,
+        "שגיאה בעדכון הסיסמה. נסה שוב מאוחר יותר.",
+      );
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -110,7 +117,7 @@ export default function ChangePasswordPage() {
     <div
       className={cn(
         "h-screen w-screen overflow-hidden flex flex-col font-sans relative transition-colors select-none",
-        isDark ? "bg-[#020617] text-slate-100" : "bg-[#f8fafc] text-slate-800"
+        isDark ? "bg-[#020617] text-slate-100" : "bg-[#f8fafc] text-slate-800",
       )}
       dir="rtl"
     >
@@ -120,8 +127,8 @@ export default function ChangePasswordPage() {
 
       {/* Floating Theme Toggle */}
       <div className="fixed top-6 left-6 z-50">
-        <ThemeToggle 
-          variant="minimal" 
+        <ThemeToggle
+          variant="minimal"
           className="w-10 h-10 bg-white/80 dark:bg-slate-900/65 border border-slate-200/50 dark:border-slate-800/50 rounded-2xl shadow-sm hover:bg-white/95 dark:hover:bg-slate-800/80 text-foreground hover:text-foreground transition-all duration-300 backdrop-blur-md"
         />
       </div>
@@ -131,7 +138,7 @@ export default function ChangePasswordPage() {
           <ShieldCheck className="w-5 h-5 text-primary" />
         </div>
         <span className="text-lg font-black tracking-tight text-foreground bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text">
-          The Office
+          Nexus
         </span>
       </div>
 
@@ -182,26 +189,35 @@ export default function ChangePasswordPage() {
                       onClick={() => setShowNewPassword(!showNewPassword)}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-foreground transition-colors"
                     >
-                      {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showNewPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
                     </button>
                   </div>
 
                   {newPassword.length > 0 && (
                     <div className="w-full mt-1.5 space-y-1">
                       <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div 
-                          className={cn("h-full transition-all duration-300 rounded-full", strength.color)}
+                        <div
+                          className={cn(
+                            "h-full transition-all duration-300 rounded-full",
+                            strength.color,
+                          )}
                           style={{ width: `${strength.score}%` }}
                         />
                       </div>
                       <div className="flex items-center justify-between text-[9px] font-black text-slate-400 px-0.5">
                         <span>חוזק סיסמה:</span>
-                        <span className={cn(
-                          strength.score === 33 && "text-rose-500",
-                          strength.score === 66 && "text-amber-500",
-                          strength.score === 100 && "text-emerald-500",
-                          strength.score === 10 && "text-rose-600"
-                        )}>
+                        <span
+                          className={cn(
+                            strength.score === 33 && "text-rose-500",
+                            strength.score === 66 && "text-amber-500",
+                            strength.score === 100 && "text-emerald-500",
+                            strength.score === 10 && "text-rose-600",
+                          )}
+                        >
                           {strength.label}
                         </span>
                       </div>
@@ -233,10 +249,16 @@ export default function ChangePasswordPage() {
                     />
                     <button
                       type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() =>
+                        setShowConfirmPassword(!showConfirmPassword)
+                      }
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-foreground transition-colors"
                     >
-                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -247,7 +269,7 @@ export default function ChangePasswordPage() {
                 <p className="text-muted-foreground/80 uppercase tracking-tighter mb-1">
                   קריטריונים לסיסמה:
                 </p>
-                
+
                 {/* Rule 1: Min 4 characters */}
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
@@ -315,7 +337,9 @@ export default function ChangePasswordPage() {
                   className="flex items-center gap-2.5 bg-destructive/10 border border-destructive/20 p-3 rounded-2xl text-xs text-destructive"
                 >
                   <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                  <span className="font-black text-right leading-tight">{error}</span>
+                  <span className="font-black text-right leading-tight">
+                    {error}
+                  </span>
                 </motion.div>
               )}
 
@@ -339,10 +363,10 @@ export default function ChangePasswordPage() {
               </Button>
             </form>
           </div>
-          
+
           <div className="text-center">
             <p className="text-[10px] text-muted-foreground/40 font-bold uppercase tracking-widest leading-tight">
-              The Office Security System
+              Nexus Security System
             </p>
           </div>
         </motion.div>

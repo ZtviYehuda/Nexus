@@ -21,7 +21,7 @@ export default function TermsPage() {
     {
       title: "אודות המערכת והשימוש המורשה",
       content:
-        "מערכת THE OFFICE משמשת כמרכז שליטה, דיווח וניהול כוח אדם יחידתי. המערכת מיועדת אך ורק לבעלי תפקידים מורשים לצורך ביצוע משימותיהם המבצעיות והפיקודיות.",
+        "מערכת Nexus משמשת כמרכז שליטה, דיווח וניהול כוח אדם יחידתי. המערכת מיועדת אך ורק לבעלי תפקידים מורשים לצורך ביצוע משימותיהם המבצעיות והפיקודיות.",
     },
     {
       title: "סיווג המידע ואחריות המשתמש",
@@ -61,7 +61,7 @@ export default function TermsPage() {
       >
         <Card
           className={cn(
-     "border-none rounded-[2.5rem] overflow-hidden backdrop-blur-xl",
+            "border-none rounded-[2.5rem] overflow-hidden backdrop-blur-xl",
             isDark
               ? "bg-slate-900/80 ring-1 ring-white/10"
               : "bg-white/90 ring-1 ring-black/5",

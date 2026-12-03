@@ -58,12 +58,7 @@ import { Switch } from "@/components/ui/switch";
 import { differenceInYears } from "date-fns";
 import { cn, cleanUnitName, isValidIsraeliPhone } from "@/lib/utils";
 
-const InputItem = ({
-  label,
-  children,
-  required,
-  className,
-}: any) => (
+const InputItem = ({ label, children, required, className }: any) => (
   <div className={cn("space-y-1.5 flex flex-col", className)}>
     <Label className="text-xs font-semibold text-foreground pr-0.5">
       {label} {required && <span className="text-destructive">*</span>}
@@ -86,9 +81,7 @@ const UnitPicker = ({
   return (
     <div className="flex-1 min-w-[200px] space-y-1.5">
       <div className="flex items-center justify-between px-0.5">
-        <Label className="text-xs font-semibold text-foreground">
-          {label}
-        </Label>
+        <Label className="text-xs font-semibold text-foreground">{label}</Label>
         {value && !disabled && (
           <button
             type="button"
@@ -114,10 +107,7 @@ const UnitPicker = ({
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
 
-        <SelectContent
-          dir="rtl"
-          className="rounded-lg border-border/60 p-1"
-        >
+        <SelectContent dir="rtl" className="rounded-lg border-border/60 p-1">
           {options.map((opt: any) => (
             <SelectItem
               key={opt.id}
@@ -310,10 +300,16 @@ const PersonalFormTab = ({
                 <SelectValue placeholder="בחר מין" />
               </SelectTrigger>
               <SelectContent dir="rtl" className="rounded-lg border-border/60">
-                <SelectItem value="male" className="font-medium text-xs sm:text-sm py-2">
+                <SelectItem
+                  value="male"
+                  className="font-medium text-xs sm:text-sm py-2"
+                >
                   גבר
                 </SelectItem>
-                <SelectItem value="female" className="font-medium text-xs sm:text-sm py-2">
+                <SelectItem
+                  value="female"
+                  className="font-medium text-xs sm:text-sm py-2"
+                >
                   אישה
                 </SelectItem>
               </SelectContent>
@@ -411,9 +407,16 @@ const PersonalFormTab = ({
                 <SelectTrigger className="w-full h-9 bg-background border-border/60 text-right font-medium rounded-lg text-xs sm:text-sm">
                   <SelectValue placeholder="בחר קרבה" />
                 </SelectTrigger>
-                <SelectContent dir="rtl" className="rounded-lg border-border/60">
+                <SelectContent
+                  dir="rtl"
+                  className="rounded-lg border-border/60"
+                >
                   {relations.map((r: string) => (
-                    <SelectItem key={r} value={r} className="font-medium text-xs sm:text-sm py-2">
+                    <SelectItem
+                      key={r}
+                      value={r}
+                      className="font-medium text-xs sm:text-sm py-2"
+                    >
                       {r}
                     </SelectItem>
                   ))}
@@ -444,7 +447,8 @@ const PersonalFormTab = ({
       {/* Card Footer with Step Progression */}
       <div className="px-5 py-3 border-t border-border/40 bg-muted/15 flex items-center justify-between">
         <span className="text-xs text-muted-foreground font-medium">
-          שדות המסומנים ב- <span className="text-destructive font-bold">*</span> הינם שדות חובה
+          שדות המסומנים ב- <span className="text-destructive font-bold">*</span>{" "}
+          הינם שדות חובה
         </span>
         <Button
           type="button"
@@ -548,8 +552,9 @@ const ProfessionalFormTab = ({
             <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2.5">
               <Shield className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span className="text-xs font-medium text-amber-900 dark:text-amber-200">
-                משתמש זה מוגדר כ-<strong>ראש החטיבה (מפקד כלל המחלקות)</strong> –
-                אחראי ומפקד על כלל המחלקות והיחידות בארגון. ללא צורך בשיוך ארגוני.
+                משתמש זה מוגדר כ-<strong>ראש החטיבה (מפקד כלל המחלקות)</strong>{" "}
+                – אחראי ומפקד על כלל המחלקות והיחידות בארגון. ללא צורך בשיוך
+                ארגוני.
               </span>
             </div>
           )}
@@ -638,7 +643,9 @@ const ProfessionalFormTab = ({
               label="חוליה"
               value={formData.team_id?.toString() || ""}
               options={teams}
-              onChange={(val: any) => handleFieldChange("team_id", parseInt(val))}
+              onChange={(val: any) =>
+                handleFieldChange("team_id", parseInt(val))
+              }
               placeholder={
                 formData.is_division_commander || formData.is_admin
                   ? "כלל החוליות (ללא שיוך)"
@@ -695,7 +702,10 @@ const ProfessionalFormTab = ({
                             שוטר רגיל
                           </span>
                         </div>
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                        <Badge
+                          variant="secondary"
+                          className="text-[10px] px-1.5 py-0"
+                        >
                           ברירת מחדל
                         </Badge>
                       </div>
@@ -823,7 +833,8 @@ const ProfessionalFormTab = ({
                         שים לב: קיים מפקד פעיל ליחידה זו
                       </p>
                       <p className="text-[11px] text-amber-700/90 dark:text-amber-300">
-                        הגדרת שוטר זה כמפקד תבטל את מינויו של {currentCommander.name}
+                        הגדרת שוטר זה כמפקד תבטל את מינויו של{" "}
+                        {currentCommander.name}
                       </p>
                     </div>
                   </div>
@@ -1273,7 +1284,10 @@ export default function CreateEmployeePage() {
     );
 
   return (
-    <div id="create-page-root" className="w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-20 max-w-5xl mx-auto space-y-5">
+    <div
+      id="create-page-root"
+      className="w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-20 max-w-5xl mx-auto space-y-5"
+    >
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-4">
         <div className="space-y-1">
@@ -1287,7 +1301,9 @@ export default function CreateEmployeePage() {
               <span>רשימת שוטרים</span>
             </button>
             <span>/</span>
-            <span className="text-foreground font-semibold">הוספת שוטר חדש</span>
+            <span className="text-foreground font-semibold">
+              הוספת שוטר חדש
+            </span>
           </div>
 
           <div className="flex items-center gap-2.5 pt-0.5">
@@ -1485,7 +1501,7 @@ export default function CreateEmployeePage() {
                     title="העתק הודעה מסודרת"
                     className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
                     onClick={() => {
-                      const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת The Office.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
+                      const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת Nexus.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
                       navigator.clipboard.writeText(msg);
                       setCopiedField("pass");
                       toast.success("הודעת פרטי הגישה הועתקה בהצלחה");
@@ -1504,7 +1520,7 @@ export default function CreateEmployeePage() {
               <Button
                 variant="outline"
                 onClick={() => {
-                  const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת The Office.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
+                  const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת Nexus.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
                   navigator.clipboard.writeText(msg);
                   setCopiedField("full");
                   toast.success("הודעת פרטי הגישה הועתקה בהצלחה");
@@ -1529,7 +1545,7 @@ export default function CreateEmployeePage() {
             <div className="flex flex-col gap-3 pt-2">
               <Button
                 onClick={() => {
-                  const fullMsg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת The Office.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
+                  const fullMsg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת Nexus.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
                   try {
                     navigator.clipboard.writeText(fullMsg);
                   } catch (e) {
