@@ -984,7 +984,7 @@ export default function DashboardPage() {
       className="w-full relative min-h-screen pb-10"
       dir="rtl"
     >
-      <div className="relative z-10 space-y-3 sm:space-y-4 pt-2 sm:pt-6 pb-2 sm:pb-4 px-2 sm:px-6 max-w-full mx-auto transition-all">
+      <div className="relative z-10 space-y-3 sm:space-y-4 pb-2 sm:pb-4 max-w-full mx-auto">
 
         {/* Mobile Top Bar: Context on Right, DateHeader on Left */}
         <div className="flex sm:hidden items-center justify-between gap-2 mb-2 w-full">
@@ -1007,7 +1007,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Section Header: Context on Right, Filter & Quick Actions Dropdown on Left */}
-        <div className="hidden sm:flex items-center justify-between w-full mb-3 px-1">
+        <div className="hidden sm:flex items-center justify-between gap-3 w-full min-h-9">
           {/* Right side (RTL): Section Identity & Scope */}
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight shrink-0">
@@ -1065,7 +1065,7 @@ export default function DashboardPage() {
                   id="dashboard-actions-trigger"
                   variant="outline"
                   className={cn(
-                    "h-9 rounded-xl gap-2 font-bold px-3 text-xs bg-card/80 hover:bg-muted/70 border-border/60 shadow-xs cursor-pointer active:scale-95 transition-all",
+                    "h-9 rounded-xl gap-1.5 font-bold px-3 text-xs text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 shadow-xs cursor-pointer transition-colors",
                     (activeTutorial === "event" || activeTutorial === "broadcast" || activeTutorial === "report-hub") && "tutorial-highlight"
                   )}
                 >

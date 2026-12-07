@@ -59,7 +59,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, cleanUnitName } from "@/lib/utils";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 import type { Employee } from "@/types/employee.types";
 
 export default function TransfersPage() {
@@ -427,26 +427,19 @@ export default function TransfersPage() {
   const canManage = user?.is_admin || user?.is_commander;
 
   return (
-    <div className="flex flex-col space-y-3 sm:space-y-6 pt-2 sm:pt-0 pb-8" dir="rtl">
-      {/* Page Header */}
-      <div className="hidden sm:block pt-2 sm:pt-4 pb-1 px-1 sm:px-2 shrink-0">
-        <PageHeader
-          icon={ArrowLeftRight}
-          title="בקשות העברה ושיבוץ"
-          className="mb-0"
-        />
-      </div>
+    <div className={pageStyles.root} dir="rtl">
 
       {/* Main Search & Action Bar */}
-      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+      <div className={cn(pageStyles.toolbar, "flex-row items-center")}>
         {/* Search Input when in list mode */}
         {activeTab !== "new" ? (
+          <div className={pageStyles.toolbarStart}>
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none" />
             <Input
               placeholder="חיפוש לפי שם שוטר או יחידה..."
               value={searchTerm}
-              className="pr-10 pl-9 h-10 bg-background border-border/60 hover:border-border font-medium text-xs sm:text-sm rounded-xl focus:ring-2 focus:ring-primary/20 transition-all text-right w-full"
+              className="pr-9 pl-8 h-9 text-right bg-card/60 dark:bg-card/40 border-border/60 focus:bg-background focus:border-primary rounded-xl text-xs sm:text-sm w-full transition-colors"
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             {searchTerm && (
@@ -458,6 +451,7 @@ export default function TransfersPage() {
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
+          </div>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-foreground font-bold text-xs sm:text-sm pr-2">
@@ -477,20 +471,19 @@ export default function TransfersPage() {
             }
           }}
           className={cn(
-            "h-10 px-3.5 sm:px-4 rounded-xl font-bold text-xs sm:text-sm gap-1.5 sm:gap-2 shrink-0 transition-all cursor-pointer shadow-xs whitespace-nowrap",
             activeTab === "new"
-              ? "bg-muted hover:bg-muted/80 text-foreground border border-border/70"
-              : "bg-primary hover:bg-primary/90 text-primary-foreground",
+              ? cn(pageStyles.button, "border")
+              : pageStyles.primaryButton,
           )}
         >
           {activeTab === "new" ? (
             <>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-0.5" />
+              <ArrowRight className="w-3.5 h-3.5" />
               <span>חזרה לרשימה</span>
             </>
           ) : (
             <>
-              <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
+              <Plus className="w-3.5 h-3.5" />
               <span>בקשה חדשה</span>
             </>
           )}

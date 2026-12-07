@@ -287,7 +287,7 @@ export default function ActivityLogPage() {
   return (
     <div className="flex flex-col h-full bg-background/50 overflow-hidden" dir="rtl">
       {/* Header Bar */}
-      <div className="hidden sm:block pt-6 pb-4 px-4 sm:px-6 shrink-0 transition-all">
+      <div className="hidden sm:block pb-4 shrink-0">
         <PageHeader
           icon={History}
           title="מרכז ניטור וביקורת"
@@ -339,7 +339,7 @@ export default function ActivityLogPage() {
         />
       </div>
 
-      <main className="flex-1 overflow-y-auto custom-scrollbar px-2.5 sm:px-6 pb-6 space-y-4">
+      <main className="flex-1 overflow-y-auto custom-scrollbar pb-6 space-y-4">
         {/* Custom Tabs Bar - Clean independent floating pill control */}
         <div className="flex items-center justify-start">
           <div className="grid grid-cols-2 sm:flex sm:flex-row items-center bg-card/80 dark:bg-card/50 p-1 rounded-2xl border border-border/60 shadow-2xs backdrop-blur-xs gap-1 w-full sm:w-auto">

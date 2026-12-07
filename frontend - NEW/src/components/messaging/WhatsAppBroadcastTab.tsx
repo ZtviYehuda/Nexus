@@ -2460,8 +2460,8 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 </span>
               </div>
             ) : (
-              <div className="w-48 sm:w-52 h-48 sm:h-52 flex flex-col items-center justify-center space-y-2 bg-amber-500/5 text-amber-600 dark:text-amber-400 rounded-xl border border-amber-500/20 text-center p-4">
-                <AlertCircle className="w-8 h-8 text-amber-500 mb-1" />
+              <div className="w-48 sm:w-52 h-48 sm:h-52 flex flex-col items-center justify-center space-y-2 bg-primary/5 text-primary rounded-xl border border-primary/20 text-center p-4">
+                <AlertCircle className="w-8 h-8 text-primary mb-1" />
                 <span className="text-xs font-bold">
                   שרת הוואטסאפ מנותק
                 </span>

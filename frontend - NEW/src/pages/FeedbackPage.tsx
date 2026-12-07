@@ -14,6 +14,7 @@ import { Dialog } from "../components/ui/dialog";
 import { useNotifications } from "../hooks/useNotifications";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 import type { SupportTicket, Ticket } from "@/types/feedback.types";
 import { WhatsAppBroadcastTab } from "@/components/messaging/WhatsAppBroadcastTab";
 import { TabItem, MobileBottomNavLink } from "@/features/feedback/feedbackNavItems";
@@ -1114,14 +1115,14 @@ const FeedbackPage = () => {
         dir="rtl"
       >
         {/* Page Header with Integrated Desktop Segmented Tabs */}
-        <div className="hidden sm:block pt-3 pb-2 px-3 sm:px-6 shrink-0">
+        <div className="hidden md:block pb-4 shrink-0">
           <PageHeader
             icon={MessageSquare}
             title="מרכז הודעות ותקשורת"
             className="mb-0"
             hideMobile={true}
             badge={
-              <div className="hidden md:flex items-center gap-1.5 bg-card/80 dark:bg-card/50 p-1 rounded-2xl border border-border/60 shadow-2xs backdrop-blur-xs">
+              <div role="tablist" className={pageStyles.tabs}>
                 <TabItem
                   icon={MessageSquare}
                   label="הודעות וצ'אט"
@@ -1193,7 +1194,7 @@ const FeedbackPage = () => {
           {/* Main Card */}
           <main
             className={cn(
-              "flex-1 px-2.5 sm:px-6 pb-6 mt-1",
+              "flex-1 pb-6",
               activeTab === "messages"
                 ? "overflow-hidden flex flex-col min-h-0"
                 : "overflow-y-auto",
@@ -1215,7 +1216,7 @@ const FeedbackPage = () => {
                     ? "overflow-hidden flex flex-col min-h-0 p-0"
                     : activeTab === "whatsapp-broadcast"
                       ? "flex flex-col min-h-0 p-0"
-                      : "overflow-y-auto space-y-6 custom-scrollbar p-2 sm:p-6",
+                      : "overflow-y-auto space-y-6 custom-scrollbar",
                 )}
               >
                 <AnimatePresence mode="wait">

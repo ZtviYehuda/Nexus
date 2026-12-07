@@ -4,6 +4,7 @@ import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
 import { EmployeeLink } from "@/components/common/EmployeeLink";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { DateHeader } from "@/components/common/DateHeader";
 import {
   startOfWeek,
@@ -805,55 +806,20 @@ export default function RosterPage() {
         </div>
 
         {/* Unified Page Header - Premium Layout Style */}
-        <div className="hidden sm:block pt-6 pb-4 shrink-0 transition-all px-4 sm:px-6">
+        <div className="hidden sm:block pb-4 shrink-0">
           <PageHeader
             icon={CalendarRange}
             title="סידור עבודה שבועי"
             className="mb-0"
             hideMobile={true}
             badge={
-              <div className="flex items-center justify-between w-full">
+              <div className={cn(pageStyles.toolbar, "lg:flex-row")}>
                 {/* Desktop Left: DateHeader (hidden on md+ where it's centered in the top header) */}
                 <div className="flex md:hidden items-center gap-2">
                   <DateHeader className="origin-left" />
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-3 mt-4 lg:mt-0 w-full sm:w-auto">
-                {/* Save/Undo Actions */}
-                <AnimatePresence>
-                  {pendingUpdates.length > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                      className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-1.5 shrink-0"
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleUndoAll}
-                        className="h-9 w-9 p-0 rounded-xl text-amber-600 hover:text-amber-700 hover:bg-amber-500/20 transition-all"
-                        title="בטל הכל"
-                      >
-                        <Undo2 className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleSaveAll}
-                        disabled={saving}
-                        className="h-9 rounded-xl px-4 text-xs font-black bg-amber-500 hover:bg-amber-600 text-white gap-2 transition-all"
-                      >
-                        {saving ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Save className="w-3.5 h-3.5" />
-                        )}
-                        שמור חלון ({pendingUpdates.length})
-                      </Button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full">
                 {/* Filters & Search - Minimalist Right Side */}
                 {/* Mobile Search & Filter Row - Merged */}
                 <div className="lg:hidden flex items-center gap-2 w-full">
@@ -898,14 +864,23 @@ export default function RosterPage() {
                   </div>
                 </div>
 
-                {/* Desktop Only Filter/Search */}
-                <div className="hidden lg:flex items-center gap-2">
-                  <div className="relative group">
+                {/* Desktop: search + filter on the right (RTL start) */}
+                <div className={cn(pageStyles.toolbarStart, "hidden lg:flex")}>
+                  <div className="relative flex-1 min-w-0 group/search">
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none z-10" />
+                    <Input
+                      placeholder="חיפוש..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="h-9 w-full pr-9 text-right bg-card/60 dark:bg-card/40 border-border/60 focus:bg-background focus:border-primary rounded-xl text-xs sm:text-sm transition-colors"
+                    />
+                  </div>
+                  <div className="relative group shrink-0">
                     <Button
                       variant="outline"
                       onClick={() => setFilterModalOpen(true)}
                       className={cn(
-                        "h-9 rounded-xl px-3 border-border/60 hover:bg-accent/60 font-bold text-xs gap-1.5 shrink-0 shadow-xs transition-all bg-card/70 dark:bg-card/50 text-foreground",
+                        pageStyles.button,
                         hasActiveFilters
                           ? "text-primary border-primary/40 bg-primary/5"
                           : "",
@@ -931,15 +906,45 @@ export default function RosterPage() {
                     )}
                   </div>
 
-                  <div className="relative group/search">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 group-focus-within/search:text-primary transition-colors z-10" />
-                    <Input
-                      placeholder="חיפוש..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="h-9 w-full sm:w-32 lg:w-40 pr-9 pl-4 bg-card/70 dark:bg-card/50 border-border/60 hover:bg-accent/40 focus:bg-background focus:border-primary/40 focus:sm:w-48 focus:lg:w-56 rounded-xl font-bold text-xs transition-all duration-300 shadow-xs"
-                    />
-                  </div>
+                </div>
+
+                {/* Desktop: pending-change actions on the left (RTL end) */}
+                <div className={pageStyles.toolbarEnd}>
+                {/* Save/Undo Actions */}
+                <AnimatePresence>
+                  {pendingUpdates.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                      className="flex items-center gap-1.5 shrink-0"
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleUndoAll}
+                        className="h-9 w-9 p-0 rounded-xl text-amber-600 hover:text-amber-700 hover:bg-amber-500/20 transition-all"
+                        title="בטל הכל"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleSaveAll}
+                        disabled={saving}
+                        className="h-9 rounded-xl px-4 text-xs font-black bg-amber-500 hover:bg-amber-600 text-white gap-2 transition-all"
+                      >
+                        {saving ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Save className="w-3.5 h-3.5" />
+                        )}
+                        שמור חלון ({pendingUpdates.length})
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 </div>
               </div>
             </div>

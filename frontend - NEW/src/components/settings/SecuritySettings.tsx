@@ -23,7 +23,6 @@ import { motion } from "framer-motion";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +37,7 @@ import { cn, extractErrorMessage } from "@/lib/utils";
 
 import React, { useState, useEffect } from "react";
 import { TermsStatusModal } from "./TermsStatusModal";
+import { QuickLoginSettings } from "./QuickLoginSettings";
 
 interface SecuritySettingsProps {
   user: any;
@@ -208,197 +208,135 @@ export function SecuritySettings({
         </div>
       )}
 
-      <div className="grid grid-cols-12 gap-4 lg:gap-8">
+      <div className="grid grid-cols-12 gap-4 lg:gap-6">
         {/* RIGHT SIDE - Password Change */}
-        <div className="col-span-12 lg:col-span-8 space-y-4 sm:space-y-8">
-          {/* MY LOGIN CREDENTIALS */}
-          <SectionCard
-            icon={KeyRound}
-            title="פרטי כניסה שלי"
-            badge={
-              isUnlocked ? (
-                <Badge
-                  variant="outline"
-                  className="border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-[11px] font-bold gap-1 px-2.5 py-0.5 rounded-full"
-                >
-                  <Unlock className="w-3 h-3" />
-                  מאומת וגלוי
-                </Badge>
-              ) : (
-                <Badge
-                  variant="outline"
-                  className="border-border/60 text-muted-foreground bg-muted/30 text-[11px] font-bold gap-1 px-2.5 py-0.5 rounded-full"
-                >
-                  <Lock className="w-3 h-3" />
-                  נעול מטעמי אבטחה
-                </Badge>
-              )
-            }
-          >
-            {!isUnlocked ? (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5 rounded-xl sm:rounded-2xl bg-muted/20 border border-border/40">
-                <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVerifyError("");
-                      setVerifyInputPassword("");
-                      setIsVerifyDialogOpen(true);
-                    }}
-                    className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground border border-primary/20 transition-all duration-200 group cursor-pointer shrink-0 shadow-sm"
-                    title="לחץ לפתיחת הנעילה והקשת סיסמה"
-                  >
-                    <Lock className="w-5 h-5 sm:w-6 sm:h-6 group-hover:scale-110 transition-transform" />
-                  </button>
-                  <div className="space-y-0.5">
-                    <h4 className="text-sm font-black text-foreground">
-                      שם משתמש וסיסמת כניסה
-                    </h4>
-                    <p className="text-xs text-muted-foreground font-medium leading-relaxed">
-                      הפרטים מוסתרים. לחץ על המנעול והקש את סיסמתך הנוכחית כדי להציגם.
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setVerifyError("");
-                    setVerifyInputPassword("");
-                    setIsVerifyDialogOpen(true);
-                  }}
-                  variant="outline"
-                  className="w-full sm:w-auto font-black h-10 px-4 rounded-xl gap-2 hover:bg-primary/5 hover:border-primary/30 border-border/60"
-                >
-                  <Lock className="w-4 h-4 text-primary" />
-                  <span>חשיפת פרטי כניסה</span>
-                </Button>
-              </div>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="space-y-4"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Username Field */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-black text-muted-foreground flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-primary" />
-                      שם משתמש
-                    </Label>
-                    <div className="relative flex items-center">
-                      <Input
-                        readOnly
-                        value={revealedUsername || user?.username || ""}
-                        className="font-mono font-black text-sm sm:text-base h-11 bg-background/60 rounded-xl border-primary/10 pl-24 text-left shadow-none"
-                        dir="ltr"
-                      />
-                      <div className="absolute left-1.5 flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleCopy(revealedUsername || user?.username || "", "username")}
-                          className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
-                        >
-                          {copiedField === "username" ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              <span className="text-emerald-600">הועתק</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>העתק</span>
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Password Field */}
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-black text-muted-foreground flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-primary" />
-                      סיסמה נוכחית
-                    </Label>
-                    <div className="relative flex items-center">
-                      <Input
-                        readOnly
-                        type={showRevealedPassword ? "text" : "password"}
-                        value={revealedPassword}
-                        className="font-mono font-black text-sm sm:text-base h-11 bg-background/60 rounded-xl border-primary/10 pl-24 text-left shadow-none"
-                        dir="ltr"
-                      />
-                      <div className="absolute left-1.5 flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setShowRevealedPassword(!showRevealedPassword)}
-                          className="h-8 px-2 text-xs font-black rounded-lg hover:bg-muted"
-                          title={showRevealedPassword ? "הסתר סיסמה" : "הצג תווים"}
-                        >
-                          {showRevealedPassword ? (
-                            <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-                          )}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleCopy(revealedPassword, "password")}
-                          className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
-                        >
-                          {copiedField === "password" ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              <span className="text-emerald-600">הועתק</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>העתק</span>
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Bar with Auto-lock countdown & Manual Lock */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border/40 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-                    <span>
-                      הפרטים גלויים כעת. נעילה אוטומטית בעוד{" "}
-                      <span className="font-mono font-black text-foreground">{timeLeft}</span> שניות
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleLock}
-                    className="h-8 text-xs font-black text-muted-foreground hover:text-foreground gap-1.5 rounded-lg hover:bg-muted"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>נעל מחדש עכשיו</span>
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-          </SectionCard>
-
+        <div className="col-span-12 lg:col-span-8 space-y-6">
           <SectionCard icon={KeyRound} title="שינוי סיסמה">
-            <div className="space-y-4 sm:space-y-6">
-              {/* Old Password */}
-              <div className="max-w-md">
+            <div className="space-y-5">
+              {/* Revealed login credentials (after password verification) */}
+              {isUnlocked && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-4 p-4 rounded-xl bg-muted/20 border border-border/40"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Username Field */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-black text-muted-foreground flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-primary" />
+                        שם משתמש
+                      </Label>
+                      <div className="relative flex items-center">
+                        <Input
+                          readOnly
+                          value={revealedUsername || user?.username || ""}
+                          className="font-mono font-black text-sm sm:text-base h-11 bg-background/60 rounded-xl border-primary/10 pl-24 text-left shadow-none"
+                          dir="ltr"
+                        />
+                        <div className="absolute left-1.5 flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleCopy(revealedUsername || user?.username || "", "username")}
+                            className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
+                          >
+                            {copiedField === "username" ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <span className="text-emerald-600">הועתק</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>העתק</span>
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Password Field */}
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-black text-muted-foreground flex items-center gap-1.5">
+                        <KeyRound className="w-3.5 h-3.5 text-primary" />
+                        סיסמה נוכחית
+                      </Label>
+                      <div className="relative flex items-center">
+                        <Input
+                          readOnly
+                          type={showRevealedPassword ? "text" : "password"}
+                          value={revealedPassword}
+                          className="font-mono font-black text-sm sm:text-base h-11 bg-background/60 rounded-xl border-primary/10 pl-24 text-left shadow-none"
+                          dir="ltr"
+                        />
+                        <div className="absolute left-1.5 flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setShowRevealedPassword(!showRevealedPassword)}
+                            className="h-8 px-2 text-xs font-black rounded-lg hover:bg-muted"
+                            title={showRevealedPassword ? "הסתר סיסמה" : "הצג תווים"}
+                          >
+                            {showRevealedPassword ? (
+                              <EyeOff className="w-3.5 h-3.5 text-muted-foreground" />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleCopy(revealedPassword, "password")}
+                            className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
+                          >
+                            {copiedField === "password" ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <span className="text-emerald-600">הועתק</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>העתק</span>
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Footer Bar with Auto-lock countdown & Manual Lock */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border/40 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
+                      <span>
+                        הפרטים גלויים כעת. נעילה אוטומטית בעוד{" "}
+                        <span className="font-mono font-black text-foreground">{timeLeft}</span> שניות
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleLock}
+                      className="h-8 text-xs font-black text-muted-foreground hover:text-foreground gap-1.5 rounded-lg hover:bg-muted"
+                    >
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>נעל מחדש עכשיו</span>
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Old Password + reveal-credentials button */}
+              <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="flex-1 max-w-md">
                 <InputItem
                   label="סיסמה נוכחית"
                   required
@@ -422,17 +360,32 @@ export function SecuritySettings({
                           old_password: e.target.value,
                         })
                       }
-                      className="h-11 sm:h-14 bg-background/40 rounded-xl sm:rounded-2xl border-primary/5 pl-14 font-bold text-base sm:text-lg focus:bg-background transition-all"
+                      className="h-11 bg-background/40 rounded-xl border-primary/5 pl-12 font-bold text-base focus:bg-background transition-all"
                       placeholder="••••••••"
                     />
-                    <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground/30 group-focus-within:text-primary transition-colors" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/30 group-focus-within:text-primary transition-colors" />
                   </div>
                 </InputItem>
               </div>
+              {!isUnlocked && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setVerifyError("");
+                    setVerifyInputPassword("");
+                    setIsVerifyDialogOpen(true);
+                  }}
+                  title="הצגת שם המשתמש והסיסמה הנוכחיים (דורש אימות סיסמה)"
+                  className="h-11 px-4 rounded-xl gap-2 font-bold text-sm border-border/60 hover:bg-primary/5 hover:border-primary/30 shrink-0"
+                >
+                  <Eye className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <span>הצג פרטי כניסה</span>
+                </Button>
+              )}
+              </div>
 
-              <div className="h-px bg-primary/5 w-full" />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <InputItem label="סיסמה חדשה" required icon={ShieldCheck}>
                   <div className="relative group">
                     <Input
@@ -444,13 +397,13 @@ export function SecuritySettings({
                           new_password: e.target.value,
                         })
                       }
-                      className="h-11 sm:h-14 bg-background/40 rounded-xl sm:rounded-2xl border-primary/5 pl-14 font-bold text-base sm:text-lg"
+                      className="h-11 bg-background/40 rounded-xl border-primary/5 pl-12 font-bold text-base"
                       placeholder="לפחות 6 תווים"
                     />
-                    <ShieldCheck className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground/30" />
+                    <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/30" />
                   </div>
                   {/* Strength Bar */}
-                  <div className="flex gap-1 h-1.5 px-1 mt-3">
+                  <div className="flex gap-1 h-1 px-1 mt-2">
                     <div
                       className={cn(
                         "flex-1 rounded-full transition-all",
@@ -492,7 +445,7 @@ export function SecuritySettings({
                         })
                       }
                       className={cn(
-                        "h-11 sm:h-14 bg-background/40 rounded-xl sm:rounded-2xl border-primary/5 pl-14 font-bold text-base sm:text-lg",
+                        "h-11 bg-background/40 rounded-xl border-primary/5 pl-12 font-bold text-base",
                         passwordData.confirm_password &&
                           passwordData.new_password !==
                             passwordData.confirm_password &&
@@ -500,7 +453,7 @@ export function SecuritySettings({
                       )}
                       placeholder="חזור על הסיסמה"
                     />
-                    <ShieldCheck className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground/30" />
+                    <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/30" />
                   </div>
                   {passwordData.confirm_password &&
                     passwordData.new_password !==
@@ -512,7 +465,7 @@ export function SecuritySettings({
                 </InputItem>
               </div>
 
-              <div className="flex flex-row items-center justify-between pt-2 sm:pt-4 gap-3">
+              <div className="flex flex-row items-center justify-between gap-3">
                 <button
                   onClick={() => setShowPasswords(!showPasswords)}
                   className="flex items-center gap-1.5 text-xs font-black text-muted-foreground hover:text-primary transition-all group shrink-0"
@@ -530,24 +483,28 @@ export function SecuritySettings({
                 <Button
                   onClick={handleChangePassword}
                   disabled={isChangingPassword}
-                  className="w-auto flex-1 sm:flex-initial h-11 sm:h-14 px-4 sm:px-10 rounded-xl sm:rounded-2xl font-black text-sm sm:text-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="w-auto flex-1 sm:flex-initial h-11 px-8 rounded-xl font-bold text-sm"
                 >
                   {isChangingPassword ? (
-                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 ml-1.5 sm:ml-3 animate-spin" />
+                    <Loader2 className="w-4 h-4 ml-1.5 animate-spin" />
                   ) : (
-                    <RefreshCw className="w-4 h-4 sm:w-5 sm:h-5 ml-1.5 sm:ml-3" />
+                    <RefreshCw className="w-4 h-4 ml-1.5" />
                   )}
                   שמור סיסמה
                 </Button>
               </div>
             </div>
           </SectionCard>
+
+          {/* QUICK LOGIN (biometric / PIN) */}
+          {!user?.is_impersonated && <QuickLoginSettings user={user} />}
         </div>
 
         {/* LEFT SIDE - Security Tips */}
-        <div className="col-span-12 lg:col-span-4 space-y-8">
+        <div className="col-span-12 lg:col-span-4 space-y-6">
+
           <SectionCard icon={HelpCircle} title="הנחיות אבטחה">
-            <div className="space-y-4 sm:space-y-8 py-2 sm:py-4">
+            <div className="space-y-5">
               <SecurityGuideItem
                 icon={CheckCircle2}
                 title="אורך הסיסמה המומלצת"
@@ -568,22 +525,22 @@ export function SecuritySettings({
               />
 
               {isAdmin && (
-                <div className="pt-4 sm:pt-6 border-t border-border/40">
+                <div className="pt-5 border-t border-border/40">
                   <Button
                     type="button"
+                    variant="outline"
                     onClick={() => setShowTermsStatusModal(true)}
-                    className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-2xl shadow-lg shadow-amber-500/20 text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full h-10 rounded-xl text-sm font-bold gap-2 border-border/60 hover:bg-primary/5 cursor-pointer"
                   >
-                    <ShieldCheck className="w-4 h-4" />
-                    מעקב אישור תקנון משתמשים (צוות תמיכה בלבד) 🛡️
+                    <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                    מעקב אישור תקנון משתמשים
                   </Button>
                 </div>
               )}
 
-              <div className="pt-4 sm:pt-8 border-t border-primary/5">
-                <div className="p-4 sm:p-6 bg-primary/5 rounded-2xl sm:rounded-[2.5rem] border border-border/40 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -mr-16 -mt-16 transition-all group-hover:bg-primary/20" />
-                  <p className="text-xs sm:text-sm font-black text-primary leading-relaxed relative z-10 transition-colors group-hover:text-primary/100">
+              <div className="pt-5 border-t border-border/40">
+                <div className="p-4 bg-primary/5 rounded-xl border border-primary/10">
+                  <p className="text-xs font-bold text-primary leading-relaxed">
                     שים לב: המערכת מנטרת פעילות חריגה ומדווחת עליה למנהלי המערכת
                     באופן אוטומטי.
                   </p>
@@ -698,7 +655,7 @@ function SectionCard({
   variant = "default",
 }: any) {
   return (
-    <div className="flex flex-col gap-2 sm:gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2">
           <Icon className={cn("w-4 h-4", variant === "danger" ? "text-red-500" : "text-primary")} />
@@ -709,7 +666,7 @@ function SectionCard({
         {badge}
       </div>
       <div className={cn(
-        "bg-card/40 backdrop-blur-xl rounded-2xl sm:rounded-[2rem] border p-3 sm:p-6 overflow-hidden h-full",
+        "bg-card/40 backdrop-blur-xl rounded-2xl border p-4 sm:p-6 overflow-hidden",
         variant === "danger" ? "border-red-500/20 bg-red-500/5" : "border-border/40"
       )}>
         {children}
@@ -737,18 +694,18 @@ function InputItem({ label, icon: Icon, required, children, extra }: any) {
 
 function SecurityGuideItem({ icon: Icon, title, desc, color }: any) {
   return (
-    <div className="flex gap-2.5 sm:gap-4 group">
+    <div className="flex items-center gap-3.5">
       <div
         className={cn(
-          "p-2 sm:p-3 bg-background rounded-xl sm:rounded-2xl border border-border/40 group-hover:scale-110 transition-transform h-fit shrink-0",
+          "p-2.5 bg-background rounded-xl border border-border/40 h-fit shrink-0",
           color.replace("text", "border"),
         )}
       >
-        <Icon className={cn("w-4 h-4 sm:w-5 sm:h-5", color)} />
+        <Icon className={cn("w-4 h-4", color)} />
       </div>
       <div className="space-y-0.5">
-        <h4 className="font-black text-xs sm:text-sm tracking-tight">{title}</h4>
-        <p className="text-muted-foreground text-[10px] sm:text-[11px] font-medium leading-relaxed">
+        <h4 className="font-bold text-sm tracking-tight">{title}</h4>
+        <p className="text-muted-foreground text-xs font-medium leading-relaxed">
           {desc}
         </p>
       </div>

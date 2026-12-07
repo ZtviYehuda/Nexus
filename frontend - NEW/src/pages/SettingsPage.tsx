@@ -6,7 +6,6 @@ import apiClient from "@/config/api.client";
 import { toast } from "sonner";
 import {
   User,
-  Settings as SettingsIcon,
   Palette,
   ShieldCheck,
   Bell,
@@ -15,7 +14,7 @@ import {
   Trash2,
   Briefcase,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { PageTab, PageTabs, pageStyles } from "@/components/layout/PageLayout";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import {
   Dialog,
@@ -413,19 +412,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-full pb-20">
-      <div className="hidden sm:block pt-6 pb-4 shrink-0 transition-all px-4 sm:px-6">
-        <PageHeader
-          icon={SettingsIcon}
-          title="הגדרות מערכת"
-          className="mb-0"
-          hideMobile={true}
-        />
-      </div>
-
-      <div className="flex-1 min-h-0 flex flex-col">
-        {/* Desktop Horizontal Navigation (Replaces Sidebar on Desktop) */}
-        <div className="hidden lg:flex items-center gap-1 border-b border-border sticky top-[-35px] bg-background/95 backdrop-blur z-50 pb-0 overflow-x-auto no-scrollbar pt-2 px-4">
+    <div className={cn(pageStyles.root, "min-h-full pb-20")}>
+      <div className="flex-1 min-h-0 flex flex-col gap-4">
+        {/* Desktop tab navigation — shared segmented tab style */}
+        <div className={cn(pageStyles.toolbar, "hidden lg:flex")}>
+        <PageTabs>
           {!user?.is_temp_commander && (
             <TabItem
               id="profile-tab"
@@ -472,10 +463,11 @@ export default function SettingsPage() {
               onClick={() => handleTabChange("notifications")}
             />
           )}
+        </PageTabs>
         </div>
 
         {/* Content Area */}
-        <div className="min-w-0 mt-3 sm:mt-8 pb-24 lg:pb-8">
+        <div className="min-w-0 pb-24 lg:pb-8">
           {activeTab === "profile" && !user?.is_temp_commander && (
             <ProfileSettings
               user={user}
@@ -749,35 +741,12 @@ function MobileBottomNavLink({
   );
 }
 
-function TabItem({
-  id,
-  label,
-  active,
-  onClick,
-  className,
-}: {
+function TabItem(props: {
   id?: string;
   label: string;
   active: boolean;
   onClick: () => void;
   className?: string;
 }) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={cn(
-        "relative px-4 py-2.5 rounded-lg transition-all font-bold text-sm whitespace-nowrap",
-        active
-          ? "text-primary bg-primary/10"
-          : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-        className,
-      )}
-    >
-      {label}
-      {active && (
-        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full mx-2" />
-      )}
-    </button>
-  );
+  return <PageTab {...props} />;
 }

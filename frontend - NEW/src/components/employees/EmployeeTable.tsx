@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthContext } from "@/context/AuthContext";
 import {
@@ -356,14 +357,14 @@ export const EmployeeTable = ({
   return (
     <div className="space-y-3 sm:space-y-5">
       {/* Search & Filter Bar */}
-      <div id="employees-search-container" className="flex items-center justify-between gap-1.5 sm:gap-3 p-0 bg-transparent w-full">
+      <div id="employees-search-container" className={cn(pageStyles.toolbar, "flex-row items-center")}>
         {/* Right side: Search & Filter */}
-        <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0 max-w-[200px] sm:max-w-md md:max-w-xl">
+        <div className={pageStyles.toolbarStart}>
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none" />
             <Input
               placeholder="חיפוש..."
-              className="pr-8 sm:pr-10 h-10 text-right border-input focus:ring-ring/20 focus:border-ring rounded-xl text-xs sm:text-sm w-full truncate"
+              className="pr-9 h-9 text-right bg-card/60 dark:bg-card/40 border-border/60 focus:bg-background focus:border-primary rounded-xl text-xs sm:text-sm w-full truncate transition-colors"
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
@@ -375,7 +376,7 @@ export const EmployeeTable = ({
           <Button
             variant="outline"
             className={cn(
-              "h-9 px-3.5 rounded-xl border-border/60 bg-card/70 dark:bg-card/50 hover:bg-accent/60 text-foreground font-bold text-xs gap-1.5 shrink-0 shadow-xs transition-all relative",
+              pageStyles.button, "relative",
               activeFilterCount > 0
                 ? "text-primary border-primary/40 bg-primary/5"
                 : "",
@@ -407,14 +408,14 @@ export const EmployeeTable = ({
         </div>
 
         {/* Left side: Import & Add */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className={pageStyles.toolbarEnd}>
           {!user?.is_temp_commander && (
             <>
               {user?.is_admin && (
                 <Button
                   id="import-employees-button"
                   variant="outline"
-                  className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs shrink-0 whitespace-nowrap"
+                  className={pageStyles.button}
                   onClick={() => setImportModalOpen(true)}
                   title="ייבוא עובדים מקובץ"
                 >
@@ -425,7 +426,7 @@ export const EmployeeTable = ({
               <Button
                 id="add-employee-button"
                 className={cn(
-                  "h-9 rounded-xl gap-1.5 font-bold transition-all px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs text-xs shrink-0 whitespace-nowrap",
+                  pageStyles.primaryButton,
                   searchParams.get("tutorial") === "add-employee" && "tutorial-highlight"
                 )}
                 onClick={() => navigate("/employees/new")}

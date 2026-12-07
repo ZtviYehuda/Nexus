@@ -2,8 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useEmployees } from "@/hooks/useEmployees";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
-import { Users } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 
 export default function EmployeesPage() {
   const { employees, loading, fetchEmployees } = useEmployees();
@@ -27,17 +26,8 @@ export default function EmployeesPage() {
   }, [searchParams]);
 
   return (
-    <div className="flex flex-col">
-      <div className="hidden lg:block pt-6 pb-4 px-4 sm:px-6 shrink-0 transition-all">
-        <PageHeader
-          icon={Users}
-          title="ניהול כוח אדם"
-          className="mb-0"
-          hideMobile={true}
-        />
-      </div>
-
-      <div className="space-y-4 pb-6 pt-2 sm:pt-0">
+    <div className={pageStyles.root}>
+      <div className="space-y-4">
         <EmployeeTable
           employees={employees}
           loading={loading}

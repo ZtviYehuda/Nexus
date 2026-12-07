@@ -374,7 +374,7 @@ export const GroupMessageModal: React.FC<GroupMessageModalProps> = ({ open, onCl
             {/* Header */}
             <div className="relative p-4 sm:p-8 pb-3 sm:pb-6 border-b border-border/50 bg-muted/20 text-right shrink-0">
               <div className="flex flex-row items-center gap-3 sm:gap-6">
-                <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-[24px] bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 shrink-0 rotate-3">
+                <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-[24px] bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 rotate-3">
                   <Users className="w-5 h-5 sm:w-8 sm:h-8" />
                 </div>
                 <div className="flex-1 min-w-0 pt-0.5 text-right">
@@ -509,16 +509,16 @@ export const GroupMessageModal: React.FC<GroupMessageModalProps> = ({ open, onCl
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={2}
-                    className="w-full min-h-[70px] md:min-h-[120px] resize-none bg-muted/30 border-border/50 rounded-2xl p-3.5 sm:p-5 text-xs sm:text-sm font-bold text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500/30 transition-all custom-scrollbar leading-relaxed"
+                    className="w-full min-h-[70px] md:min-h-[120px] resize-none bg-muted/30 border-border/50 rounded-2xl p-3.5 sm:p-5 text-xs sm:text-sm font-bold text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary/30 transition-all custom-scrollbar leading-relaxed"
                     dir="rtl"
                   />
 
                   {/* Security Warning */}
-                  <div className="hidden md:flex items-start gap-4 bg-indigo-50/50 p-5 rounded-2xl border border-indigo-100/50 mt-4">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 shrink-0">
+                  <div className="hidden md:flex items-start gap-4 bg-primary/5 p-5 rounded-2xl border border-primary/15 mt-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                       <ShieldAlert className="w-5 h-5" />
                     </div>
-                    <p className="text-[11px] text-indigo-800 leading-normal font-black tracking-tight opacity-70 text-right">
+                    <p className="text-[11px] text-foreground leading-normal font-black tracking-tight opacity-70 text-right">
                       הודעה זו תישלח בתוך המערכת בלבד ותוצג לנמענים בכניסתם הבאה.
                       מומלץ להימנע משליחת פרטים רגישים ביותר שאינם תואמים את רמת
                       הסיווג של עמדת המחשב.
@@ -528,7 +528,7 @@ export const GroupMessageModal: React.FC<GroupMessageModalProps> = ({ open, onCl
                   <Button
                     onClick={handleSend}
                     disabled={!message.trim() || resolvedRecipients.length === 0 || sending}
-                    className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl transition-all active:scale-[0.98] disabled:opacity-30 text-base gap-3 mt-4"
+                    className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-black rounded-2xl transition-all active:scale-[0.98] disabled:opacity-30 text-base gap-3 mt-4"
                   >
                     {sending ? (
                       <Loader2 className="w-6 h-6 animate-spin" />

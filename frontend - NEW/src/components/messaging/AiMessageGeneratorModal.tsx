@@ -350,8 +350,8 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               <span>חזור לניסוח</span>
             </Button>
           )}
-          <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center border border-amber-500/20 shrink-0">
-            <Sparkles className="w-4.5 h-4.5 text-amber-500" />
+          <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+            <Sparkles className="w-4.5 h-4.5 text-primary" />
           </div>
           <div>
             <h3 className="text-base font-black text-foreground">
@@ -516,7 +516,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                     className={cn(
                       "py-2 px-1.5 rounded-xl text-xs font-bold transition-all text-center border cursor-pointer",
                       tone === t
-                        ? "bg-amber-500 text-amber-950 font-black border-amber-500 shadow-xs"
+                        ? "bg-primary text-primary-foreground font-black border-primary shadow-xs"
                         : "bg-background text-muted-foreground border-border/40 hover:border-border"
                     )}
                   >
@@ -532,7 +532,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
         <div className="md:col-span-5 flex flex-col justify-between space-y-3 min-h-0 h-full">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" /> תצוגת הנוסח שנוצר:
+              <Sparkles className="w-4 h-4 text-primary" /> תצוגת הנוסח שנוצר:
             </label>
             {generatedResult && (
               <div className="flex items-center gap-1.5">
@@ -563,23 +563,23 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
 
           {/* Live Editable Preview Card */}
           {generatedResult ? (
-            <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 text-right space-y-3 flex-1 min-h-[260px] flex flex-col justify-between transition-all">
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 text-right space-y-3 flex-1 min-h-[260px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between border-b border-border/30 pb-2 gap-2">
                 <input
                   type="text"
                   value={editedTitle}
                   onChange={(e) => setEditedTitle(e.target.value)}
-                  className="font-black text-sm sm:text-base text-foreground bg-transparent border-none outline-none w-full focus:bg-amber-500/10 rounded px-1"
+                  className="font-black text-sm sm:text-base text-foreground bg-transparent border-none outline-none w-full focus:bg-primary/10 rounded px-1"
                   placeholder="כותרת ההודעה..."
                 />
-                <span className="text-[10px] font-bold text-amber-600 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1">
+                <span className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1">
                   <Edit3 className="w-3 h-3" /> עריכה בלייב
                 </span>
               </div>
               <textarea
                 value={editedBody}
                 onChange={(e) => setEditedBody(e.target.value)}
-                className="text-xs sm:text-sm font-medium text-foreground/90 bg-transparent border-none outline-none resize-none flex-1 w-full leading-relaxed custom-scrollbar p-1 focus:bg-amber-500/10 rounded min-h-[160px]"
+                className="text-xs sm:text-sm font-medium text-foreground/90 bg-transparent border-none outline-none resize-none flex-1 w-full leading-relaxed custom-scrollbar p-1 focus:bg-primary/10 rounded min-h-[160px]"
                 placeholder="ערוך את תוכן ההודעה כאן בלייב..."
               />
             </div>
@@ -608,7 +608,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               size="sm"
               onClick={handleApply}
               disabled={!editedTitle.trim() && !editedBody.trim()}
-              className="flex-1 text-xs sm:text-sm px-4 font-black gap-2 shadow-sm rounded-xl h-11 bg-amber-500 text-amber-950 hover:bg-amber-600 cursor-pointer"
+              className="flex-1 text-xs sm:text-sm px-4 font-black gap-2 shadow-sm rounded-xl h-11 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
             >
               <Check className="w-4.5 h-4.5" />
               השתמש בנוסח זה
