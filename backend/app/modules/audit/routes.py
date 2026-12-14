@@ -46,7 +46,7 @@ def _fetch_audit_logs(user_id=None, limit=100, action_type=None, suspicious_only
                     params.extend([f"%{action_type}%", f"%{action_type}%"])
 
                 if suspicious_only:
-                    query += " AND (al.severity IN ('WARNING', 'ERROR', 'CRITICAL') OR al.action ILIKE '%FAILED%' OR al.action ILIKE '%BLOCKED%')"
+                    query += " AND (al.severity IN ('WARNING', 'ERROR', 'CRITICAL') OR al.action ILIKE '%%FAILED%%' OR al.action ILIKE '%%BLOCKED%%')"
 
                 query += " ORDER BY al.created_at DESC LIMIT %s;"
                 params.append(limit)
@@ -106,52 +106,63 @@ def _fetch_audit_logs(user_id=None, limit=100, action_type=None, suspicious_only
                         "reason": "פעולה חריגה במערכת" if severity in ['WARNING', 'ERROR'] else None
                     })
 
-                # Also fetch from security.user_login_history
-                if len(logs) < limit:
-                    lh_query = """
-                        SELECT 
-                            lh.id,
-                            lh.user_id,
-                            lh.ip_address,
-                            lh.user_agent,
-                            lh.is_successful,
-                            lh.failure_reason,
-                            lh.login_time,
-                            u.username AS user_name
-                        FROM security.user_login_history lh
-                        LEFT JOIN security.users u ON u.id = lh.user_id
-                        WHERE 1=1
-                    """
-                    lh_params = []
-                    if user_id:
-                        lh_query += " AND (lh.user_id = %s OR u.id = %s OR u.username = %s)"
-                        lh_params.extend([str(user_id), str(user_id), str(user_id)])
+                # Sign-ins live in security.user_login_history. Fetch up to `limit` of them too;
+                # the merged list is sorted by time and trimmed to `limit` below.
+                lh_query = """
+                    SELECT 
+                        lh.id,
+                        lh.user_id,
+                        lh.ip_address,
+                        lh.user_agent,
+                        lh.is_successful,
+                        lh.failure_reason,
+                        lh.login_time,
+                        u.username AS user_name
+                    FROM security.user_login_history lh
+                    LEFT JOIN security.users u ON u.id = lh.user_id
+                    WHERE 1=1
+                """
+                lh_params = []
+                if user_id:
+                    lh_query += " AND (lh.user_id = %s OR u.id = %s OR u.username = %s)"
+                    lh_params.extend([str(user_id), str(user_id), str(user_id)])
 
-                    if suspicious_only:
-                        lh_query += " AND lh.is_successful = FALSE"
+                if action_type:
+                    lh_query += """ AND (
+                        'AUTHENTICATION' ILIKE %s
+                        OR CASE
+                            WHEN lh.is_successful THEN 'LOGIN'
+                            WHEN lh.failure_reason ILIKE '%%lock%%' THEN 'BLOCKED_LOGIN'
+                            ELSE 'FAILED_LOGIN'
+                        END ILIKE %s
+                    )"""
+                    lh_params.extend([f"%{action_type}%", f"%{action_type}%"])
 
-                    lh_query += " ORDER BY lh.login_time DESC LIMIT %s;"
-                    lh_params.append(limit - len(logs))
+                if suspicious_only:
+                    lh_query += " AND lh.is_successful = FALSE"
 
-                    cur.execute(lh_query, tuple(lh_params))
-                    for row in cur.fetchall():
-                        l_id, l_uid, l_ip, l_agent, l_success, l_reason, l_time, l_uname = row
-                        act_type = "LOGIN" if l_success else ("BLOCKED_LOGIN" if "lock" in str(l_reason).lower() else "FAILED_LOGIN")
-                        logs.append({
-                            "id": str(l_id),
-                            "action_type": act_type,
-                            "event_type": "AUTHENTICATION",
-                            "description": f"התחברות למערכת ({'הצלחה' if l_success else 'כישלון'})",
-                            "ip_address": l_ip or "127.0.0.1",
-                            "user_name": l_uname or "אדמין צוות תמיכה",
-                            "user_id": str(l_uid) if l_uid else None,
-                            "created_at": l_time.isoformat() if l_time else datetime.datetime.now().isoformat(),
-                            "metadata": {
-                                "browser": l_agent or "Chrome / Windows 11",
-                                "real_ip": l_ip or "127.0.0.1",
-                            },
-                            "reason": l_reason if not l_success else None
-                        })
+                lh_query += " ORDER BY lh.login_time DESC LIMIT %s;"
+                lh_params.append(limit)
+
+                cur.execute(lh_query, tuple(lh_params))
+                for row in cur.fetchall():
+                    l_id, l_uid, l_ip, l_agent, l_success, l_reason, l_time, l_uname = row
+                    act_type = "LOGIN" if l_success else ("BLOCKED_LOGIN" if "lock" in str(l_reason).lower() else "FAILED_LOGIN")
+                    logs.append({
+                        "id": str(l_id),
+                        "action_type": act_type,
+                        "event_type": "AUTHENTICATION",
+                        "description": f"התחברות למערכת ({'הצלחה' if l_success else 'כישלון'})",
+                        "ip_address": l_ip or "127.0.0.1",
+                        "user_name": l_uname or "משתמש לא מזוהה",
+                        "user_id": str(l_uid) if l_uid else None,
+                        "created_at": l_time.isoformat() if l_time else datetime.datetime.now().isoformat(),
+                        "metadata": {
+                            "browser": l_agent or "Chrome / Windows 11",
+                            "real_ip": l_ip or "127.0.0.1",
+                        },
+                        "reason": l_reason if not l_success else None
+                    })
     except Exception as e:
         logger.error(f"Error fetching audit logs: {e}", exc_info=True)
 

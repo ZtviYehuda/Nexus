@@ -23,6 +23,7 @@ import { cn, extractErrorMessage } from "@/lib/utils";
 import apiClient from "@/config/api.client";
 
 export default function ChangePasswordPage() {
+  const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -33,7 +34,7 @@ export default function ChangePasswordPage() {
   const { user, changePassword } = useAuthContext();
   const { theme } = useTheme();
 
-  const isLengthValid = newPassword.length >= 4;
+  const isLengthValid = newPassword.length >= 6;
   const isCombinedValid =
     /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword);
 
@@ -42,7 +43,7 @@ export default function ChangePasswordPage() {
       return { score: 0, label: "", color: "bg-slate-200 dark:bg-slate-800" };
 
     let score = 0;
-    if (newPassword.length >= 4) score += 1;
+    if (newPassword.length >= 6) score += 1;
     if (isCombinedValid) score += 1;
     if (newPassword.length >= 8) score += 1;
 
@@ -62,7 +63,7 @@ export default function ChangePasswordPage() {
     e.preventDefault();
     setError("");
 
-    if (!newPassword.trim() || !confirmPassword.trim()) {
+    if (!oldPassword || !newPassword.trim() || !confirmPassword.trim()) {
       setError("יש למלא את כל השדות");
       return;
     }
@@ -72,8 +73,8 @@ export default function ChangePasswordPage() {
       return;
     }
 
-    if (newPassword.length < 4) {
-      setError("הסיסמה חייבת להכיל לפחות 4 תווים");
+    if (newPassword.length < 6) {
+      setError("הסיסמה חייבת להכיל לפחות 6 תווים");
       return;
     }
 
@@ -94,7 +95,7 @@ export default function ChangePasswordPage() {
         return;
       }
 
-      const success = await changePassword(newPassword);
+      const success = await changePassword(oldPassword, newPassword);
       if (success) {
         navigate("/", { replace: true });
       } else {
@@ -162,6 +163,30 @@ export default function ChangePasswordPage() {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-4">
+                {/* Current (or temporary) Password */}
+                <div className="space-y-1.5 flex flex-col">
+                  <Label
+                    htmlFor="old_password"
+                    className="text-xs font-bold text-slate-400 pr-1 flex items-center gap-2"
+                  >
+                    <KeyRound className="w-3.5 h-3.5 opacity-60" />
+                    סיסמה נוכחית או זמנית
+                  </Label>
+                  <Input
+                    id="old_password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={oldPassword}
+                    onChange={(e) => {
+                      setOldPassword(e.target.value);
+                      setError("");
+                    }}
+                    className="h-12 border-slate-200 dark:border-slate-800 focus:border-primary focus:ring-1 focus:ring-primary/20 rounded-xl bg-background/50 backdrop-blur-sm font-bold text-sm text-right"
+                    placeholder="הסיסמה שאיתה התחברת"
+                    disabled={isLoading}
+                  />
+                </div>
+
                 {/* New Password */}
                 <div className="space-y-1.5 flex flex-col">
                   <Label
@@ -270,11 +295,11 @@ export default function ChangePasswordPage() {
                   קריטריונים לסיסמה:
                 </p>
 
-                {/* Rule 1: Min 4 characters */}
+                {/* Rule 1: Min 6 characters */}
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                    <span>מינימום 4 תווים</span>
+                    <span>מינימום 6 תווים</span>
                   </span>
                   {newPassword.length > 0 ? (
                     isLengthValid ? (

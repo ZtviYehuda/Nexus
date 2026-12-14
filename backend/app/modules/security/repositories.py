@@ -174,10 +174,7 @@ class UserRepository(BaseRepository[User, str]):
         try:
             tenant_id = '00000000-0000-0000-0000-000000000001'
             import bcrypt, uuid
-            def hash_pw(pw: str) -> str:
-                return bcrypt.hashpw(pw.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
-            default_hash = hash_pw('123456')
+            from app.config import get_settings
             seed_accounts = [
                 ('admin', 'admin@matzevet.gov.il'),
             ]
@@ -190,10 +187,23 @@ class UserRepository(BaseRepository[User, str]):
                     for uname, email in seed_accounts:
                         cur.execute("SELECT id FROM security.users WHERE LOWER(username) = LOWER(%s);", (uname,))
                         if not cur.fetchone():
+                            initial_password = get_settings().INITIAL_ADMIN_PASSWORD
+                            if len(initial_password) < 8:
+                                logger.error(
+                                    "No '%s' account exists and INITIAL_ADMIN_PASSWORD is missing or shorter than "
+                                    "8 characters, so it was not created. Set it in the environment and restart.", uname
+                                )
+                                continue
+                            password_hash = bcrypt.hashpw(initial_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                            new_user_id = str(uuid.uuid4())
                             cur.execute("""
                                 INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
                                 VALUES (%s, %s, %s, %s, %s, TRUE);
-                            """, (str(uuid.uuid4()), tenant_id, uname, email, default_hash))
+                            """, (new_user_id, tenant_id, uname, email, password_hash))
+                            cur.execute("""
+                                INSERT INTO security.user_preferences (user_id, display_preferences)
+                                VALUES (%s, '{"must_change_password": true}'::jsonb);
+                            """, (new_user_id,))
                     
                     conn.commit()
         except Exception as e:

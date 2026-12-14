@@ -77,6 +77,8 @@ export const useAuth = () => {
     } catch (err: any) {
       const msg = extractErrorMessage(err, "Login failed");
       setError(msg);
+      // Locked / rate limited: let the login page show the server's message
+      if (err?.response?.status === 429) throw err;
       return false;
     } finally {
       setLoading(false);
@@ -109,12 +111,13 @@ export const useAuth = () => {
   };
 
   // Change Password Function
-  const changePassword = async (newPassword: string) => {
+  const changePassword = async (oldPassword: string, newPassword: string) => {
     setLoading(true);
     try {
       const { data } = await apiClient.post(
         endpoints.AUTH_CHANGE_PASSWORD_ENDPOINT,
         {
+          old_password: oldPassword,
           new_password: newPassword,
         },
       );
@@ -126,9 +129,8 @@ export const useAuth = () => {
       }
       return false;
     } catch (err: any) {
-      const msg = extractErrorMessage(err, "Failed to change password");
-      setError(msg);
-      return false;
+      setError(extractErrorMessage(err, "Failed to change password"));
+      throw err;
     } finally {
       setLoading(false);
     }

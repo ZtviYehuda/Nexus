@@ -198,7 +198,8 @@ CREATE TABLE security.user_organization_access (
 
 CREATE TABLE security.user_login_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
+    -- NULL when the login was attempted with an unknown username
+    user_id UUID REFERENCES security.users(id) ON DELETE CASCADE,
     tenant_id UUID REFERENCES core.tenants(id) ON DELETE CASCADE,
     session_id UUID, -- Links to security.user_sessions(id) if successful
     login_method VARCHAR(50) DEFAULT 'PASSWORD', -- PASSWORD, WEBAUTHN
@@ -690,7 +691,7 @@ CREATE TABLE audit.audit_logs (
     session_id VARCHAR(100),
     request_id UUID NOT NULL,
     event_type VARCHAR(100) NOT NULL, -- Security event categorization
-    action VARCHAR(20) NOT NULL, -- INSERT, UPDATE, DELETE
+    action VARCHAR(100) NOT NULL, -- INSERT, UPDATE, DELETE
     table_name VARCHAR(100) NOT NULL,
     record_id UUID NOT NULL,
     old_values JSONB DEFAULT NULL,

@@ -19,6 +19,8 @@ class Settings:
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-insecure-secret-key-change-me-0001")
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-jwt-secret-change-me-0002")
     PORT: int = int(os.getenv("PORT", 5000))
+    # Password for the first 'admin' account. Only read when no such account exists yet.
+    INITIAL_ADMIN_PASSWORD: str = os.getenv("INITIAL_ADMIN_PASSWORD", "").strip()
     
     # PostgreSQL configuration
     DB_USER: str = os.getenv("POSTGRES_USER", "postgres")

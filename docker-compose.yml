@@ -39,6 +39,7 @@ services:
       - DB_MIN_CONNECTIONS=${DB_MIN_CONNECTIONS:-1}
       - DB_MAX_CONNECTIONS=${DB_MAX_CONNECTIONS:-10}
       - PORT=5000
+      - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:-}
       - WHATSAPP_GATEWAY_URL=http://whatsapp-service:3001
     ports:
       - "5000:5000"
