@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Automated GCP Deployment Script for Matzevet / Pikud360 WFM
+    Automated GCP Deployment Script for Nexus WFM
     Deploys to region: me-west1 (Tel Aviv, Israel)
 #>
 
 $ErrorActionPreference = "Stop"
 
 Write-Host "================================================================" -ForegroundColor Cyan
-Write-Host "       Pikud360 / Matzevet - GCP Production Deployment         " -ForegroundColor Cyan
+Write-Host "       Nexus - GCP Production Deployment         " -ForegroundColor Cyan
 Write-Host "================================================================" -ForegroundColor Cyan
 
 # 1. Verification of GCP CLI & project
@@ -43,7 +43,7 @@ if ($LASTEXITCODE -ne 0) {
     gcloud artifacts repositories create $RepoName `
         --repository-format=docker `
         --location=$Region `
-        --description="Docker repository for Matzevet WFM"
+        --description="Docker repository for Nexus WFM"
     Write-Host "[✓] Repository $RepoName created." -ForegroundColor Green
 } else {
     Write-Host "[i] Repository $RepoName already exists." -ForegroundColor Gray

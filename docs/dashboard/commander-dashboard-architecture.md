@@ -1,6 +1,6 @@
 # Commander Dashboard Architecture Specification
 
-This document details the operational architecture, widget profiles, key performance indicators (KPIs), user flows, and states of the **Commander Dashboard** in the Matzevet application.
+This document details the operational architecture, widget profiles, key performance indicators (KPIs), user flows, and states of the **Commander Dashboard** in the Nexus application.
 
 ---
 
@@ -200,7 +200,7 @@ Every widget features complete lifecycle behaviors to manage state transitions c
 ### 6.1 First Login / Empty Organization
 - **Visible Widgets**: Quick Actions (showing "Configure Subunits", "Add first employee"), Empty Notifications.
 - **Hidden Widgets**: Workforce Summary, Attendance Charts, Readiness Gauges, Shift Coverage trees.
-- **User Messaging**: "ברוך הבא לפיקוד360. התחל בבניית המבנה הארגוני והוספת עובדים ראשונים."
+- **User Messaging**: "ברוך הבא לNexus. התחל בבניית המבנה הארגוני והוספת עובדים ראשונים."
 - **Available Actions**: Add Subunit, Add Employee, Import CSV.
 
 ### 6.2 No Attendance Data

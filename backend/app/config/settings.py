@@ -105,7 +105,7 @@ class ProductionSettings(Settings):
                     f"Set a strong random {name} in the production environment."
                 )
             if len(value) < 32:
-                logging.getLogger("matzevet.config").warning(
+                logging.getLogger("nexus.config").warning(
                     "%s is shorter than 32 characters; use a longer random value.", name
                 )
         if not os.getenv("POSTGRES_PASSWORD") and not os.getenv("DATABASE_URL"):

@@ -8,7 +8,7 @@ import os
 from typing import Optional, Tuple
 from app.config import get_settings
 
-logger = logging.getLogger("matzevet.core.cloud_storage")
+logger = logging.getLogger("nexus.core.cloud_storage")
 
 _gcs_client = None
 _gcs_bucket = None

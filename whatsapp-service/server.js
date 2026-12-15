@@ -42,7 +42,7 @@ async function initWhatsApp() {
       logger,
       printQRInTerminal: false,
       auth: state,
-      browser: ["Pikud360 Command Center", "Chrome", "1.0.0"],
+      browser: ["Nexus Command Center", "Chrome", "1.0.0"],
       generateHighQualityLinkPreview: true,
       syncFullHistory: false
     });

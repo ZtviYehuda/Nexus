@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set
 from app.core.webpush_service import send_push_to_user
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.modules.notifications.chat")
+logger = logging.getLogger("nexus.modules.notifications.chat")
 
 SUPPORT_USERNAME = "admin"
 # Fixed id of the system administrator account; other modules also address support by it.

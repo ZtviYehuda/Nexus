@@ -8,7 +8,7 @@ from app.modules.messaging.models import (
     ConversationModel, ConversationMemberModel, MessageModel, MessageAttachmentModel
 )
 
-logger = logging.getLogger("matzevet.modules.messaging.repositories")
+logger = logging.getLogger("nexus.modules.messaging.repositories")
 
 
 class MessagingRepository:

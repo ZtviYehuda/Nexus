@@ -12,7 +12,7 @@ from app.modules.workforce.schemas import EmployeeCreateRequest, EmployeeUpdateR
 from app.modules.workforce.accounts import RESERVED_EMAIL, check_can_grant, create_account, delete_account, requested_roles
 from app.core.authorization import can_view_employee, can_manage_unit, AccessDeniedError, resolve_access_scope, ScopeType
 
-logger = logging.getLogger("matzevet.modules.workforce.services")
+logger = logging.getLogger("nexus.modules.workforce.services")
 
 def to_uuid(val: Optional[Any] = None) -> str:
     if not val:

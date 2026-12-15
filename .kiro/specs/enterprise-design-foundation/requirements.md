@@ -2,11 +2,11 @@
 
 ## Introduction
 
-The Enterprise Design Foundation establishes a comprehensive, scalable design system for the Pikud360 workforce management platform. Building upon the existing architecture and coding conventions, this foundation provides standardized design tokens, components, patterns, and documentation to ensure consistency, maintainability, and accessibility across the entire enterprise application. The system will support RTL (Hebrew) layout, enterprise-grade UX patterns, and extensibility for future features while maintaining the clean, minimal aesthetic required for command-level dashboards.
+The Enterprise Design Foundation establishes a comprehensive, scalable design system for the Nexus workforce management platform. Building upon the existing architecture and coding conventions, this foundation provides standardized design tokens, components, patterns, and documentation to ensure consistency, maintainability, and accessibility across the entire enterprise application. The system will support RTL (Hebrew) layout, enterprise-grade UX patterns, and extensibility for future features while maintaining the clean, minimal aesthetic required for command-level dashboards.
 
 ## Glossary
 
-- **Design_System**: The complete set of design standards, documentation, and components that govern the visual language of Pikud360
+- **Design_System**: The complete set of design standards, documentation, and components that govern the visual language of Nexus
 - **Design_Tokens**: Named entities that store visual design attributes such as colors, typography, spacing, and animation values
 - **Component_Library**: Collection of reusable UI components built with Tailwind CSS v4 and shadcn/ui
 - **Pattern_Library**: Reusable combinations of components and layouts for common enterprise workflows

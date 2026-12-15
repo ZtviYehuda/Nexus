@@ -10,7 +10,7 @@ from app.core.authorization.org_hierarchy import command_unit, get_org_hierarchy
 from app.core.errors import AppError
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.modules.workforce.accounts")
+logger = logging.getLogger("nexus.modules.workforce.accounts")
 
 ROLE_DESCRIPTIONS = {
     "ADMIN": "System Administrator",

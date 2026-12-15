@@ -1,20 +1,20 @@
-# Matzevet UI Foundation — Status System Spec
+# Nexus UI Foundation — Status System Spec
 
 **Domain:** UI Component Specifications  
 **Phase:** Sprint 24 — Status System  
-**Target Path:** [status-system.md](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/docs/ui/status-system.md)
+**Target Path:** [status-system.md](status-system.md)
 
 ---
 
 ## 1. Overview & Redesign Strategy
 
-Matzevet standardises statuses across lists, rosters, and profiles, mapping states (approved, pending, sick, reserve-duty, remote) to unified colors, text translations, and icons.
+Nexus standardises statuses across lists, rosters, and profiles, mapping states (approved, pending, sick, reserve-duty, remote) to unified colors, text translations, and icons.
 
 ---
 
 ## 2. Reusable Status Badge Mappings
 
-The new [status-badge.tsx](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/frontend/src/components/ui/status-badge.tsx) component implements:
+The new [status-badge.tsx](../../frontend/src/components/ui/status-badge.tsx) component implements:
 
 - **Workforce Presets:**
   - `online` / `approved`: emerald green background with checkmarks/thumbs-up icons.

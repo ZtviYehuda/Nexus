@@ -36,7 +36,7 @@ def version_check():
     """Returns application version information."""
     return ApiResponse.success(
         data={
-            "name": "Matzevet Workforce Management System",
+            "name": "Nexus Workforce Management System",
             "version": "1.0.0-beta",
             "api_version": "v1"
         },

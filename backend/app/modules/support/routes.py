@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.api.v1.health import START_TIME
 from app.modules.feedback.routes import DEFAULT_UPDATES
 
-logger = logging.getLogger("matzevet.modules.support.routes")
+logger = logging.getLogger("nexus.modules.support.routes")
 
 
 def _is_admin_or_support_authorized():

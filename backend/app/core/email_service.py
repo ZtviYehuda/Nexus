@@ -4,7 +4,7 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from app.config import get_settings
 
-logger = logging.getLogger("matzevet.email")
+logger = logging.getLogger("nexus.email")
 
 def is_email_configured() -> bool:
     settings = get_settings()

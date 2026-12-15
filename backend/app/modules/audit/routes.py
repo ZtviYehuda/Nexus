@@ -6,7 +6,7 @@ import datetime
 from app.database import get_db_connection
 from app.core.responses import ApiResponse
 
-logger = logging.getLogger("matzevet.modules.audit.routes")
+logger = logging.getLogger("nexus.modules.audit.routes")
 
 audit_bp = Blueprint("audit", __name__)
 

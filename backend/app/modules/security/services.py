@@ -14,7 +14,7 @@ from app.modules.security.repositories import (
     AuditLogRepository
 )
 
-logger = logging.getLogger("matzevet.security.services")
+logger = logging.getLogger("nexus.security.services")
 
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_DURATION = timedelta(minutes=15)

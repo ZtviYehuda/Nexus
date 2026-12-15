@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Matzevet Enterprise WFM - Automated GCP Deployment Script
+# Nexus Enterprise WFM - Automated GCP Deployment Script
 # Target Region: me-west1 (Tel Aviv, Israel)
 # ==============================================================================
 
 set -euo pipefail
 
 echo -e "\033[1;36m================================================================\033[0m"
-echo -e "\033[1;36m       Pikud360 / Matzevet - GCP Production Deployment         \033[0m"
+echo -e "\033[1;36m       Nexus - GCP Production Deployment         \033[0m"
 echo -e "\033[1;36m================================================================\033[0m"
 
 # 1. Verification of environment
@@ -42,7 +42,7 @@ if ! gcloud artifacts repositories describe "$REPO_NAME" --location="$REGION" &>
     gcloud artifacts repositories create "$REPO_NAME" \
         --repository-format=docker \
         --location="$REGION" \
-        --description="Docker repository for Matzevet WFM"
+        --description="Docker repository for Nexus WFM"
     echo -e "\033[1;32m[✓] Repository ${REPO_NAME} created.\033[0m"
 else
     echo -e "\033[1;33m[i] Repository ${REPO_NAME} already exists.\033[0m"
@@ -100,7 +100,7 @@ create_secret_if_missing() {
 
 RANDOM_SECRET_1=$(openssl rand -hex 32 2>/dev/null || echo "prod_flask_secret_$(date +%s)")
 RANDOM_SECRET_2=$(openssl rand -hex 32 2>/dev/null || echo "prod_jwt_secret_$(date +%s)")
-RANDOM_DB_PASS=$(openssl rand -base64 18 2>/dev/null || echo "MatzevetDbPass2026!")
+RANDOM_DB_PASS=$(openssl rand -base64 18 2>/dev/null || echo "NexusDbPass2026!")
 
 create_secret_if_missing "matzevet-flask-secret" "$RANDOM_SECRET_1"
 create_secret_if_missing "matzevet-jwt-secret" "$RANDOM_SECRET_2"

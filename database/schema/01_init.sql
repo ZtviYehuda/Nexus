@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Initialization - Schemas & Extensions
+-- Nexus Database Initialization - Schemas & Extensions
 -- ============================================================================
 
 -- 1. Create Required Extensions

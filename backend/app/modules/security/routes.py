@@ -28,7 +28,7 @@ from app.core.authorization.org_hierarchy import get_user_effective_scope
 from app.config import get_settings
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.security.routes")
+logger = logging.getLogger("nexus.security.routes")
 
 security_bp = Blueprint("security", __name__)
 

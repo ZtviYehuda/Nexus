@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Schema - Default Seed Metadata
+-- Nexus Database Schema - Default Seed Metadata
 -- ============================================================================
 
 -- 1. Seed Organization Unit Tiers

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Schema - Indexing Strategy
+-- Nexus Database Schema - Indexing Strategy
 -- ============================================================================
 
 -- 1. Foreign Key Indexes (Optimize joins and cascade checks)

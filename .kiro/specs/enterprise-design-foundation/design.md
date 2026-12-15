@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This design document establishes a comprehensive design system for Pikud360 based on a thorough UI audit of the existing frontend codebase. The audit identified significant inconsistencies across five key areas: duplicated UI patterns, spacing variations, typography hierarchy issues, card style differences, and button implementation inconsistencies.
+This design document establishes a comprehensive design system for Nexus based on a thorough UI audit of the existing frontend codebase. The audit identified significant inconsistencies across five key areas: duplicated UI patterns, spacing variations, typography hierarchy issues, card style differences, and button implementation inconsistencies.
 
 **Key Findings**:
 - **17+ non-standard color values** used instead of Tailwind's standard scale
@@ -29,7 +29,7 @@ This design document establishes a comprehensive design system for Pikud360 base
 
 ## Overview
 
-The Enterprise Design Foundation establishes a comprehensive design system for Pikud360 that ensures visual consistency, accessibility, and maintainability across the entire platform. This design addresses current UI inconsistencies discovered through a comprehensive audit of the frontend codebase and establishes standardized design tokens, component patterns, and implementation guidelines.
+The Enterprise Design Foundation establishes a comprehensive design system for Nexus that ensures visual consistency, accessibility, and maintainability across the entire platform. This design addresses current UI inconsistencies discovered through a comprehensive audit of the frontend codebase and establishes standardized design tokens, component patterns, and implementation guidelines.
 
 ### Goals
 

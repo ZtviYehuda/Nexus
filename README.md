@@ -1,4 +1,4 @@
-# Matzevet / UNIT — Workforce Management System
+# Nexus / UNIT — Workforce Management System
 
 Hebrew (RTL) workforce management system: employee roster, attendance & daily status,
 scheduling, transfers, internal messaging, WhatsApp broadcasts, reports/analytics and a

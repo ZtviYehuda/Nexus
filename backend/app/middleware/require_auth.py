@@ -15,7 +15,7 @@ import re
 from flask import jsonify, request
 from flask_jwt_extended import verify_jwt_in_request
 
-logger = logging.getLogger("matzevet.middleware.require_auth")
+logger = logging.getLogger("nexus.middleware.require_auth")
 
 _AUTH_PREFIXES = ("/api/auth", "/api/security")
 

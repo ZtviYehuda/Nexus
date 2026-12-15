@@ -6,7 +6,7 @@ from app.modules.messaging.models import (
 )
 from app.modules.messaging.repositories import MessagingRepository
 
-logger = logging.getLogger("matzevet.modules.messaging.services")
+logger = logging.getLogger("nexus.modules.messaging.services")
 
 
 class MessagingService:

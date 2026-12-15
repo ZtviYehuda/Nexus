@@ -3,7 +3,7 @@ import logging
 from typing import Dict, List, Optional, Set, Any
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.core.authorization.org_hierarchy")
+logger = logging.getLogger("nexus.core.authorization.org_hierarchy")
 
 FULL_ORGANIZATION_STRUCTURE = [
     {

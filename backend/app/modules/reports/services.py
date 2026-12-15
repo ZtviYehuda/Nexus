@@ -15,7 +15,7 @@ from app.modules.reports.models import (
 )
 from app.modules.reports.repositories import TemplateRepository, ReportRepository
 
-logger = logging.getLogger("matzevet.modules.reports.services")
+logger = logging.getLogger("nexus.modules.reports.services")
 
 
 class ReportProcessor(ABC):

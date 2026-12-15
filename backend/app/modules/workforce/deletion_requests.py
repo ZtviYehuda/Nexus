@@ -15,7 +15,7 @@ from app.core.authorization.policies import can_manage_unit, can_view_employee
 from app.core.errors import AppError, NotFoundError
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.modules.workforce.deletion_requests")
+logger = logging.getLogger("nexus.modules.workforce.deletion_requests")
 
 SUPPORT_SENDER_ID = "691b0694-1c0f-49de-9213-1f4ed4ea2936"
 MAX_REASON_LENGTH = 1000

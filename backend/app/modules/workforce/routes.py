@@ -21,7 +21,7 @@ from app.core.authorization.org_hierarchy import (
 )
 from app.core.responses import ApiResponse
 
-logger = logging.getLogger("matzevet.modules.workforce.routes")
+logger = logging.getLogger("nexus.modules.workforce.routes")
 
 workforce_bp = Blueprint("workforce", __name__)
 

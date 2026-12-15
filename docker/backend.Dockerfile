@@ -1,5 +1,5 @@
 # ====================================================================
-# Production-ready Dockerfile for Matzevet Backend (Flask + Gunicorn)
+# Production-ready Dockerfile for Nexus Backend (Flask + Gunicorn)
 # Compliant with Google Cloud Run, GKE & Local Docker Compose
 # ====================================================================
 FROM python:3.11-slim

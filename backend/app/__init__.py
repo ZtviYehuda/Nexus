@@ -9,7 +9,7 @@ from app.api.v1 import health_bp
 from app.modules.security.auth import jwt
 from app.modules.security.routes import security_bp
 
-logger = logging.getLogger("matzevet.app")
+logger = logging.getLogger("nexus.app")
 
 def create_app() -> Flask:
     """Application factory for Flask configuration."""

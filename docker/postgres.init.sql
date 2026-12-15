@@ -3,7 +3,7 @@
 
 -- >>> 01_init.sql
 -- ============================================================================
--- Matzevet Database Initialization - Schemas & Extensions
+-- Nexus Database Initialization - Schemas & Extensions
 -- ============================================================================
 
 -- 1. Create Required Extensions
@@ -25,7 +25,7 @@ CREATE SCHEMA IF NOT EXISTS workforce_planning;
 
 -- >>> 02_tables.sql
 -- ============================================================================
--- Matzevet Database Schema - Table Definitions
+-- Nexus Database Schema - Table Definitions
 -- ============================================================================
 
 -- ============================================================================
@@ -1142,7 +1142,7 @@ ALTER TABLE support.feedback_reports
 
 -- >>> 03_indexes.sql
 -- ============================================================================
--- Matzevet Database Schema - Indexing Strategy
+-- Nexus Database Schema - Indexing Strategy
 -- ============================================================================
 
 -- 1. Foreign Key Indexes (Optimize joins and cascade checks)
@@ -1215,7 +1215,7 @@ CREATE INDEX idx_workforce_generated_reports_tenant_user ON workforce.generated_
 
 -- >>> 04_triggers.sql
 -- ============================================================================
--- Matzevet Database Schema - Stored Procedures & Triggers
+-- Nexus Database Schema - Stored Procedures & Triggers
 -- ============================================================================
 
 -- ============================================================================
@@ -1366,7 +1366,7 @@ CREATE TRIGGER tr_alert_rules_timestamp BEFORE UPDATE ON workforce.alert_rules
 
 -- >>> 05_rls_policies.sql
 -- ============================================================================
--- Matzevet Database Schema - Row-Level Security (RLS) Policies
+-- Nexus Database Schema - Row-Level Security (RLS) Policies
 -- ============================================================================
 
 -- Enable RLS on core tenant-direct tables
@@ -1551,7 +1551,7 @@ CREATE POLICY templates_global_policy ON workforce.report_templates
 
 -- >>> 06_seed.sql
 -- ============================================================================
--- Matzevet Database Schema - Default Seed Metadata
+-- Nexus Database Schema - Default Seed Metadata
 -- ============================================================================
 
 -- 1. Seed Organization Unit Tiers

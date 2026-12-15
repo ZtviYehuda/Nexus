@@ -1,6 +1,6 @@
 # tables.md
 
-This document specifies the Enterprise Table System components defined in [data-table.tsx](file:///C:/Users/nafta/OneDrive/שולחן%20העבודה/Matzevet/frontend/src/components/ui/data-table.tsx).
+This document specifies the Enterprise Table System components defined in [data-table.tsx](../../frontend/src/components/ui/data-table.tsx).
 
 ---
 

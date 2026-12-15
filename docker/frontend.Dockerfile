@@ -1,5 +1,5 @@
 # ====================================================================
-# Production Multi-Stage Dockerfile for Matzevet Frontend (React 19 + Vite)
+# Production Multi-Stage Dockerfile for Nexus Frontend (React 19 + Vite)
 # Produces an ultra-lightweight Nginx container (~25MB) for GCP Cloud Run
 # ====================================================================
 

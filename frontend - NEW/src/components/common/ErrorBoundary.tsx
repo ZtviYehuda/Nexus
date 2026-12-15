@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="absolute w-[400px] h-[400px] rounded-full bg-blue-500/10 dark:bg-blue-600/15 blur-3xl pointer-events-none -z-10" />
 
           <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center gap-6">
-            {/* Clean Matzevet Shield Emblem (No spinning light artifacts) */}
+            {/* Clean Nexus Shield Emblem (No spinning light artifacts) */}
             <div className="relative flex items-center justify-center p-2">
               <img
                 src="/logo_unit.png"

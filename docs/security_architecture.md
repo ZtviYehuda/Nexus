@@ -173,4 +173,4 @@ Before submitting any code changes related to authentication, user settings, or 
 
 ---
 
-*Official Security Architecture Standard — Pikud360 Platform*
+*Official Security Architecture Standard — Nexus Platform*

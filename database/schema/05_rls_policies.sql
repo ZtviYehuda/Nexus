@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Schema - Row-Level Security (RLS) Policies
+-- Nexus Database Schema - Row-Level Security (RLS) Policies
 -- ============================================================================
 
 -- Enable RLS on core tenant-direct tables

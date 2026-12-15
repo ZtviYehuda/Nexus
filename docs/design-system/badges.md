@@ -1,6 +1,6 @@
 # badges.md
 
-This document specifies the Enterprise Badge API defined in [badge.tsx](file:///C:/Users/nafta/OneDrive/שולחן%20העבודה/Matzevet/frontend/src/components/ui/badge.tsx).
+This document specifies the Enterprise Badge API defined in [badge.tsx](../../frontend%20-%20NEW/src/components/ui/badge.tsx).
 
 ---
 
