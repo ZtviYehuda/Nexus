@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import apiClient from "@/config/api.client";
 import { useAuthContext } from "@/context/AuthContext";
 
@@ -12,7 +12,7 @@ export interface Alert {
   data?: any;
 }
 
-export function useNotifications() {
+function useNotificationsState(active: boolean) {
   const { user } = useAuthContext();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [history, setHistory] = useState<Alert[]>([]);
@@ -131,6 +131,8 @@ export function useNotifications() {
   };
 
   useEffect(() => {
+    // Poll only while something on screen shows alerts (as before, when each screen polled itself)
+    if (!active) return;
     isInitialLoadRef.current = true;
     fetchAlerts(false);
     // Silent refresh; background tabs wait for the focus event below
@@ -141,7 +143,7 @@ export function useNotifications() {
       clearInterval(interval);
       window.removeEventListener("focus", handleFocus);
     };
-  }, [user]);
+  }, [user, active]);
 
   const unreadCount = alerts.length; // All alerts shown are unread
 
@@ -159,4 +161,33 @@ export function useNotifications() {
     markAsRead,
     markAsUnread,
   };
+}
+
+type NotificationsValue = ReturnType<typeof useNotificationsState>;
+
+const NotificationsContext = createContext<{
+  value: NotificationsValue;
+  subscribe: () => () => void;
+} | null>(null);
+
+/**
+ * One shared alerts state and one 8-second poll for the whole app. Before, every
+ * component that used useNotifications() ran its own copy of the poll.
+ */
+export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const [subscribers, setSubscribers] = useState(0);
+  const value = useNotificationsState(subscribers > 0);
+  const subscribe = useCallback(() => {
+    setSubscribers((n) => n + 1);
+    return () => setSubscribers((n) => n - 1);
+  }, []);
+  return createElement(NotificationsContext.Provider, { value: { value, subscribe } }, children);
+}
+
+export function useNotifications(): NotificationsValue {
+  const ctx = useContext(NotificationsContext);
+  if (!ctx) throw new Error("useNotifications must be used inside <NotificationsProvider>");
+  const { subscribe } = ctx;
+  useEffect(() => subscribe(), [subscribe]);
+  return ctx.value;
 }
