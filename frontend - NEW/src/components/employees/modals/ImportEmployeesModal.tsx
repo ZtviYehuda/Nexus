@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from "react";
-import * as XLSX from "xlsx";
 import {
   Dialog,
   DialogContent,
@@ -122,7 +121,8 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
     setValidationErrors([]);
 
     try {
-      const data = await file.arrayBuffer();
+      // The Excel library is large; load it only when a file is actually imported
+      const [XLSX, data] = await Promise.all([import("xlsx"), file.arrayBuffer()]);
       const workbook = XLSX.read(data, { type: "array" });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
