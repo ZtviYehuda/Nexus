@@ -102,15 +102,23 @@ def resolve_access_scope(user_id: str, tenant_id: str, claims: Optional[dict] = 
         LEFT JOIN security.users u ON u.id = ur.user_id
         WHERE ur.user_id::text = %s OR u.username = %s;
     """
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(perm_query, (str(user_id), str(user_id)))
-                perm_rows = cur.fetchall()
-                for row in perm_rows:
-                    permissions.append(row[0])
-    except Exception as e:
-        logger.warning(f"Error fetching role permissions for {user_id}: {e}")
+    # Permission checks run once per record (e.g. per employee in a list); the user's
+    # role permissions cannot change inside a request, so read them once per request.
+    from flask import g, has_request_context
+    cache = g.setdefault("_role_permissions_cache", {}) if has_request_context() else {}
+    if str(user_id) in cache:
+        permissions = list(cache[str(user_id)])
+    else:
+        try:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(perm_query, (str(user_id), str(user_id)))
+                    perm_rows = cur.fetchall()
+                    for row in perm_rows:
+                        permissions.append(row[0])
+            cache[str(user_id)] = list(permissions)
+        except Exception as e:
+            logger.warning(f"Error fetching role permissions for {user_id}: {e}")
 
     if not permissions:
         permissions = default_perms
