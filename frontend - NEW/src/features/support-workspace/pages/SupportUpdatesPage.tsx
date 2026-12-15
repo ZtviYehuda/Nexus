@@ -52,7 +52,7 @@ export const SupportUpdatesPage: React.FC = () => {
           size="sm"
           onClick={fetchUpdates}
           disabled={loading}
-          className="h-8 text-xs gap-1.5"
+          className="h-8 gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>רענון</span>

@@ -123,7 +123,7 @@ export default function TermsPage() {
               <Button
                 variant="ghost"
                 onClick={() => navigate("/")}
-                className="h-12 px-8 rounded-xl font-black gap-2 hover:bg-muted"
+                className="h-10 px-8 gap-2 hover:bg-muted"
               >
                 <ArrowRight className="w-4 h-4" />
                 חזרה למסך הבית

@@ -5,14 +5,9 @@ import { useTheme } from "@/context/ThemeContext";
 import apiClient from "@/config/api.client";
 import { toast } from "sonner";
 import {
-  User,
-  Palette,
-  ShieldCheck,
-  Bell,
   AlertTriangle,
   Save,
   Trash2,
-  Briefcase,
 } from "lucide-react";
 import { PageTab, PageTabs, pageStyles } from "@/components/layout/PageLayout";
 import { cn, extractErrorMessage } from "@/lib/utils";
@@ -425,10 +420,10 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className={cn(pageStyles.root, "min-h-full pb-20")}>
+    <div className={cn(pageStyles.root, "min-h-full")}>
       <div className="flex-1 min-h-0 flex flex-col gap-4">
-        {/* Desktop tab navigation — shared segmented tab style */}
-        <div className={cn(pageStyles.toolbar, "hidden lg:flex")}>
+        {/* Tab navigation — shared segmented tab style, scrolls sideways on phones */}
+        <div className={pageStyles.toolbar}>
         <PageTabs>
           {!user?.is_temp_commander && (
             <TabItem
@@ -480,7 +475,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Content Area */}
-        <div className="min-w-0 pb-24 lg:pb-8">
+        <div className="min-w-0 pb-4 lg:pb-8">
           {activeTab === "profile" && !user?.is_temp_commander && (
             <ProfileSettings
               user={user}
@@ -571,50 +566,6 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* Mobile Bottom Navigation Bar - Standard Fixed */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex justify-around items-center h-16 px-1 safe-area-bottom overflow-x-auto no-scrollbar">
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              id="mobile-profile-tab"
-              label="פרופיל"
-              icon={User}
-              active={activeTab === "profile"}
-              onClick={() => handleTabChange("profile")}
-            />
-          )}
-          {canManageStatuses && (
-            <MobileBottomNavLink
-              id="mobile-statuses-tab"
-              label="סטטוסים"
-              icon={Briefcase}
-              active={activeTab === "statuses"}
-              onClick={() => handleTabChange("statuses")}
-            />
-          )}
-          <MobileBottomNavLink
-            label="תצוגה"
-            icon={Palette}
-            active={activeTab === "appearance"}
-            onClick={() => handleTabChange("appearance")}
-          />
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              id="mobile-security-tab"
-              label="אבטחה"
-              icon={ShieldCheck}
-              active={activeTab === "security"}
-              onClick={() => handleTabChange("security")}
-            />
-          )}
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              label="התראות"
-              icon={Bell}
-              active={activeTab === "notifications"}
-              onClick={() => handleTabChange("notifications")}
-            />
-          )}
-        </div>
         {/* Unsaved Changes Confirmation Modal */}
         <Dialog
           open={showUnsavedPrompt}
@@ -645,7 +596,7 @@ export default function SettingsPage() {
 
             <div className="p-6 space-y-3">
               <Button
-                className="w-full h-12 text-sm font-black rounded-xl gap-2 shadow-sm"
+                className="w-full h-10 gap-2"
                 onClick={async () => {
                   setShowUnsavedModal(false);
                   await handleSaveProfile();
@@ -657,7 +608,7 @@ export default function SettingsPage() {
 
               <Button
                 variant="destructive"
-                className="w-full h-12 text-sm font-black rounded-xl gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                className="w-full h-10 gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
                 onClick={() => {
                   setIsDirty(false);
                   localStorage.removeItem(draftKey);
@@ -702,7 +653,7 @@ export default function SettingsPage() {
 
               <Button
                 variant="ghost"
-                className="w-full h-11 text-sm font-bold rounded-xl text-muted-foreground hover:text-foreground"
+                className="w-full h-10 text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setShowUnsavedModal(false);
                   if (blocker.state === "blocked") {
@@ -717,40 +668,6 @@ export default function SettingsPage() {
         </Dialog>
       </div>
     </div>
-  );
-}
-
-function MobileBottomNavLink({
-  id,
-  label,
-  icon: Icon,
-  active,
-  onClick,
-}: {
-  id?: string;
-  label: string;
-  icon: any;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      <div
-        className={`p-1.5 rounded-xl transition-all ${active ? "bg-primary/10" : "bg-transparent"}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <span className="text-[10px] font-bold">{label}</span>
-      {active && (
-        <span className="absolute bottom-0 w-8 h-1 bg-primary rounded-t-full " />
-      )}
-    </button>
   );
 }
 

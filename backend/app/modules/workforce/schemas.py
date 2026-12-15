@@ -14,6 +14,15 @@ def is_valid_israeli_phone(phone: str) -> bool:
     return bool(re.match(r"^0(5\d{8}|[23489]\d{7}|7[2346789]\d{7})$", cleaned))
 
 
+def _resolve_org_unit(data: dict) -> None:
+    """Sets org_unit_id from the most specific unit chosen in the form (team, section or department)."""
+    for field in ("team_id", "section_id", "department_id"):
+        unit = str(data.get(field) or "").strip()
+        if unit and unit not in ("None", "null"):
+            data["org_unit_id"] = f"00000000-0000-0000-0000-{int(unit):012d}" if unit.isdecimal() else unit
+            return
+
+
 class EmployeeCreateRequest(BaseModel):
     org_unit_id: Optional[str] = Field(None, description="Target organizational unit UUID string")
     employee_number: Optional[str] = Field(None)
@@ -28,6 +37,16 @@ class EmployeeCreateRequest(BaseModel):
     phone: Optional[str] = None
     personal_email: Optional[str] = None
     status: str = "ACTIVE"
+    # A commander or administrator also gets a login account
+    username: Optional[str] = None
+    is_commander: bool = False
+    is_division_commander: bool = False
+    is_admin: bool = False
+
+    @field_validator("is_commander", "is_division_commander", "is_admin", mode="before")
+    @classmethod
+    def missing_means_no(cls, v: Any) -> Any:
+        return False if v is None else v
 
     @model_validator(mode="before")
     @classmethod
@@ -47,6 +66,7 @@ class EmployeeCreateRequest(BaseModel):
                 data["position"] = "שוטר"
             if not data.get("service_type"):
                 data["service_type"] = str(data.get("service_type_id") or "קבע")
+            _resolve_org_unit(data)
         return data
 
     @field_validator("phone")
@@ -98,6 +118,7 @@ class EmployeeUpdateRequest(BaseModel):
     status: Optional[str] = None
     is_active: Optional[bool] = None
     is_commander: Optional[bool] = None
+    username: Optional[str] = None
     security_clearance: Optional[bool] = None
     police_license: Optional[bool] = None
     department_id: Optional[Any] = None
@@ -132,14 +153,7 @@ class EmployeeUpdateRequest(BaseModel):
             elif "service_type" in data and not data.get("service_type_name"):
                 data["service_type_name"] = data["service_type"]
 
-            # Resolve target unit hierarchy to standard UUID
-            target_unit = data.get("team_id") or data.get("section_id") or data.get("department_id")
-            if target_unit is not None and str(target_unit).strip() not in ("", "None", "null"):
-                try:
-                    unit_int = int(target_unit)
-                    data["org_unit_id"] = f"00000000-0000-0000-0000-{unit_int:012d}"
-                except (ValueError, TypeError):
-                    data["org_unit_id"] = str(target_unit)
+            _resolve_org_unit(data)
         return data
 
     @field_validator("phone")

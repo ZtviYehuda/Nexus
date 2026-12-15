@@ -100,7 +100,7 @@ export const SupportSidebar: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={switchToCommander}
-            className="w-full h-7 text-xs font-semibold gap-1 bg-background hover:bg-muted border-primary/30 text-primary"
+            className="w-full h-7 gap-1 bg-background hover:bg-muted border-primary/30 text-primary"
           >
             <span>מעבר לתצוגת מפקד</span>
           </Button>

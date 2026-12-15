@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import {
   Select,
   SelectContent,
@@ -496,7 +497,7 @@ export const DashboardFilters = ({
       <div className="px-4 sm:px-6 py-2 shrink-0" dir="rtl">
         <div
           id="filter-tabs"
-          className="grid grid-cols-4 p-1 gap-1 bg-muted/60 dark:bg-muted/40 rounded-xl"
+          className={cn(pageStyles.tabs, "grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-1.5 sm:gap-2 w-full")}
         >
           {[
             { id: "org", label: "יחידות ארגוניות", count: orgFilterCount },
@@ -508,10 +509,10 @@ export const DashboardFilters = ({
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "text-[11px] sm:text-xs font-bold py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 cursor-pointer select-none truncate",
+                pageStyles.tab, "justify-center gap-1 px-1 sm:px-2 min-w-0",
                 activeTab === tab.id
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? pageStyles.tabActive
+                  : pageStyles.tabInactive,
               )}
             >
               <span className="truncate">{tab.label}</span>
@@ -586,7 +587,7 @@ export const DashboardFilters = ({
                         "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5",
                         canSelectDept ? "cursor-pointer" : "cursor-default opacity-90",
                         isSelected
-                          ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                          ? "bg-primary text-primary-foreground border-primary font-semibold"
                           : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -667,7 +668,7 @@ export const DashboardFilters = ({
                           "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5",
                           canSelectSection ? "cursor-pointer" : "cursor-default opacity-90",
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                            ? "bg-primary text-primary-foreground border-primary font-semibold"
                             : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground"
                         )}
                       >
@@ -748,7 +749,7 @@ export const DashboardFilters = ({
                           "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5",
                           canSelectTeam ? "cursor-pointer" : "cursor-default opacity-90",
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                            ? "bg-primary text-primary-foreground border-primary font-semibold"
                             : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground"
                         )}
                       >
@@ -801,7 +802,7 @@ export const DashboardFilters = ({
                     className={cn(
                       "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-2 cursor-pointer",
                       isSelected
-                        ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                        ? "bg-primary text-primary-foreground border-primary font-semibold"
                         : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground"
                     )}
                   >
@@ -856,7 +857,7 @@ export const DashboardFilters = ({
                     className={cn(
                       "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5 cursor-pointer",
                       isActive
-                        ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                        ? "bg-primary text-primary-foreground border-primary font-semibold"
                         : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground",
                     )}
                   >
@@ -961,7 +962,7 @@ export const DashboardFilters = ({
                       className={cn(
                         "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer",
                         isPresetActive
-                          ? "bg-primary text-primary-foreground border-primary font-semibold shadow-xs"
+                          ? "bg-primary text-primary-foreground border-primary font-semibold"
                           : "bg-muted/40 text-foreground/80 border-border/60 hover:bg-muted hover:text-foreground"
                       )}
                     >
@@ -980,7 +981,7 @@ export const DashboardFilters = ({
         <Button
           id="apply-filters-btn"
           onClick={handleApply}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl h-11 sm:h-12 transition-all active:scale-[0.99] text-xs sm:text-sm shadow-xs cursor-pointer"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-10"
         >
           החל סינון
         </Button>
@@ -1133,7 +1134,7 @@ export const DashboardFilters = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => onFilterChange?.("reset")}
-                className="h-7 rounded-full px-3 text-[11px] font-black text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                className="h-7 px-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
                 נקה הכל
               </Button>
@@ -1154,7 +1155,7 @@ export const DashboardFilters = ({
                   id="dashboard-filter-trigger"
                   variant="outline"
                   className={cn(
-                    "h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs flex items-center",
+                    "h-9 gap-1.5 px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 flex items-center",
                     hasActiveFilters && "border-primary/50 text-primary bg-primary/5 dark:bg-primary/10",
                     triggerClassName,
                   )}
@@ -1178,7 +1179,7 @@ export const DashboardFilters = ({
                     handleLocalReset();
                     onFilterChange?.("reset");
                   }}
-                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-background border border-border/80 shadow-xs flex items-center justify-center transition-all hover:scale-125 active:scale-90 z-30 text-muted-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer"
+                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-background border border-border/80 flex items-center justify-center transition-all hover:scale-125 active:scale-90 z-30 text-muted-foreground hover:text-destructive hover:border-destructive/40 cursor-pointer"
                   title="נקה הכל"
                 >
                   <RotateCcw className="w-3 h-3" />

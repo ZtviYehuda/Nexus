@@ -25,6 +25,7 @@ from app.modules.workforce.repositories import EmployeeRepository
 from app.modules.security.services import SecurityService, generate_temporary_password
 from app.modules.security.permissions import get_user_permissions_and_scopes, get_user_roles
 from app.core.authorization.org_hierarchy import get_user_effective_scope
+from app.config import get_settings
 from app.database.connection import get_db_connection
 
 logger = logging.getLogger("matzevet.security.routes")
@@ -55,7 +56,7 @@ def _set_refresh_cookie(response, refresh_token: str):
         "refresh_token",
         refresh_token,
         httponly=True,
-        secure=False,  # Set to True when HTTPS is enabled
+        secure=get_settings().ENV == "production",
         samesite="Lax",
         path="/api/security",
         max_age=7 * 24 * 3600
@@ -245,6 +246,7 @@ def login():
         "must_change_password": bool(user_prefs.get("must_change_password", False)),
         "is_admin": is_admin,
         "is_commander": is_commander,
+        "is_division_commander": scope_info.get("level") == "division",
         "department_id": dept_id,
         "section_id": sect_id,
         "team_id": team_id,
@@ -415,6 +417,7 @@ def me():
         "roles": roles,
         "permissions": permissions,
         "is_commander": is_commander,
+        "is_division_commander": scope_info.get("level") == "division",
         "is_impersonated": is_impersonated,
         "impersonated_by": claims.get("impersonated_by", "admin"),
         "department_id": dept_id,
@@ -544,6 +547,7 @@ def update_profile():
         "security_clearance": req_data.get("security_clearance", updated_prefs.get("security_clearance", False)),
         "is_admin": is_admin,
         "is_commander": is_commander,
+        "is_division_commander": "DIVISION_COMMANDER" in user_roles,
         "department_id": 1,
         "section_id": 11,
         "team_id": 111,
@@ -1036,6 +1040,7 @@ def impersonate():
             "last_name": target_emp.last_name if target_emp else "",
             "roles": target_roles,
             "is_commander": is_cmd,
+            "is_division_commander": scope_info.get("level") == "division",
             "is_admin": False,
             "is_impersonated": True,
             "department_id": scope_info.get("department_id"),

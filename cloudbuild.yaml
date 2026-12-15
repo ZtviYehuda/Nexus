@@ -95,43 +95,41 @@ steps:
       - '--min-instances'
       - '1'
       - '--max-instances'
-      - '10'
+      - '5'
       - '--cpu'
       - '1'
       - '--memory'
       - '1Gi'
+      # One process x 10 connections x 5 instances = at most 50 connections to Cloud SQL
       - '--set-env-vars'
-      - 'FLASK_ENV=production,USE_GCS=true,GCS_BUCKET_NAME=${_GCS_BUCKET},POSTGRES_DB=matzevet_db,POSTGRES_USER=postgres,POSTGRES_HOST=/cloudsql/${PROJECT_ID}:${_REGION}:${_INSTANCE_NAME}'
+      - 'FLASK_ENV=production,GUNICORN_WORKERS=1,GUNICORN_THREADS=8,DB_MAX_CONNECTIONS=10,USE_GCS=true,GCS_BUCKET_NAME=${_GCS_BUCKET},POSTGRES_DB=matzevet_db,POSTGRES_USER=postgres,POSTGRES_HOST=/cloudsql/${PROJECT_ID}:${_REGION}:${_INSTANCE_NAME}'
       - '--set-secrets'
-      - 'SECRET_KEY=matzevet-flask-secret:latest,JWT_SECRET_KEY=matzevet-jwt-secret:latest,POSTGRES_PASSWORD=matzevet-db-password:latest'
+      - 'SECRET_KEY=matzevet-flask-secret:latest,JWT_SECRET_KEY=matzevet-jwt-secret:latest,POSTGRES_PASSWORD=matzevet-db-password:latest,INITIAL_ADMIN_PASSWORD=matzevet-initial-admin-password:latest'
       - '--add-cloudsql-instances'
       - '${PROJECT_ID}:${_REGION}:${_INSTANCE_NAME}'
     id: 'deploy-backend'
 
   # ----------------------------------------------------------------------------
   # 5. Deploy Frontend to Google Cloud Run
+  #    The site forwards /api to the backend, so it needs the backend's address.
   # ----------------------------------------------------------------------------
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      - 'run'
-      - 'deploy'
-      - 'matzevet-frontend'
-      - '--image'
-      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/frontend:latest'
-      - '--region'
-      - '${_REGION}'
-      - '--platform'
-      - 'managed'
-      - '--allow-unauthenticated'
-      - '--min-instances'
-      - '1'
-      - '--max-instances'
-      - '5'
-      - '--cpu'
-      - '0.5'
-      - '--memory'
-      - '256Mi'
+      - '-ceu'
+      - |
+        BACKEND_URL="$$(gcloud run services describe matzevet-backend --region '${_REGION}' --format 'value(status.url)')"
+        test -n "$$BACKEND_URL"
+        gcloud run deploy matzevet-frontend \
+          --image '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/frontend:latest' \
+          --region '${_REGION}' \
+          --platform managed \
+          --allow-unauthenticated \
+          --min-instances 1 \
+          --max-instances 5 \
+          --cpu 1 \
+          --memory 256Mi \
+          --set-env-vars "BACKEND_URL=$$BACKEND_URL"
     id: 'deploy-frontend'
 
 images:

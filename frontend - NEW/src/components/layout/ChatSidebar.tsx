@@ -177,7 +177,7 @@ export const ChatSidebar: React.FC = () => {
   useEffect(() => {
     if (isChatOpen && selectedRecipient) {
       fetchConversation();
-      const interval = setInterval(fetchConversation, 1500);
+      const interval = setInterval(() => !document.hidden && fetchConversation(), 4000);
       return () => clearInterval(interval);
     }
   }, [isChatOpen, selectedRecipient]);
@@ -200,7 +200,7 @@ export const ChatSidebar: React.FC = () => {
       };
 
       sendChatHeartbeat();
-      const heartbeatInterval = setInterval(sendChatHeartbeat, 3000);
+      const heartbeatInterval = setInterval(() => !document.hidden && sendChatHeartbeat(), 5000);
       return () => clearInterval(heartbeatInterval);
     }
   }, [isChatOpen, selectedRecipient, isMeTyping, newMessage]);
@@ -225,7 +225,7 @@ export const ChatSidebar: React.FC = () => {
   const fetchConversation = async () => {
     if (!selectedRecipient) return;
     try {
-      const { data } = await apiClient.get(`/notifications/messages/conversation/${selectedRecipient.id}`);
+      const { data } = await apiClient.get(`/notifications/messages/conversation/${selectedRecipient.id}`, { params: { limit: 100 } });
       setMessages(data);
     } catch (err) {
       console.error("Failed to fetch conversation:", err);
@@ -416,7 +416,7 @@ export const ChatSidebar: React.FC = () => {
                 {/* Header for Conversation */}
                 <div className="p-4 sm:p-5 bg-card border-b border-border/40 text-foreground flex items-center justify-between shadow-sm shrink-0">
                   <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" onClick={() => { openChat(null as any); setRecipientPresence(null); }} className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-muted/50 hover:text-foreground">
+                    <Button variant="ghost" size="icon" onClick={() => { openChat(null as any); setRecipientPresence(null); }} className="h-8 w-8 text-muted-foreground hover:bg-muted/50 hover:text-foreground">
                       <ChevronLeft className="w-5 h-5 rotate-180" />
                     </Button>
                     <div 
@@ -463,7 +463,7 @@ export const ChatSidebar: React.FC = () => {
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-600 transition-colors"
+                                className="h-8 w-8 text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-600"
                                 title={`חייג למספר ${emp.phone_number}`}
                                 onClick={() => {
                                   window.open(`tel:${emp.phone_number}`);
@@ -477,7 +477,7 @@ export const ChatSidebar: React.FC = () => {
                         })()}
                         <Popover>
                           <PopoverTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-muted/50 hover:text-foreground">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-muted/50 hover:text-foreground">
                               <MoreVertical className="w-4 h-4" />
                             </Button>
                           </PopoverTrigger>
@@ -486,7 +486,7 @@ export const ChatSidebar: React.FC = () => {
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="w-full justify-start text-xs font-bold gap-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl"
+                                className="w-full justify-start text-xs gap-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
                                 onClick={handleClearHistory}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -497,7 +497,7 @@ export const ChatSidebar: React.FC = () => {
                         </Popover>
                       </>
                     )}
-                    <Button variant="ghost" size="icon" onClick={closeChat} className="h-8 w-8 rounded-xl text-muted-foreground hover:bg-muted/50 hover:text-foreground">
+                    <Button variant="ghost" size="icon" onClick={closeChat} className="h-8 w-8 text-muted-foreground hover:bg-muted/50 hover:text-foreground">
                       <X className="w-5 h-5" />
                     </Button>
                   </div>
@@ -563,7 +563,7 @@ export const ChatSidebar: React.FC = () => {
                 <div className="p-4 sm:p-6 border-t border-border/50 bg-card shrink-0">
                   <form onSubmit={handleSendMessage} className="flex items-end gap-2 bg-muted/30 border border-border/50 rounded-2xl p-2 focus-within:ring-4 focus-within:ring-primary/10 transition-all">
                     <Input value={newMessage} onChange={handleInputChange} placeholder="הקלד הודעה..." className="border-none bg-transparent focus-visible:ring-0 shadow-none text-right font-bold text-sm min-h-[44px] h-auto py-2" />
-                    <Button type="submit" disabled={!newMessage.trim() || sending} size="icon" className={cn("rounded-xl h-10 w-10 shrink-0 shadow-lg transition-all active:scale-95", newMessage.trim() ? "bg-primary hover:bg-primary/90 text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                    <Button type="submit" disabled={!newMessage.trim() || sending} size="icon" className={cn("h-10 w-10 shrink-0", newMessage.trim() ? "bg-primary hover:bg-primary/90 text-primary-foreground" : "bg-muted text-muted-foreground")}>
                       {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                     </Button>
                   </form>
@@ -583,7 +583,7 @@ export const ChatSidebar: React.FC = () => {
                         size="icon"
                         onClick={openGroupModal}
                         title="שלח הודעה קבוצתית"
-                        className="relative w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 hover:bg-primary/20 p-0 shrink-0"
+                        className="relative w-9 h-9 bg-primary/10 text-primary flex items-center justify-center border border-primary/20 hover:bg-primary/20 p-0 shrink-0"
                       >
                         <Users className="w-4 h-4" />
                       </Button>
@@ -594,7 +594,7 @@ export const ChatSidebar: React.FC = () => {
                           <Button 
                             id="chat-status-avatar-btn"
                             variant="ghost" 
-                            className="relative w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 hover:bg-primary/20 p-0 font-black text-xs shrink-0"
+                            className="relative w-9 h-9 bg-primary/10 text-primary flex items-center justify-center border border-primary/20 hover:bg-primary/20 p-0 shrink-0"
                             title="עדכן סטטוס פרופיל"
                           >
                             {user?.is_admin ? "💬" : `${user?.first_name?.[0] ?? ""}${user?.last_name?.[0] ?? ""}`}
@@ -640,7 +640,7 @@ export const ChatSidebar: React.FC = () => {
                                   variant={myStatus === "online" ? "default" : "outline"} 
                                   size="sm" 
                                   onClick={() => handleUpdateStatus("online")}
-                                  className="h-8 text-[11px] font-black rounded-xl"
+                                  className="h-8"
                                 >
                                   🟢 מחובר
                                 </Button>
@@ -648,7 +648,7 @@ export const ChatSidebar: React.FC = () => {
                                   variant={myStatus === "busy" ? "default" : "outline"} 
                                   size="sm" 
                                   onClick={() => handleUpdateStatus("busy")}
-                                  className="h-8 text-[11px] font-black rounded-xl"
+                                  className="h-8"
                                 >
                                   🔴 עסוק
                                 </Button>
@@ -656,7 +656,7 @@ export const ChatSidebar: React.FC = () => {
                                   variant={myStatus === "away" ? "default" : "outline"} 
                                   size="sm" 
                                   onClick={() => handleUpdateStatus("away")}
-                                  className="h-8 text-[11px] font-black rounded-xl"
+                                  className="h-8"
                                 >
                                   🟡 לא נמצא
                                 </Button>
@@ -664,7 +664,7 @@ export const ChatSidebar: React.FC = () => {
                                   variant={myStatus === "custom" ? "default" : "outline"} 
                                   size="sm" 
                                   onClick={() => setIsEditingCustomStatus(true)}
-                                  className="h-8 text-[11px] font-black rounded-xl"
+                                  className="h-8"
                                 >
                                   💬 מותאם...
                                 </Button>
@@ -691,7 +691,7 @@ export const ChatSidebar: React.FC = () => {
                                         handleUpdateStatus("custom", myCustomStatus);
                                         setIsEditingCustomStatus(false);
                                       }}
-                                      className="flex-1 h-8 text-xs font-bold rounded-xl"
+                                      className="flex-1 h-8"
                                     >
                                       עדכן
                                     </Button>
@@ -699,7 +699,7 @@ export const ChatSidebar: React.FC = () => {
                                       variant="outline"
                                       size="sm"
                                       onClick={() => setIsEditingCustomStatus(false)}
-                                      className="h-8 text-xs font-bold rounded-xl px-2"
+                                      className="h-8 px-2"
                                     >
                                       ביטול
                                     </Button>
@@ -711,7 +711,7 @@ export const ChatSidebar: React.FC = () => {
                         </PopoverContent>
                       </Popover>
                       
-                      <Button variant="ghost" size="icon" onClick={closeChat} className="rounded-xl text-muted-foreground hover:bg-muted/50 hover:text-foreground">
+                      <Button variant="ghost" size="icon" onClick={closeChat} className="text-muted-foreground hover:bg-muted/50 hover:text-foreground">
                         <X className="w-5 h-5" />
                       </Button>
                     </div>
@@ -748,7 +748,7 @@ export const ChatSidebar: React.FC = () => {
                         className={cn(
                           "w-full flex items-center gap-4 p-3 rounded-2xl transition-all text-right group border border-transparent",
                           hasUnread 
-                            ? "bg-primary/5 dark:bg-primary/10 border-primary/15 hover:bg-primary/10 shadow-sm" 
+                            ? "bg-primary/5 dark:bg-primary/10 border-primary/15 hover:bg-primary/10" 
                             : "hover:bg-muted/50"
                         )}
                       >

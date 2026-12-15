@@ -446,9 +446,8 @@ export default function ForgotPasswordPage() {
                       <Button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full h-13 bg-[var(--primary)] hover:opacity-95 text-white font-black text-lg rounded-2xl transition-all active:scale-[0.98] border border-white/10 relative overflow-hidden group"
+                        className="w-full h-12 text-sm"
                       >
-                        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20" />
                         <span className="relative z-10 flex items-center justify-center gap-2">
                           {isLoading ? (
                             <Loader2 className="w-5 h-5 animate-spin" />
@@ -511,9 +510,8 @@ export default function ForgotPasswordPage() {
                       <Button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full h-13 bg-[var(--primary)] hover:opacity-95 text-white font-black text-lg rounded-2xl transition-all active:scale-[0.98] border border-white/10 relative overflow-hidden group"
+                        className="w-full h-12 text-sm"
                       >
-                        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20" />
                         <span className="relative z-10 flex items-center justify-center gap-2">
                           {isLoading ? (
                             <Loader2 className="w-5 h-5 animate-spin" />
@@ -626,9 +624,8 @@ export default function ForgotPasswordPage() {
                       <Button
                         type="submit"
                         disabled={isLoading}
-                        className="w-full h-13 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg rounded-2xl transition-all active:scale-[0.98] border border-white/10 relative overflow-hidden group"
+                        className="w-full h-12 text-sm"
                       >
-                        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20" />
                         <span className="relative z-10 flex items-center justify-center gap-2">
                           {isLoading ? (
                             <Loader2 className="w-5 h-5 animate-spin" />
@@ -661,9 +658,8 @@ export default function ForgotPasswordPage() {
 
                     <Button
                       onClick={() => navigate("/login")}
-                      className="w-full h-13 bg-[var(--primary)] hover:opacity-95 text-white font-black text-lg rounded-2xl transition-all active:scale-[0.98] border border-white/10 relative overflow-hidden group"
+                      className="w-full h-12 text-sm"
                     >
-                      <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20" />
                       <span className="relative z-10 flex items-center justify-center gap-2">
                         כניסה למערכת
                       </span>

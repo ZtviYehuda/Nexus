@@ -19,6 +19,18 @@ def create_app() -> Flask:
     # 2. Instantiate Flask App
     app = Flask(__name__)
     
+    # Behind proxies X-Forwarded-For is a chain ("client, proxy, proxy"). Everything that logs
+    # an address expects one value that fits the column, so keep only the client.
+    wsgi_app = app.wsgi_app
+
+    def keep_client_address(environ, start_response):
+        forwarded = environ.get("HTTP_X_FORWARDED_FOR")
+        if forwarded:
+            environ["HTTP_X_FORWARDED_FOR"] = forwarded.split(",")[0].strip()[:45]
+        return wsgi_app(environ, start_response)
+
+    app.wsgi_app = keep_client_address
+
     # 3. Load settings
     settings = get_settings()
     app.config.from_object(settings)
@@ -40,6 +52,13 @@ def create_app() -> Flask:
     except Exception as e:
         logger.error(f"Could not initialize database on startup: {e}. App will start, but db-dependent features will fail.")
         
+    if not settings.TESTING:
+        from app.modules.notifications.chat_service import ensure_chat_schema
+        try:
+            ensure_chat_schema()
+        except Exception as e:
+            logger.error(f"Could not verify the chat tables: {e}")
+
     # 7. Register request logging middleware
     register_request_logging(app)
 

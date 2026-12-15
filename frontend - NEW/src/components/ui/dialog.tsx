@@ -241,7 +241,10 @@ function DialogContent({
           transform: !disableSwipe && translateY > 0 ? `translateY(${translateY}px)` : undefined,
           bottom: !disableKeyboardOffset && keyboardOffset > 0 ? `${keyboardOffset}px` : undefined,
           maxHeight: !disableKeyboardOffset && keyboardOffset > 0 ? `calc(100vh - ${keyboardOffset + 12}px)` : undefined,
-          transition: isSwiping ? "none" : "all 0.25s cubic-bezier(0.32, 0.72, 0, 1)",
+          transition:
+            isSwiping || (disableSwipe && disableKeyboardOffset)
+              ? "none"
+              : "all 0.25s cubic-bezier(0.32, 0.72, 0, 1)",
           ...(props.style || {}),
         }}
         className={cn(

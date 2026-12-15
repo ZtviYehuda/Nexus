@@ -175,6 +175,7 @@ class UserRepository(BaseRepository[User, str]):
             tenant_id = '00000000-0000-0000-0000-000000000001'
             import bcrypt, uuid
             from app.config import get_settings
+            from app.modules.notifications.chat_service import SUPPORT_USER_ID
             seed_accounts = [
                 ('admin', 'admin@matzevet.gov.il'),
             ]
@@ -195,7 +196,8 @@ class UserRepository(BaseRepository[User, str]):
                                 )
                                 continue
                             password_hash = bcrypt.hashpw(initial_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-                            new_user_id = str(uuid.uuid4())
+                            # Support chat, tickets and audit fields refer to the administrator by this id
+                            new_user_id = SUPPORT_USER_ID
                             cur.execute("""
                                 INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
                                 VALUES (%s, %s, %s, %s, %s, TRUE);

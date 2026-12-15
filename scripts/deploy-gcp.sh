@@ -72,6 +72,14 @@ if ! gcloud sql instances describe "$DB_INSTANCE" &>/dev/null; then
     
     # Create application database
     gcloud sql databases create "$DB_NAME" --instance="$DB_INSTANCE"
+
+    # Load the tables (only on a new instance; existing ones use database/migrations)
+    SQL_ACCOUNT=$(gcloud sql instances describe "$DB_INSTANCE" --format='value(serviceAccountEmailAddress)')
+    gcloud storage cp docker/postgres.init.sql "gs://${GCS_BUCKET}/setup/postgres.init.sql"
+    gcloud storage buckets add-iam-policy-binding "gs://${GCS_BUCKET}" \
+        --member="serviceAccount:${SQL_ACCOUNT}" --role=roles/storage.objectViewer
+    gcloud sql import sql "$DB_INSTANCE" "gs://${GCS_BUCKET}/setup/postgres.init.sql" \
+        --database="$DB_NAME" --user=postgres --quiet
     echo -e "\033[1;32m[✓] Database ${DB_NAME} initialized.\033[0m"
 else
     echo -e "\033[1;33m[i] Cloud SQL instance ${DB_INSTANCE} already exists.\033[0m"
@@ -97,6 +105,9 @@ RANDOM_DB_PASS=$(openssl rand -base64 18 2>/dev/null || echo "MatzevetDbPass2026
 create_secret_if_missing "matzevet-flask-secret" "$RANDOM_SECRET_1"
 create_secret_if_missing "matzevet-jwt-secret" "$RANDOM_SECRET_2"
 create_secret_if_missing "matzevet-db-password" "$RANDOM_DB_PASS"
+# Password of the first 'admin' login. Read it with:
+#   gcloud secrets versions access latest --secret=matzevet-initial-admin-password
+create_secret_if_missing "matzevet-initial-admin-password" "$(openssl rand -hex 8)"
 
 # Set postgres user password on Cloud SQL
 gcloud sql users set-password postgres \
@@ -107,7 +118,7 @@ gcloud sql users set-password postgres \
 echo -e "\n\033[1;34m[6/6] Submitting Cloud Build for Container Images & Deployment...\033[0m"
 gcloud builds submit . \
     --config=cloudbuild.yaml \
-    --substitutions="_REGION=${REGION},_REPOSITORY=${REPO_NAME},_INSTANCE_NAME=${DB_INSTANCE},_GCS_BUCKET=${GCS_BUCKET}"
+    --substitutions="SHORT_SHA=$(git rev-parse --short HEAD),_REGION=${REGION},_REPOSITORY=${REPO_NAME},_INSTANCE_NAME=${DB_INSTANCE},_GCS_BUCKET=${GCS_BUCKET}"
 
 echo -e "\n\033[1;32m================================================================\033[0m"
 echo -e "\033[1;32m  Deployment to Google Cloud Platform Completed Successfully!   \033[0m"

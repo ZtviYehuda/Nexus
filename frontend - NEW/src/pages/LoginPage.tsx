@@ -463,11 +463,8 @@ export default function LoginPage() {
     const hasRegistration =
       lastUser && localStorage.getItem(`biometric_registered_${lastUser}`);
 
-    if (isWebAuthnSupported) {
-      setIsBiometricAvailable(true);
-    } else {
-      setIsBiometricAvailable(!!hasRegistration);
-    }
+    // Offer it only where quick login was set up; otherwise the button can only end in an error
+    setIsBiometricAvailable(!!hasRegistration);
   }, []);
 
   // Hash function matching ProfileSettings
@@ -491,7 +488,10 @@ export default function LoginPage() {
       return;
     }
 
-    if (isWebAuthnSupported) {
+    // Quick login by PIN doesn't need the server's passkey endpoints
+    const hasPin = !!localStorage.getItem(`biometric_pin_${targetUsername}`);
+
+    if (isWebAuthnSupported && !hasPin) {
       try {
         setIsLoading(true);
 
@@ -1048,10 +1048,10 @@ export default function LoginPage() {
                           type="button"
                           variant="outline"
                           onClick={handleBiometricLogin}
-                          className="h-13 w-14 min-w-[56px] rounded-2xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 shrink-0 flex md:hidden items-center justify-center transition-all"
+                          className="h-12 w-12 px-0 shrink-0 md:hidden"
                           title="כניסה מהירה עם PIN"
                         >
-                          <Fingerprint className="w-6 h-6 text-[var(--primary)]" />
+                          <Fingerprint className="size-5 text-primary" />
                         </Button>
                       )}
                       <Button
@@ -1114,6 +1114,9 @@ export default function LoginPage() {
                             id="username"
                             type="text"
                             autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
                             autoFocus
                             value={username}
                             onChange={(e) => {
@@ -1242,29 +1245,28 @@ export default function LoginPage() {
                           type="button"
                           variant="outline"
                           onClick={handleBiometricLogin}
-                          className="h-13 w-14 min-w-[56px] rounded-2xl border border-[var(--primary)]/30 bg-[var(--primary)]/5 hover:bg-[var(--primary)]/10 shrink-0 flex md:hidden items-center justify-center transition-all"
+                          className="h-12 w-12 px-0 shrink-0 md:hidden"
                           title="כניסה מהירה עם PIN"
                         >
-                          <Fingerprint className="w-7 h-7 text-[var(--primary)]" />
+                          <Fingerprint className="size-5 text-primary" />
                         </Button>
                       )}
                       <Button
                         type="submit"
                         disabled={isLoading}
-                        className="flex-1 h-13 bg-[var(--primary)] hover:opacity-95 text-white font-black text-lg rounded-2xl transition-all active:scale-[0.98] border border-white/10 relative overflow-hidden group"
+                        className="flex-1 h-12 text-sm"
                       >
-                        <div className="absolute inset-0 bg-[url('/noise.svg')] opacity-20" />
                         <div className="relative flex items-center justify-center gap-2">
                           {isLoading ? (
                             <>
                               <Loader2 className="h-5 w-5 animate-spin" />
-                              <span className="text-base">
+                              <span>
                                 מבצע אימות נתונים...
                               </span>
                             </>
                           ) : (
                             <>
-                              <Crosshair className="w-5 h-5 group-hover:rotate-90 transition-transform" />
+                              <Crosshair className="w-4 h-4" />
                               כניסה למערכת
                             </>
                           )}

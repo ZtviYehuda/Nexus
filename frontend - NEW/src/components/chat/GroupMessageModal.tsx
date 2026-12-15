@@ -528,7 +528,7 @@ export const GroupMessageModal: React.FC<GroupMessageModalProps> = ({ open, onCl
                   <Button
                     onClick={handleSend}
                     disabled={!message.trim() || resolvedRecipients.length === 0 || sending}
-                    className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-black rounded-2xl transition-all active:scale-[0.98] disabled:opacity-30 text-base gap-3 mt-4"
+                    className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-30 gap-3 mt-4"
                   >
                     {sending ? (
                       <Loader2 className="w-6 h-6 animate-spin" />

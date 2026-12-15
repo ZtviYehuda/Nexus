@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { pageStyles } from "@/components/layout/PageLayout";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -74,7 +76,7 @@ export const SupportActivityPage: React.FC = () => {
           size="sm"
           onClick={fetchActivity}
           disabled={loading}
-          className="h-8 text-xs gap-1.5"
+          className="h-8 gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>רענון</span>
@@ -96,24 +98,20 @@ export const SupportActivityPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex rounded-lg border border-border/40 p-0.5 bg-muted/20 text-xs">
+              <div className={cn(pageStyles.tabs, "mx-0")}>
                 {(["ALL", "INFO", "WARNING", "CRITICAL"] as const).map((sev) => (
                   <button
                     key={sev}
                     type="button"
                     onClick={() => setSeverityFilter(sev)}
-                    className={`px-3 py-1 rounded-md transition-colors ${
-                      severityFilter === sev
-                        ? "bg-background font-semibold shadow-xs"
-                        : "text-muted-foreground"
-                    }`}
+                    className={cn(pageStyles.tab, severityFilter === sev ? pageStyles.tabActive : pageStyles.tabInactive)}
                   >
                     {sev === "ALL" ? "הכל" : sev}
                   </button>
                 ))}
               </div>
 
-              <Button type="submit" size="sm" className="h-9 text-xs">
+              <Button type="submit" size="sm" className="h-9">
                 חיפוש
               </Button>
             </div>

@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import React, { useState, useEffect } from "react";
 import {
   Briefcase,
@@ -304,7 +305,7 @@ export function StatusAndServiceSettings() {
               handleResetDefaults(activeSubTab === "statuses" ? "attendance_statuses" : "service_types")
             }
             disabled={isResetting}
-            className="h-8 sm:h-9 px-2.5 sm:px-3 text-xs font-bold gap-1.5 rounded-xl border-border/40 hover:bg-muted"
+            className="h-8 px-2.5 sm:px-3 gap-1.5 border-border/40 hover:bg-muted"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             איפוס
@@ -314,7 +315,7 @@ export function StatusAndServiceSettings() {
             size="sm"
             onClick={() => handleSaveAll()}
             disabled={isSaving}
-            className="h-8 sm:h-9 px-3 sm:px-4 text-xs font-bold gap-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-8 px-3 sm:px-4 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Save className="w-3.5 h-3.5" />
             {isSaving ? "שומר..." : "שמור שינויים"}
@@ -324,14 +325,14 @@ export function StatusAndServiceSettings() {
 
       {/* Segmented Sub-Tabs + Add Action */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-3">
-        <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-xl border border-border/40">
+        <div className={cn(pageStyles.tabs, "mx-0")}>
           <button
             onClick={() => setActiveSubTab("statuses")}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+              pageStyles.tab, "justify-center",
               activeSubTab === "statuses"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive
             )}
           >
             סטטוסי נוכחות ({attendanceStatuses.length})
@@ -340,10 +341,10 @@ export function StatusAndServiceSettings() {
           <button
             onClick={() => setActiveSubTab("serviceTypes")}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+              pageStyles.tab, "justify-center",
               activeSubTab === "serviceTypes"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive
             )}
           >
             מעמד ארגוני ({serviceTypes.length})
@@ -365,7 +366,7 @@ export function StatusAndServiceSettings() {
               });
               setStatusDialogOpen(true);
             }}
-            className="h-8 text-xs font-bold gap-1.5 rounded-xl border-dashed border-primary/40 text-primary hover:bg-primary/5 shrink-0"
+            className="h-8 gap-1.5 border-dashed border-primary/40 text-primary hover:bg-primary/5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             הוסף סטטוס
@@ -382,7 +383,7 @@ export function StatusAndServiceSettings() {
               });
               setServiceTypeDialogOpen(true);
             }}
-            className="h-8 text-xs font-bold gap-1.5 rounded-xl border-dashed border-primary/40 text-primary hover:bg-primary/5 shrink-0"
+            className="h-8 gap-1.5 border-dashed border-primary/40 text-primary hover:bg-primary/5 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             הוסף מעמד
@@ -435,7 +436,7 @@ export function StatusAndServiceSettings() {
                         setEditingStatus({ ...status, sub_statuses: status.sub_statuses || [] });
                         setStatusDialogOpen(true);
                       }}
-                      className="h-7 w-7 rounded-lg hover:bg-muted/80 text-muted-foreground hover:text-foreground"
+                      className="h-7 w-7 hover:bg-muted/80 text-muted-foreground hover:text-foreground"
                       title="ערוך"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -446,7 +447,7 @@ export function StatusAndServiceSettings() {
                         size="icon"
                         variant="ghost"
                         onClick={() => handleDeleteStatus(status.id)}
-                        className="h-7 w-7 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                        className="h-7 w-7 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                         title="מחק"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -524,7 +525,7 @@ export function StatusAndServiceSettings() {
                           setEditingServiceType({ ...st });
                           setServiceTypeDialogOpen(true);
                         }}
-                        className="h-8 w-8 rounded-lg hover:bg-muted/80 text-muted-foreground hover:text-foreground"
+                        className="h-8 w-8 hover:bg-muted/80 text-muted-foreground hover:text-foreground"
                         title="ערוך שם"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -535,7 +536,7 @@ export function StatusAndServiceSettings() {
                           size="icon"
                           variant="ghost"
                           onClick={() => handleDeleteServiceType(st.id)}
-                          className="h-8 w-8 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                          className="h-8 w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                           title="מחק מעמד"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -651,7 +652,7 @@ export function StatusAndServiceSettings() {
                     size="sm"
                     onClick={handleAddSubStatus}
                     disabled={!newSubStatusName.trim()}
-                    className="h-9 px-3 rounded-xl text-xs font-bold bg-muted hover:bg-primary hover:text-primary-foreground text-foreground shrink-0"
+                    className="h-9 px-3 bg-muted hover:bg-primary hover:text-primary-foreground text-foreground shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5 mr-1" />
                     הוסף
@@ -683,13 +684,13 @@ export function StatusAndServiceSettings() {
             <Button
               variant="outline"
               onClick={() => setStatusDialogOpen(false)}
-              className="h-10 rounded-xl font-bold text-xs"
+              className="h-10"
             >
               ביטול
             </Button>
             <Button
               onClick={handleSaveStatusModal}
-              className="h-10 rounded-xl font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               אישור ושמירה
             </Button>
@@ -729,13 +730,13 @@ export function StatusAndServiceSettings() {
             <Button
               variant="outline"
               onClick={() => setServiceTypeDialogOpen(false)}
-              className="h-10 rounded-xl font-bold text-xs"
+              className="h-10"
             >
               ביטול
             </Button>
             <Button
               onClick={handleSaveServiceTypeModal}
-              className="h-10 rounded-xl font-bold text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               אישור ושמירה
             </Button>

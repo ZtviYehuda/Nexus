@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -271,11 +272,11 @@ export default function ActivityLogPage() {
             </p>
           </div>
           {hasAdminToken && (
-            <Button onClick={handleReturnToAdmin} className="w-full h-12 rounded-2xl font-black bg-primary text-primary-foreground">
+            <Button onClick={handleReturnToAdmin} className="w-full h-10 bg-primary text-primary-foreground">
               חזור לחשבון מנהל המערכת (יציאה מהתחזות)
             </Button>
           )}
-          <Button variant="outline" onClick={() => window.history.back()} className="w-full h-12 rounded-2xl font-black">
+          <Button variant="outline" onClick={() => window.history.back()} className="w-full h-10">
             <ArrowRight className="w-4 h-4 ml-2" />
             חזרה לדף הקודם
           </Button>
@@ -296,7 +297,7 @@ export default function ActivityLogPage() {
             <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto justify-between sm:justify-end">
               <Button 
                 variant="outline" 
-                className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs flex-1 sm:flex-initial"
+                className="h-9 gap-1.5 px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 flex-1 sm:flex-initial"
                 onClick={fetchData}
                 disabled={isLoading}
               >
@@ -308,7 +309,7 @@ export default function ActivityLogPage() {
                   <Button 
                     variant="outline"
                     onClick={() => setShowTermsModal(true)}
-                    className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-xs shadow-xs"
+                    className="h-9 gap-1.5 px-3 border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                     <span>אישורי תקנון</span>
@@ -318,7 +319,7 @@ export default function ActivityLogPage() {
                     variant="outline"
                     onClick={handleExport}
                     disabled={isExporting}
-                    className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs flex-1 sm:flex-initial"
+                    className="h-9 gap-1.5 px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 flex-1 sm:flex-initial"
                   >
                     {isExporting ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -342,14 +343,14 @@ export default function ActivityLogPage() {
       <main className="flex-1 overflow-y-auto custom-scrollbar pb-6 space-y-4">
         {/* Custom Tabs Bar - Clean independent floating pill control */}
         <div className="flex items-center justify-start">
-          <div className="grid grid-cols-2 sm:flex sm:flex-row items-center bg-card/80 dark:bg-card/50 p-1 rounded-2xl border border-border/60 shadow-2xs backdrop-blur-xs gap-1 w-full sm:w-auto">
+          <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full sm:flex sm:w-fit mx-0")}>
              <button
                onClick={() => setActiveTab("my")}
                className={cn(
-                 "py-2 px-3.5 text-xs font-semibold rounded-xl transition-all select-none text-center flex-1 sm:flex-initial cursor-pointer",
+                 pageStyles.tab, "justify-center",
                  activeTab === "my"
-                   ? "bg-background text-foreground shadow-xs font-bold border border-border/50"
-                   : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                   ? pageStyles.tabActive
+                   : pageStyles.tabInactive
                )}
              >
                <div className="flex items-center justify-center gap-1.5">
@@ -362,10 +363,10 @@ export default function ActivityLogPage() {
                <button
                  onClick={() => setActiveTab("all")}
                  className={cn(
-                   "py-2 px-3.5 text-xs font-semibold rounded-xl transition-all select-none text-center flex-1 sm:flex-initial cursor-pointer",
+                   pageStyles.tab, "justify-center",
                    activeTab === "all"
-                     ? "bg-background text-foreground shadow-xs font-bold border border-border/50"
-                     : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                     ? pageStyles.tabActive
+                     : pageStyles.tabInactive
                  )}
                >
                  <div className="flex items-center justify-center gap-1.5">
@@ -380,10 +381,10 @@ export default function ActivityLogPage() {
                  <button
                    onClick={() => setActiveTab("suspicious")}
                    className={cn(
-                     "py-2 px-3.5 text-xs font-semibold rounded-xl transition-all select-none text-center flex-1 sm:flex-initial cursor-pointer",
+                     pageStyles.tab, "justify-center",
                      activeTab === "suspicious"
-                       ? "bg-background text-destructive shadow-xs font-bold border border-border/50"
-                       : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                       ? pageStyles.tabActive
+                       : pageStyles.tabInactive
                    )}
                  >
                    <div className="flex items-center justify-center gap-1.5">
@@ -394,10 +395,10 @@ export default function ActivityLogPage() {
                  <button
                    onClick={() => setActiveTab("archives")}
                    className={cn(
-                     "py-2 px-3.5 text-xs font-semibold rounded-xl transition-all select-none text-center flex-1 sm:flex-initial cursor-pointer",
+                     pageStyles.tab, "justify-center",
                      activeTab === "archives"
-                       ? "bg-background text-purple-600 shadow-xs font-bold border border-border/50"
-                       : "text-muted-foreground hover:text-foreground hover:bg-background/40"
+                       ? pageStyles.tabActive
+                       : pageStyles.tabInactive
                    )}
                  >
                    <div className="flex items-center justify-center gap-1.5">
@@ -428,7 +429,7 @@ export default function ActivityLogPage() {
                         variant="outline" 
                         onClick={() => setShowFilters(!showFilters)}
                         className={cn(
-                            "rounded-xl h-10 px-4 text-xs font-bold flex-1 lg:flex-none border-border/60 shadow-2xs transition-all cursor-pointer",
+                            "h-10 px-4 flex-1 lg:flex-none border-border/60",
                             showFilters || hasActiveFilters ? "bg-primary/10 text-primary border-primary/30" : "bg-card/80 dark:bg-card/50 hover:bg-card text-foreground"
                         )}
                     >
@@ -444,8 +445,8 @@ export default function ActivityLogPage() {
                                     key={v}
                                     onClick={() => setLimit(v)}
                                     className={cn(
-                                        "px-3 py-1 rounded-lg text-[9px] font-black transition-all cursor-pointer",
-                                        limit === v ? "bg-primary text-primary-foreground shadow-2xs" : "text-muted-foreground hover:bg-muted/60"
+                                        "px-3 py-1 rounded-lg text-[9px] font-semibold transition-all cursor-pointer",
+                                        limit === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60"
                                     )}
                                 >
                                     {v}
@@ -510,8 +511,8 @@ export default function ActivityLogPage() {
                                                 key={s.id}
                                                 onClick={() => setStatusFilter(s.id as any)}
                                                 className={cn(
-                                                    "flex-1 flex items-center justify-center gap-1 py-1 rounded-md text-[9px] font-black transition-all h-7",
-                                                    statusFilter === s.id ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:bg-background/40"
+                                                    "flex-1 flex items-center justify-center gap-1 py-1 rounded-md text-[9px] font-semibold transition-all h-7",
+                                                    statusFilter === s.id ? "bg-background text-primary" : "text-muted-foreground hover:bg-background/40"
                                                 )}
                                             >
                                                 <s.icon className="w-3 h-3" />
@@ -554,7 +555,7 @@ export default function ActivityLogPage() {
                                             variant="outline"
                                             size="sm"
                                             onClick={clearFilters}
-                                            className="h-7 px-2.5 text-xs font-bold text-primary hover:text-primary-foreground hover:bg-primary border-primary/30 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                                            className="h-7 px-2.5 text-primary hover:text-primary-foreground hover:bg-primary border-primary/30 flex items-center gap-1.5"
                                         >
                                             <RotateCcw className="w-3 h-3" />
                                             <span>חזרה לכל הפעילות</span>
@@ -563,7 +564,7 @@ export default function ActivityLogPage() {
                                 </div>
                                 <Button 
                                     size="sm" 
-                                    className="rounded-xl h-8 px-4 font-bold text-xs"
+                                    className="h-8 px-4"
                                     onClick={() => setShowFilters(false)}
                                 >
                                     החל וסגור
@@ -697,7 +698,7 @@ function ArchiveCard({ archive, onDownload, onPreview, index }: any) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: index * 0.03 }}
     >
-        <Card className="group relative overflow-hidden rounded-2xl border-border/40 bg-card hover:border-primary/40 hover: transition-all p-4">
+        <Card className="group relative overflow-hidden rounded-2xl border-border/40 bg-card hover:border-primary/40 transition-all p-4">
             {/* Background Accent */}
             <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-bl-[2.5rem] -mr-6 -mt-6 group-hover:bg-primary/10 transition-colors" />
             
@@ -731,7 +732,7 @@ function ArchiveCard({ archive, onDownload, onPreview, index }: any) {
                             variant="outline"
                             size="sm"
                             onClick={() => onPreview && onPreview(archive)}
-                            className="rounded-xl h-9 px-2.5 text-xs font-bold gap-1 text-primary border-primary/30 hover:bg-primary/5"
+                            className="h-9 px-2.5 gap-1 text-primary border-primary/30 hover:bg-primary/5"
                             title="צפייה בתוכן הקובץ ללא הורדה"
                         >
                             <Eye className="w-4 h-4" />
@@ -739,7 +740,7 @@ function ArchiveCard({ archive, onDownload, onPreview, index }: any) {
                         </Button>
                         <Button 
                             onClick={() => onDownload(archive.filename)}
-                            className="rounded-xl h-9 w-9 p-0 hover:scale-105 transition-transform"
+                            className="h-9 w-9 p-0 transition-transform"
                             title="הורד קובץ"
                         >
                             <Download className="w-4 h-4" />
@@ -842,7 +843,7 @@ function ArchivePreviewModal({
                 size="sm"
                 onClick={handleCopyJson}
                 disabled={!data}
-                className="h-8 px-2.5 rounded-xl text-xs gap-1.5 font-bold"
+                className="h-8 px-2.5 gap-1.5"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline">העתק JSON</span>
@@ -850,7 +851,7 @@ function ArchivePreviewModal({
               <Button
                 size="sm"
                 onClick={() => onDownload(archive?.filename)}
-                className="h-8 px-3 rounded-xl text-xs gap-1.5 font-bold bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
+                className="h-8 px-3 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>הורד קובץ</span>
@@ -950,7 +951,7 @@ function ArchivePreviewModal({
                             navigator.clipboard.writeText(JSON.stringify(r, null, 2));
                             toast.success("רשומה הועתקה ללוח");
                           }}
-                          className="h-6 px-2 text-[10px] gap-1"
+                          className="h-6 px-2 gap-1"
                         >
                           <Copy className="w-3 h-3" />
                           <span>Copy Entry</span>
@@ -974,7 +975,7 @@ function ArchivePreviewModal({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="h-8 px-4 rounded-xl text-xs font-bold"
+            className="h-8 px-4"
           >
             סגור
           </Button>

@@ -128,7 +128,7 @@ export default function SupportPage() {
                   המוקד המבצעי זמין עבורך 24/7 לכל שאלה קריטית
                 </p>
               </div>
-              <Button className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black px-6">
+              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground px-6">
                 חיוג למוקד
               </Button>
             </div>
@@ -137,14 +137,14 @@ export default function SupportPage() {
               <Button
                 variant="ghost"
                 onClick={() => navigate("/")}
-                className="flex-1 w-full h-12 rounded-xl font-bold gap-2"
+                className="w-full sm:flex-1 h-10 gap-2"
               >
                 <ArrowRight className="w-4 h-4" />
                 חזרה למערכת
               </Button>
               <Button
                 variant="outline"
-                className="flex-1 w-full h-12 rounded-xl font-bold gap-2 border-border"
+                className="w-full sm:flex-1 h-10 gap-2 border-border"
               >
                 <ExternalLink className="w-4 h-4" />
                 אתר היחידה

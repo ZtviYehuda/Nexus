@@ -1,12 +1,6 @@
 import { useRef, useMemo, useState, useEffect, forwardRef, useImperativeHandle } from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { TrendingUp, ChevronRight, ChevronLeft, CalendarIcon, Archive, Lock } from "lucide-react";
+import { BarChart3, ChevronRight, ChevronLeft, CalendarIcon, Archive, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   XAxis,
@@ -17,6 +11,7 @@ import {
   BarChart,
   Bar,
   Cell,
+  ReferenceLine,
 } from "recharts";
 import {
   format,
@@ -32,6 +27,7 @@ import {
 } from "date-fns";
 import { toPng, toBlob } from "html-to-image";
 import { toast } from "sonner";
+import { DashboardCard, DashboardCardHeader, DashboardEmpty, DashboardLoading, SegmentedControl, dashboardStyles } from "./DashboardCard";
 
 const HEBREW_MONTHS = [
   "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
@@ -92,6 +88,8 @@ export const AttendanceTrendCard = forwardRef(
       onMonthSelect,
       onRequestRestore,
       hideHeader = false,
+      compact = false,
+      filterTags = [],
       totalEmployees = 0,
     }: AttendanceTrendCardProps,
     ref: any
@@ -181,7 +179,8 @@ export const AttendanceTrendCard = forwardRef(
 
         const total = item.total_count ?? item.total_employees ?? totalEmployees ?? 0;
         const present = item.present_count ?? 0;
-        const pct = item.percentage ?? (total > 0 ? Math.round((present / total) * 100) : 0);
+        const pct: number | null =
+          item.percentage === null ? null : item.percentage ?? (total > 0 ? Math.round((present / total) * 100) : 0);
         const isToday = itemDate ? isSameDay(itemDate, todayDate) : false;
         const isSelected = itemDate && selectedDate ? isSameDay(itemDate, selectedDate) : false;
 
@@ -198,9 +197,10 @@ export const AttendanceTrendCard = forwardRef(
     }, [data, totalEmployees, selectedDate]);
 
     const averagePct = useMemo(() => {
-      if (!chartData.length) return 0;
-      const sum = chartData.reduce((acc: number, curr: { percentage: number }) => acc + curr.percentage, 0);
-      return Math.round(sum / chartData.length);
+      // Days nobody reported on are not 0% days: they stay out of the average
+      const reported = chartData.filter((day: { percentage: number | null }) => day.percentage !== null);
+      if (!reported.length) return null;
+      return Math.round(reported.reduce((acc: number, day: { percentage: number }) => acc + day.percentage, 0) / reported.length);
     }, [chartData]);
 
     const handleBarClick = (entry: any) => {
@@ -455,49 +455,45 @@ export const AttendanceTrendCard = forwardRef(
     // ─────────────────────────────────────────────────────────────────
 
     return (
-      <Card
-        ref={cardRef}
-        id="attendance-trend-card"
-        className={cn(
-          "bg-card/70 dark:bg-card/50 backdrop-blur-md text-card-foreground rounded-2xl border border-border/60 shadow-xs flex flex-col overflow-hidden h-full relative transition-all",
-          className
-        )}
-      >
+      <DashboardCard ref={cardRef} id="attendance-trend-card" bare={compact} className={className}>
         {!hideHeader && (
-          <CardHeader className="px-4 sm:px-6 py-3 sm:py-0 sm:h-[70px] flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-b border-border/40 gap-3 sm:gap-4 shrink-0">
-            {/* ── Row 1 on mobile / Right on desktop: Icon + Title + Subtitle + (Mobile Average) ── */}
-            <div className="flex items-center justify-between sm:justify-start gap-2.5 shrink-0">
-              <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <CardTitle className="text-sm sm:text-base font-bold text-foreground tracking-tight truncate">
-                    מגמת נוכחות וזמינות
-                  </CardTitle>
-                </div>
-                <p className="text-xs text-muted-foreground truncate hidden sm:block">
-                  {subtitle || "מעקב נוכחות וזמינות מבצעית"}
-                </p>
-              </div>
-
-              {/* Mobile Average (Top Left on Mobile) */}
-              <div className="flex sm:hidden items-baseline gap-1 select-none shrink-0">
-                <span className="text-xs text-muted-foreground font-medium">ממוצע:</span>
-                <span className="text-sm font-black text-foreground tracking-tight">{averagePct}%</span>
-              </div>
-            </div>
-
-            {/* ── Row 2 on mobile / Center & Left on desktop ── */}
-            <div className="flex items-center justify-between sm:justify-between gap-2 flex-1 min-w-0">
-              {/* ── CENTER: Segmented period pill: ← [📅 date] → ── */}
-              <div className="flex items-center gap-2 no-export sm:flex-1 sm:justify-center">
-                <div className="inline-flex items-center rounded-md border border-border/50 overflow-hidden shrink-0">
+          <DashboardCardHeader
+            title="מגמת נוכחות"
+            subtitle={
+              subtitle ||
+              (averagePct === null ? (
+                "אחוז הנוכחים בכל יום"
+              ) : (
+                <>
+                  ממוצע בתקופה <span className="font-semibold text-foreground tabular-nums">{averagePct}%</span>
+                </>
+              ))
+            }
+            tags={filterTags}
+            className="flex-col sm:flex-row"
+          >
+            <div className="no-export flex items-center gap-2 flex-wrap">
+              {/* Jump to today (only when not on current period) */}
+              {(!isAtCurrentPeriod || currentMode === "month") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onTrendModeChange?.("rolling");
+                    setInternalMode("rolling");
+                    onRangeChange?.(30);
+                    onDateSelect?.(new Date());
+                  }}
+                  className={cn(dashboardStyles.textButton, dashboardStyles.focusRing)}
+                >
+                  היום
+                </button>
+              )}
+                <div className="inline-flex items-center h-9 sm:h-7 rounded-lg border border-border/60 bg-card/70 dark:bg-card/50 overflow-hidden shrink-0">
                   {/* תקופה קודמת (visually right in RTL) */}
                   <button
                     type="button"
                     onClick={handleNavPrev}
-                    className="w-6 h-6 flex items-center justify-center bg-muted/40 hover:bg-muted/70 text-muted-foreground hover:text-foreground transition-colors cursor-pointer border-l border-border/40"
+                    className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     title="תקופה קודמת"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -509,13 +505,13 @@ export const AttendanceTrendCard = forwardRef(
                       <button
                         type="button"
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 h-6 text-xs font-medium transition-colors cursor-pointer select-none bg-muted/20 hover:bg-muted/50",
-                          calendarOpen ? "text-foreground bg-muted/50" : "text-muted-foreground hover:text-foreground"
+                          "inline-flex items-center gap-1.5 px-1 h-9 sm:h-7 text-xs font-medium text-foreground transition-colors cursor-pointer select-none hover:text-primary",
+                          calendarOpen && "text-primary"
                         )}
                         title="בחר תקופה או חודש ספציפי"
                       >
-                        <CalendarIcon className="w-3 h-3 opacity-50" />
-                        <span className="font-semibold">{periodLabel}</span>
+                        <CalendarIcon className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                        <span className="tabular-nums">{periodLabel}</span>
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -547,7 +543,7 @@ export const AttendanceTrendCard = forwardRef(
                               className={cn(
                                 "flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                                 range === 30 && currentMode === "rolling"
-                                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                  ? "bg-primary text-primary-foreground border-primary"
                                   : "bg-muted/40 hover:bg-muted/80 text-foreground border-border/50"
                               )}
                             >
@@ -567,7 +563,7 @@ export const AttendanceTrendCard = forwardRef(
                               className={cn(
                                 "flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                                 range === 7 && currentMode === "rolling"
-                                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                  ? "bg-primary text-primary-foreground border-primary"
                                   : "bg-muted/40 hover:bg-muted/80 text-foreground border-border/50"
                               )}
                             >
@@ -619,7 +615,7 @@ export const AttendanceTrendCard = forwardRef(
                                   className={cn(
                                     "flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                                     isSelected
-                                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                                      ? "bg-primary text-primary-foreground border-primary"
                                       : "bg-muted/40 hover:bg-muted/80 text-foreground border-border/50"
                                   )}
                                 >
@@ -652,7 +648,7 @@ export const AttendanceTrendCard = forwardRef(
                               onDateSelect?.(new Date());
                               setCalendarOpen(false);
                             }}
-                            className="font-bold text-primary hover:underline cursor-pointer"
+                            className="font-semibold text-primary hover:underline cursor-pointer"
                           >
                             חזרה להיום
                           </button>
@@ -667,10 +663,10 @@ export const AttendanceTrendCard = forwardRef(
                     onClick={handleNavNext}
                     disabled={isAtCurrentPeriod}
                     className={cn(
-                      "w-6 h-6 flex items-center justify-center bg-muted/40 transition-colors cursor-pointer border-r border-border/40",
+                      "w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center transition-colors",
                       isAtCurrentPeriod
                         ? "text-muted-foreground/25 cursor-default"
-                        : "hover:bg-muted/70 text-muted-foreground hover:text-foreground cursor-pointer"
+                        : "text-muted-foreground hover:text-foreground cursor-pointer"
                     )}
                     title="תקופה הבאה"
                   >
@@ -678,264 +674,132 @@ export const AttendanceTrendCard = forwardRef(
                   </button>
                 </div>
 
-                {/* Jump to today (only when not on current period) */}
-                {(!isAtCurrentPeriod || currentMode === "month") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onTrendModeChange?.("rolling");
-                      setInternalMode("rolling");
-                      onRangeChange?.(30);
-                      onDateSelect?.(new Date());
-                    }}
-                    className="text-[11px] font-medium text-primary/70 hover:text-primary cursor-pointer transition-colors"
-                  >
-                    היום
-                  </button>
-                )}
-              </div>
-
-              {/* ── LEFT: Desktop Average + Range toggle ── */}
-              <div className="flex items-center gap-3 shrink-0">
-                {/* Desktop Average (Hidden on Mobile) */}
-                <div className="hidden sm:flex items-baseline gap-1 select-none">
-                  <span className="text-xs text-muted-foreground font-medium">ממוצע:</span>
-                  <span className="text-sm font-black text-foreground tracking-tight">{averagePct}%</span>
-                </div>
-                {/* Range toggle — always visible */}
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/40 shrink-0 no-export">
-                  {ranges.map((r) => (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => {
-                        onRangeChange?.(r.value);
-                        if (r.value === 7) {
-                          onTrendModeChange?.("rolling");
-                          setInternalMode("rolling");
-                        }
-                        onDateSelect?.(new Date());
-                      }}
-                      className={cn(
-                        "px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer select-none",
-                        range === r.value
-                          ? "bg-background text-foreground shadow-xs font-bold"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <SegmentedControl
+                label="טווח התצוגה"
+                value={range}
+                onChange={(value) => {
+                  onRangeChange?.(value);
+                  if (value === 7) {
+                    onTrendModeChange?.("rolling");
+                    setInternalMode("rolling");
+                  }
+                  onDateSelect?.(new Date());
+                }}
+                options={ranges}
+              />
             </div>
-          </CardHeader>
+          </DashboardCardHeader>
         )}
 
-        <CardContent className="flex-1 p-3 sm:p-5 flex flex-col justify-between min-h-0">
-          {loading && chartData.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center space-y-3 text-center py-12">
-              <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-              <p className="text-xs font-semibold text-muted-foreground">טוען מגמת נוכחות...</p>
-            </div>
-          ) : chartData.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center space-y-2 text-center text-muted-foreground py-12">
-              <p className="text-xs font-semibold">אין נתוני מגמה לתקופה זו</p>
-            </div>
-          ) : (
-            <div className="w-full flex-1 min-h-[260px] sm:min-h-[290px] min-w-0 flex flex-col">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240} initialDimension={{ width: 450, height: 270 }}>
+        {loading && chartData.length === 0 ? (
+          <DashboardLoading label="טוען מגמת נוכחות..." />
+        ) : chartData.length === 0 ? (
+          <DashboardEmpty icon={BarChart3} title="אין נתוני מגמה לתקופה זו" />
+        ) : (
+          <div className="flex-1 flex flex-col px-4 pt-3 pb-3 sm:px-5 sm:pt-5 sm:pb-4 min-h-0">
+            {hideHeader && averagePct !== null && (
+              <div className="flex items-baseline gap-1.5 mb-3">
+                <span className={dashboardStyles.figure}>{averagePct}%</span>
+                <span className="text-xs text-muted-foreground">ממוצע בתקופה</span>
+              </div>
+            )}
+            {/* Time runs left to right, so the plot itself is LTR */}
+            <div className="flex-1 w-full min-h-[190px] lg:min-h-[max(210px,28vh)] min-w-0" dir="ltr">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={190} initialDimension={{ width: 450, height: 200 }}>
                 <BarChart
                   data={displayedData}
-                  margin={{ top: 16, right: 16, left: -10, bottom: 6 }}
-                  barCategoryGap={displayedData.length <= 8 ? "28%" : displayedData.length <= 16 ? "20%" : "12%"}
-                  onClick={(e) => {
-                    const activePayload = (e as { activePayload?: Array<{ payload: any }> } | null)?.activePayload;
-                    if (activePayload && activePayload.length) {
-                      handleBarClick(activePayload[0].payload);
-                    }
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                  barCategoryGap={displayedData.length <= 8 ? "30%" : "22%"}
+                  className="cursor-pointer"
+                  onClick={(state) => {
+                    // The whole day column is the click target, not just the painted bar
+                    if (state?.activeTooltipIndex == null) return;
+                    handleBarClick(displayedData[Number(state.activeTooltipIndex)]);
                   }}
                 >
-                  <defs>
-                    {/* Pattern for the current day: diagonal stripes in the same blue palette */}
-                    <pattern
-                      id="todayPattern"
-                      patternUnits="userSpaceOnUse"
-                      width="8"
-                      height="8"
-                      patternTransform="rotate(45)"
-                    >
-                      <rect width="8" height="8" fill="#60a5fa" />
-                      <line x1="0" y1="0" x2="0" y2="8" stroke="#2563eb" strokeWidth="2.5" />
-                    </pattern>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="rgba(148, 163, 184, 0.15)"
-                  />
-
+                  <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.7} />
                   <XAxis
                     dataKey="formattedDate"
                     ticks={visibleTicks}
                     interval={0}
                     axisLine={false}
                     tickLine={false}
-                    tick={(props: any) => {
-                      const { x, y, payload } = props;
+                    tick={({ x, y, payload }: any) => {
                       const entry = displayedData.find((d: any) => d.formattedDate === payload.value);
-                      const isToday = entry?.isToday;
-                      const isSelected = Boolean(entry?.isSelected);
-                      const isCustomSelected = isSelected && hasCustomSelection;
-
+                      const isEmphasized = hasCustomSelection ? entry?.isSelected : entry?.isToday;
                       return (
-                        <g transform={`translate(${x},${y})`}>
-                          <text
-                            x={0}
-                            y={0}
-                            dy={14}
-                            textAnchor="middle"
-                            fontSize={11}
-                            fontWeight={isToday || isCustomSelected ? 800 : 600}
-                            fill={
-                              isCustomSelected
-                                ? "#2563eb"
-                                : isToday
-                                ? "#2563eb"
-                                : "var(--color-muted-foreground, #94a3b8)"
-                            }
-                            fontFamily="Noto Sans Hebrew, sans-serif"
-                          >
-                            {payload.value}
-                          </text>
-                        </g>
+                        <text
+                          x={x}
+                          y={y}
+                          dy={14}
+                          textAnchor="middle"
+                          fontSize={11}
+                          fontWeight={isEmphasized ? 600 : 400}
+                          fill={isEmphasized ? "var(--foreground)" : "var(--muted-foreground)"}
+                        >
+                          {payload.value}
+                        </text>
                       );
                     }}
                   />
-
                   <YAxis
-                    width={60}
+                    width={38}
                     domain={[0, 100]}
+                    ticks={[0, 50, 100]}
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fontSize: 11,
-                      fill: "var(--color-muted-foreground, #94a3b8)",
-                      fontFamily: "Noto Sans Hebrew, sans-serif",
-                      fontWeight: 600,
-                      dx: -24,
-                      textAnchor: "end",
-                    }}
+                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
                     tickFormatter={(val) => `${val}%`}
                   />
-
                   <Tooltip
-                    cursor={false}
+                    cursor={{ fill: "var(--muted)", fillOpacity: 0.6 }}
+                    isAnimationActive={false}
                     content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
+                      if (!active || !payload?.length) return null;
                       const d = payload[0].payload;
-                      const isHighlight = d.isToday || d.isSelected;
                       return (
-                        <div
-                          className="bg-popover/95 backdrop-blur-md border border-border/70 shadow-xl rounded-xl p-3 text-right text-xs space-y-1.5 min-w-[140px]"
-                          dir="rtl"
-                        >
-                          <div className="flex items-center justify-between gap-3 border-b border-border/40 pb-1">
-                            <span className="font-extrabold text-foreground">{d.formattedDate}</span>
-                            {d.isToday ? (
-                              <span className="text-[9px] font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-md">
-                                היום
-                              </span>
-                            ) : d.isSelected ? (
-                              <span className="text-[9px] font-black bg-primary/15 text-primary px-1.5 py-0.5 rounded-md">
-                                נבחר
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-muted-foreground font-medium">אחוז נוכחות:</span>
-                            <span
-                              className={cn(
-                                "font-black text-sm",
-                                "text-blue-500 dark:text-blue-400"
-                              )}
-                            >
-                              {d.percentage}%
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4">
-                            <span className="text-muted-foreground font-medium">נוכחים בפועל:</span>
-                            <span className="font-bold text-foreground">
-                              {d.present} / {d.total}
-                            </span>
-                          </div>
+                        <div dir="rtl" className="bg-popover border border-border rounded-lg shadow-lg px-3 py-2 text-right min-w-[120px]">
+                          <p className="text-xs text-muted-foreground">
+                            {d.formattedDate}
+                            {d.isToday && " · היום"}
+                          </p>
+                          {d.percentage === null ? (
+                            <p className="text-[13px] font-medium text-foreground">אין דיווח ליום הזה</p>
+                          ) : (
+                            <>
+                              <p className="text-base font-semibold text-foreground tabular-nums leading-6">{Math.round(d.percentage)}%</p>
+                              <p className="text-xs text-muted-foreground tabular-nums">
+                                {d.present} מתוך {d.total} נוכחים
+                              </p>
+                            </>
+                          )}
                         </div>
                       );
                     }}
                   />
-
-                  <Bar
-                    dataKey="percentage"
-                    radius={[6, 6, 2, 2]}
-                    maxBarSize={30}
-                    isAnimationActive={false}
-                    onClick={(entry: any) => {
-                      if (entry && (entry.rawDate || entry.formattedDate)) {
-                        handleBarClick(entry);
-                      }
-                    }}
-                  >
-                    {displayedData.map((entry: any, index: number) => {
-                      const isCustomSelected = entry.isSelected && hasCustomSelection;
-                      const isToday = entry.isToday;
-
-                      // Fill color:
-                      // Selected: rich primary blue
-                      // Today: subtle striped blue
-                      // Default: clean soft blue
-                      const fill = isCustomSelected
-                        ? "#3b82f6"
-                        : isToday
-                        ? "url(#todayPattern)"
-                        : "#60a5fa";
-
-                      // Stroke:
-                      // Selected: clean, refined single dashed border
-                      // Today: solid accent border
-                      // Others: none
-                      const stroke = isCustomSelected
-                        ? "#2563eb"
-                        : isToday
-                        ? "#2563eb"
-                        : "transparent";
-
-                      const strokeWidth = isCustomSelected ? 2 : isToday ? 1.5 : 0;
-                      const strokeDasharray = isCustomSelected ? "4 3" : undefined;
-
-                      const opacity = hasCustomSelection
-                        ? (entry.isSelected ? 1 : 0.35)
-                        : 1;
-
+                  <Bar dataKey="percentage" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
+                    {displayedData.map((entry: any) => {
+                      // One hue: the day in focus is solid, the rest is the same accent, lighter
+                      const isFocus = hasCustomSelection ? entry.isSelected : entry.isToday;
                       return (
                         <Cell
-                          key={`cell-${index}`}
-                          fill={fill}
-                          stroke={stroke}
-                          strokeWidth={strokeWidth}
-                          strokeDasharray={strokeDasharray}
-                          fillOpacity={opacity}
-                          className="transition-all duration-200 hover:brightness-115 hover:opacity-100 cursor-pointer outline-none"
-                          onClick={() => handleBarClick(entry)}
+                          key={entry.rawDate}
+                          fill="var(--primary)"
+                          fillOpacity={isFocus ? 1 : 0.35}
+                          className="outline-none transition-[fill-opacity] duration-150"
                         />
                       );
                     })}
                   </Bar>
+                  {averagePct !== null && averagePct > 0 && (
+                    <ReferenceLine y={averagePct} stroke="var(--muted-foreground)" strokeDasharray="4 4" strokeOpacity={0.7} />
+                  )}
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </DashboardCard>
     );
   }
 );

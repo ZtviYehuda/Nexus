@@ -80,6 +80,12 @@ export interface Employee {
   user_id?: string | number | null;
 }
 
+/** Login details of an account the server has just created. The password is shown only once. */
+export interface NewAccount {
+  username: string;
+  temporary_password: string;
+}
+
 export interface CreateEmployeePayload {
   first_name: string;
   last_name: string;

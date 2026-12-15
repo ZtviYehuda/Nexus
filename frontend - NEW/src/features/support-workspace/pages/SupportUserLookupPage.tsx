@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { pageStyles } from "@/components/layout/PageLayout";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -77,7 +79,7 @@ export const SupportUserLookupPage: React.FC = () => {
           size="sm"
           onClick={fetchUsers}
           disabled={loading}
-          className="h-8 text-xs gap-1.5"
+          className="h-8 gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>רענון רשימה</span>
@@ -99,37 +101,31 @@ export const SupportUserLookupPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="flex rounded-lg border border-border/40 p-0.5 bg-muted/20 text-xs">
+              <div className={cn(pageStyles.tabs, "mx-0")}>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("ALL")}
-                  className={`px-3 py-1 rounded-md transition-colors ${
-                    statusFilter === "ALL" ? "bg-background font-semibold shadow-xs" : "text-muted-foreground"
-                  }`}
+                  className={cn(pageStyles.tab, statusFilter === "ALL" ? pageStyles.tabActive : pageStyles.tabInactive)}
                 >
                   הכל
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("ACTIVE")}
-                  className={`px-3 py-1 rounded-md transition-colors ${
-                    statusFilter === "ACTIVE" ? "bg-background font-semibold shadow-xs" : "text-muted-foreground"
-                  }`}
+                  className={cn(pageStyles.tab, statusFilter === "ACTIVE" ? pageStyles.tabActive : pageStyles.tabInactive)}
                 >
                   פעילים
                 </button>
                 <button
                   type="button"
                   onClick={() => setStatusFilter("BLOCKED")}
-                  className={`px-3 py-1 rounded-md transition-colors ${
-                    statusFilter === "BLOCKED" ? "bg-background font-semibold shadow-xs" : "text-muted-foreground"
-                  }`}
+                  className={cn(pageStyles.tab, statusFilter === "BLOCKED" ? pageStyles.tabActive : pageStyles.tabInactive)}
                 >
                   חסומים
                 </button>
               </div>
 
-              <Button type="submit" size="sm" className="h-9 text-xs">
+              <Button type="submit" size="sm" className="h-9">
                 חיפוש
               </Button>
             </div>
@@ -195,7 +191,7 @@ export const SupportUserLookupPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 text-xs gap-1 hover:text-primary"
+                      className="h-7 gap-1 hover:text-primary"
                       onClick={() => setSelectedUserId(u.id)}
                     >
                       <span>פתח תיק אבחון</span>

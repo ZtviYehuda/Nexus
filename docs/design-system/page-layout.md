@@ -12,7 +12,7 @@ pages never shifts the content.
 2. **The toolbar is always the first row** (`PageToolbar`, height 36px / `h-9`):
    - **Right side (RTL start):** search, then the filter button (`PageToolbarStart`, `ToolbarSearch`, `ToolbarFilterButton`).
    - **Left side (RTL end):** page actions (`PageToolbarEnd`). The main action uses `pageStyles.primaryButton`; the rest use `pageStyles.button`.
-3. **Tabs** are centered horizontally and always use the segmented style (`PageTabs` + `PageTab`). Don't use underline tabs or custom tab styles.
+3. **Tabs** are centered horizontally and always use `PageTabs` + `PageTab`, which look like the toolbar buttons (see `buttons.md`). Don't use underline tabs or custom tab styles.
 4. Spacing between blocks is `gap-4`. Use `pageStyles.root` on the page's root element.
 
 ## Example

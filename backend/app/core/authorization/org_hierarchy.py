@@ -203,6 +203,21 @@ def get_org_hierarchy_map() -> Dict[str, Dict[str, Any]]:
     return mapping
 
 
+def command_unit(hierarchy: Dict[str, Any], position: Optional[str]):
+    """The level and unit id that an account in this unit and position commands, or (None, None)."""
+    dept_id, sect_id, team_id = (hierarchy.get(k) for k in ("department_id", "section_id", "team_id"))
+    position = position or ""
+    if "מחלקה" in position and dept_id:
+        return "department", dept_id
+    if "מדור" in position and sect_id:
+        return "section", sect_id
+    if team_id:
+        return "team", team_id
+    if sect_id:
+        return "section", sect_id
+    return ("department", dept_id) if dept_id else (None, None)
+
+
 def get_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = None) -> Dict[str, Any]:
     """
     CRITICAL SERVER-SIDE AUTHORIZATION:
@@ -236,24 +251,31 @@ def get_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = No
     is_impersonated = bool(claims.get("is_impersonated", False))
     roles = claims.get("roles", [])
 
+    username, email, db_roles = None, None, []
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT u.username, u.email, ARRAY(
+                        SELECT r.name::text FROM security.user_roles ur
+                        JOIN security.roles r ON r.id = ur.role_id
+                        WHERE ur.user_id = u.id AND r.deleted_at IS NULL
+                    )
+                    FROM security.users u
+                    WHERE u.id::text = %s OR u.username = %s;
+                """, (str(user_id), str(user_id)))
+                u_row = cur.fetchone()
+                if u_row:
+                    username, email = u_row[0], u_row[1]
+                    db_roles = u_row[2] if len(u_row) > 2 and isinstance(u_row[2], list) else []
+    except Exception as e:
+        logger.warning(f"Error checking admin status: {e}")
+
     # Check if user is truly system administrator (impersonated users are NEVER treated as admin)
-    is_admin = False
-    if not is_impersonated:
-        if str(user_id) == "admin" or "ADMIN" in roles or claims.get("is_admin"):
-            is_admin = True
-        else:
-            try:
-                with get_db_connection() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(
-                            "SELECT username, email FROM security.users WHERE id::text = %s OR username = %s;",
-                            (str(user_id), str(user_id))
-                        )
-                        u_row = cur.fetchone()
-                        if u_row and (u_row[0] == "admin" or u_row[1] == "admin@matzevet.gov.il"):
-                            is_admin = True
-            except Exception as e:
-                logger.warning(f"Error checking admin status: {e}")
+    is_admin = not is_impersonated and bool(
+        str(user_id) == "admin" or "ADMIN" in roles or claims.get("is_admin")
+        or username == "admin" or email == "admin@matzevet.gov.il" or "ADMIN" in db_roles
+    )
 
     if is_admin:
         return {
@@ -275,6 +297,26 @@ def get_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = No
             "commands_department_id": None,
             "commands_section_id": None,
             "commands_team_id": None,
+        }
+
+    if "DIVISION_COMMANDER" in db_roles:
+        departments = FULL_ORGANIZATION_STRUCTURE
+        sections = [s for d in departments for s in d.get("sections", [])]
+        teams = [t for s in sections for t in s.get("teams", [])]
+        dept_ids, sect_ids, team_ids = ([str(u["id"]) for u in units] for units in (departments, sections, teams))
+        return {
+            "level": "division",
+            "is_admin": False,
+            "allowed_dept_ids": dept_ids,
+            "allowed_sect_ids": sect_ids,
+            "allowed_team_ids": team_ids,
+            # Every form in which a known unit may be stored
+            "allowed_unit_ids": set(get_org_hierarchy_map()),
+            **{f"{prefix}{unit}_id": None for prefix in ("", "assigned_", "commands_")
+               for unit in ("department", "section", "team")},
+            "department_name": None,
+            "section_name": None,
+            "team_name": None,
         }
 
     # For non-admin user (or impersonated non-admin user):
@@ -333,76 +375,23 @@ def get_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = No
     sect_id = str(h.get("sect_id")) if h.get("sect_id") else None
     team_id = str(h.get("team_id")) if h.get("team_id") else None
 
-    position = (emp_record[5] or "").strip()
-    rank = (emp_record[6] or "").strip()
+    # The commanded unit and everything below it; units above it are listed only to show where it belongs
+    level, commanded_id = command_unit(h, emp_record[5])
+    level = level or "department"
+    allowed_dept_ids = [dept_id] if dept_id else []
+    allowed_sect_ids = [sect_id] if sect_id and level != "department" else []
+    allowed_team_ids = [team_id] if level == "team" else []
+    for d in FULL_ORGANIZATION_STRUCTURE:
+        for s in d.get("sections", []):
+            if level == "department" and str(d["id"]) == dept_id:
+                allowed_sect_ids.append(str(s["id"]))
+            elif not (level == "section" and str(s["id"]) == sect_id):
+                continue
+            allowed_team_ids.extend(str(t["id"]) for t in s.get("teams", []))
 
-    # Determine command level
-    if "מחלקה" in position and dept_id:
-        level = "department"
-        allowed_dept_ids = [dept_id]
-        allowed_sect_ids = [
-            str(s["id"])
-            for d in FULL_ORGANIZATION_STRUCTURE
-            if str(d["id"]) == dept_id
-            for s in d.get("sections", [])
-        ]
-        allowed_team_ids = [
-            str(t["id"])
-            for d in FULL_ORGANIZATION_STRUCTURE
-            if str(d["id"]) == dept_id
-            for s in d.get("sections", [])
-            for t in s.get("teams", [])
-        ]
-        commands_department_id = int(dept_id)
-        commands_section_id = None
-        commands_team_id = None
-
-    elif "מדור" in position and sect_id:
-        level = "section"
-        allowed_dept_ids = [dept_id] if dept_id else []
-        allowed_sect_ids = [sect_id]
-        allowed_team_ids = [
-            str(t["id"])
-            for d in FULL_ORGANIZATION_STRUCTURE
-            for s in d.get("sections", [])
-            if str(s["id"]) == sect_id
-            for t in s.get("teams", [])
-        ]
-        commands_department_id = None
-        commands_section_id = int(sect_id)
-        commands_team_id = None
-
-    elif team_id:
-        level = "team"
-        allowed_dept_ids = [dept_id] if dept_id else []
-        allowed_sect_ids = [sect_id] if sect_id else []
-        allowed_team_ids = [team_id]
-        commands_department_id = None
-        commands_section_id = None
-        commands_team_id = int(team_id)
-
-    elif sect_id:
-        level = "section"
-        allowed_dept_ids = [dept_id] if dept_id else []
-        allowed_sect_ids = [sect_id]
-        allowed_team_ids = [
-            str(t["id"])
-            for d in FULL_ORGANIZATION_STRUCTURE
-            for s in d.get("sections", [])
-            if str(s["id"]) == sect_id
-            for t in s.get("teams", [])
-        ]
-        commands_department_id = None
-        commands_section_id = int(sect_id)
-        commands_team_id = None
-    else:
-        level = "department"
-        allowed_dept_ids = [dept_id] if dept_id else []
-        allowed_sect_ids = []
-        allowed_team_ids = []
-        commands_department_id = int(dept_id) if dept_id else None
-        commands_section_id = None
-        commands_team_id = None
+    commands_department_id = commanded_id if level == "department" else None
+    commands_section_id = commanded_id if level == "section" else None
+    commands_team_id = commanded_id if level == "team" else None
 
     # Build full set of allowed DB unit IDs (including UUID formats)
     allowed_unit_ids = set()

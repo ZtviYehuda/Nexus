@@ -372,7 +372,7 @@ export const ReportHub: React.FC<ReportHubProps> = ({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onWhatsApp(); }}
-          className="w-11 h-11 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-[#25D366] border border-emerald-500/20 flex items-center justify-center transition-all active:scale-95 shadow-sm shrink-0"
+          className="w-11 h-11 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-[#25D366] border border-emerald-500/20 flex items-center justify-center transition-all active:scale-95 shrink-0"
           title="שיתוף לוואטסאפ"
           aria-label="whatsapp"
         >
@@ -381,7 +381,7 @@ export const ReportHub: React.FC<ReportHubProps> = ({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onDownload(); }}
-          className="w-11 h-11 rounded-xl bg-slate-200/60 dark:bg-slate-700/60 hover:bg-slate-300/60 dark:hover:bg-slate-600/60 text-slate-600 dark:text-slate-200 border border-slate-300/50 dark:border-slate-600/50 flex items-center justify-center transition-all active:scale-95 shadow-sm shrink-0"
+          className="w-11 h-11 rounded-xl bg-slate-200/60 dark:bg-slate-700/60 hover:bg-slate-300/60 dark:hover:bg-slate-600/60 text-slate-600 dark:text-slate-200 border border-slate-300/50 dark:border-slate-600/50 flex items-center justify-center transition-all active:scale-95 shrink-0"
           title="הורדת דוח"
           aria-label="download"
         >
@@ -400,15 +400,15 @@ export const ReportHub: React.FC<ReportHubProps> = ({
               id={id || "report-hub-card"}
               variant="outline" 
               className={cn(
-                "h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs flex items-center",
+                "h-9 gap-1.5 px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 flex items-center",
                 className,
                 (searchParams.get("tutorial") === "report-hub" || activeTutorial === "report-hub") && "tutorial-highlight"
               )}
             >
-              {className?.includes("flex-col") ? (
+              {id === "report-hub-card-mobile" ? (
                 <>
                   <FileText className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-[11px] font-bold leading-none">דוחות</span>
+                  <span>דוחות</span>
                 </>
               ) : (
                 <>
@@ -492,7 +492,7 @@ export const ReportHub: React.FC<ReportHubProps> = ({
                   </p>
                   <Button 
                     onClick={() => setRestoreDialogOpen(true)}
-                    className="w-full rounded-xl h-12 font-black mt-4"
+                    className="w-full h-10 mt-4"
                   >
                     הגש בקשת גישה לארכיון
                   </Button>
@@ -597,7 +597,7 @@ export const ReportHub: React.FC<ReportHubProps> = ({
                       else if (previewType === 'birthdays') downloadCard(birthdaysRef); 
                     }} 
                     disabled={loading} 
-                    className="h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm flex-1 gap-2 active:scale-[0.98] transition-all cursor-pointer"
+                    className="h-10 bg-primary hover:bg-primary/90 text-primary-foreground flex-1 gap-2"
                   >
                     <Download className="w-5 h-5" />
                     <span>הורדה למכשיר</span>
@@ -610,7 +610,7 @@ export const ReportHub: React.FC<ReportHubProps> = ({
                       else if (previewType === 'comparison') shareCard(comparisonRef); 
                     }} 
                     disabled={loading} 
-                    className="h-12 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm flex-1 gap-2 active:scale-[0.98] transition-all"
+                    className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white flex-1 gap-2"
                   >
                     <FaWhatsapp className="w-5 h-5" />
                     <span>שיתוף מהיר</span>

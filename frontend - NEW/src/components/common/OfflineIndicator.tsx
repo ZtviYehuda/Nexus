@@ -35,7 +35,7 @@ export const OfflineIndicator: React.FC = () => {
             size="sm"
             variant="outline"
             onClick={handleRefresh}
-            className="h-7 text-xs font-bold px-3 rounded-lg border-border text-foreground hover:bg-muted shrink-0 gap-1.5 cursor-pointer"
+            className="h-7 px-3 border-border text-foreground hover:bg-muted shrink-0 gap-1.5"
           >
             <RefreshCw className="w-3 h-3" />
             <span>נסה שוב</span>
@@ -52,7 +52,7 @@ export const OfflineIndicator: React.FC = () => {
               size="sm"
               variant="outline"
               onClick={handleRefresh}
-              className="h-7 text-xs font-bold px-3 rounded-lg border-border text-foreground hover:bg-muted gap-1.5 cursor-pointer"
+              className="h-7 px-3 border-border text-foreground hover:bg-muted gap-1.5"
             >
               <RefreshCw className="w-3 h-3" />
               <span>רענן</span>

@@ -138,7 +138,7 @@ export const ChartFilterDialog = ({
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="w-full sm:w-auto px-8 h-12 font-black text-muted-foreground hover:text-foreground hover:bg-transparent rounded-2xl transition-all order-2 sm:order-1 text-xs uppercase tracking-widest gap-2"
+            className="w-full sm:w-auto px-8 h-10 text-muted-foreground hover:text-foreground hover:bg-transparent order-2 sm:order-1 gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             ביטול וחזרה
@@ -146,7 +146,7 @@ export const ChartFilterDialog = ({
 
           <Button
             onClick={handleApply}
-            className="w-full sm:flex-1 h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-black rounded-2xl   transition-all active:scale-[0.98] text-base gap-3 order-1 sm:order-2"
+            className="w-full sm:flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground gap-3 order-1 sm:order-2"
           >
             <Check className="w-5 h-5" />
             עדכן תצוגת גרף

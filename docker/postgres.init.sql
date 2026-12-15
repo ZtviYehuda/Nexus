@@ -1,18 +1,18 @@
+-- GENERATED FILE. Do not edit: change database/schema/*.sql and run
+-- python database/build_init.py
+
+-- >>> 01_init.sql
 -- ============================================================================
--- Matzevet Enterprise Database Schema Initialization (v2.5)
+-- Matzevet Database Initialization - Schemas & Extensions
 -- ============================================================================
 
--- ----------------------------------------------------------------------------
--- 1. EXTENSIONS
--- ----------------------------------------------------------------------------
+-- 1. Create Required Extensions
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "ltree";
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";
 
--- ----------------------------------------------------------------------------
--- 2. SCHEMAS
--- ----------------------------------------------------------------------------
+-- 2. Create Logical Schema Namespaces
 CREATE SCHEMA IF NOT EXISTS core;
 CREATE SCHEMA IF NOT EXISTS security;
 CREATE SCHEMA IF NOT EXISTS workforce;
@@ -23,12 +23,15 @@ CREATE SCHEMA IF NOT EXISTS audit;
 CREATE SCHEMA IF NOT EXISTS support;
 CREATE SCHEMA IF NOT EXISTS workforce_planning;
 
+-- >>> 02_tables.sql
+-- ============================================================================
+-- Matzevet Database Schema - Table Definitions
+-- ============================================================================
 
--- ----------------------------------------------------------------------------
--- 3. TABLES DEFINITIONS
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- SCHEMA: core
+-- ============================================================================
 
--- tenants
 CREATE TABLE core.tenants (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL UNIQUE,
@@ -39,7 +42,6 @@ CREATE TABLE core.tenants (
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
--- unit types
 CREATE TABLE core.organization_unit_types (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -48,7 +50,6 @@ CREATE TABLE core.organization_unit_types (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- organization units
 CREATE TABLE core.organization_units (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
@@ -62,11 +63,10 @@ CREATE TABLE core.organization_units (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
-    created_by UUID,
-    updated_by UUID
+    created_by UUID, -- References security.users(id) - added post-creation FK
+    updated_by UUID  -- References security.users(id)
 );
 
--- closure tree
 CREATE TABLE core.organization_unit_closure (
     ancestor_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE CASCADE,
     descendant_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE CASCADE,
@@ -75,7 +75,6 @@ CREATE TABLE core.organization_unit_closure (
     PRIMARY KEY (ancestor_id, descendant_id)
 );
 
--- system settings
 CREATE TABLE core.system_settings (
     key VARCHAR(100) PRIMARY KEY,
     value TEXT NOT NULL,
@@ -83,7 +82,6 @@ CREATE TABLE core.system_settings (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- organization settings
 CREATE TABLE core.organization_settings (
     org_unit_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE CASCADE,
     key VARCHAR(100) NOT NULL,
@@ -103,13 +101,17 @@ CREATE TABLE core.alerts (
     resolved_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
--- users
+
+-- ============================================================================
+-- SCHEMA: security
+-- ============================================================================
+
 CREATE TABLE security.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
     username VARCHAR(100) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NULL,
+    password_hash VARCHAR(255) NULL, -- Nullable for WebAuthn authentication profiles
     is_active BOOLEAN DEFAULT TRUE,
     failed_login_attempts INTEGER DEFAULT 0,
     locked_until TIMESTAMP WITH TIME ZONE DEFAULT NULL,
@@ -120,28 +122,26 @@ CREATE TABLE security.users (
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- Link back core references
+-- Backlink organization_units references to security.users
 ALTER TABLE core.organization_units ADD CONSTRAINT fk_org_units_created_by FOREIGN KEY (created_by) REFERENCES security.users(id) ON DELETE SET NULL;
 ALTER TABLE core.organization_units ADD CONSTRAINT fk_org_units_updated_by FOREIGN KEY (updated_by) REFERENCES security.users(id) ON DELETE SET NULL;
 
--- WebAuthn Credentials
 CREATE TABLE security.user_security_credentials (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
     credential_id TEXT NOT NULL UNIQUE,
     public_key TEXT NOT NULL,
-    credential_type VARCHAR(50) NOT NULL,
+    credential_type VARCHAR(50) NOT NULL, -- YUBIKEY, BIOMETRIC, PASSKEY, etc.
     counter BIGINT DEFAULT 0,
     device_name VARCHAR(150) NOT NULL,
     backup_state BOOLEAN DEFAULT FALSE,
-    transports JSONB,
+    transports JSONB, -- list of supported channels: ['usb', 'nfc', 'ble', 'internal']
     is_active BOOLEAN DEFAULT TRUE,
     last_verified_at TIMESTAMP WITH TIME ZONE,
     revoked_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- sessions
 CREATE TABLE security.user_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
@@ -153,13 +153,12 @@ CREATE TABLE security.user_sessions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- service accounts
 CREATE TABLE security.service_accounts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
     name VARCHAR(150) NOT NULL,
     api_key_hash VARCHAR(255) NOT NULL UNIQUE,
-    permissions JSONB,
+    permissions JSONB, -- Fine-grained API scoping
     last_used_at TIMESTAMP WITH TIME ZONE,
     expires_at TIMESTAMP WITH TIME ZONE,
     is_active BOOLEAN DEFAULT TRUE,
@@ -167,7 +166,6 @@ CREATE TABLE security.service_accounts (
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
--- permissions groups & parameters
 CREATE TABLE security.permission_groups (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL UNIQUE,
@@ -179,7 +177,7 @@ CREATE TABLE security.permission_groups (
 CREATE TABLE security.permissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID NOT NULL REFERENCES security.permission_groups(id) ON DELETE CASCADE,
-    code VARCHAR(100) NOT NULL UNIQUE,
+    code VARCHAR(100) NOT NULL UNIQUE, -- E.g. view_employees
     description TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -187,7 +185,7 @@ CREATE TABLE security.permissions (
 
 CREATE TABLE security.roles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID REFERENCES core.tenants(id) ON DELETE CASCADE,
+    tenant_id UUID REFERENCES core.tenants(id) ON DELETE CASCADE, -- NULL = System-wide Role
     name VARCHAR(100) NOT NULL,
     description TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -201,7 +199,7 @@ CREATE TABLE security.roles (
 CREATE TABLE security.role_permissions (
     role_id UUID NOT NULL REFERENCES security.roles(id) ON DELETE CASCADE,
     permission_id UUID NOT NULL REFERENCES security.permissions(id) ON DELETE CASCADE,
-    permission_scope_type VARCHAR(50) NOT NULL DEFAULT 'ORGANIZATION_UNIT',
+    permission_scope_type VARCHAR(50) NOT NULL DEFAULT 'ORGANIZATION_UNIT', -- GLOBAL, ORGANIZATION_UNIT, SELF
     PRIMARY KEY (role_id, permission_id)
 );
 
@@ -211,13 +209,12 @@ CREATE TABLE security.user_roles (
     PRIMARY KEY (user_id, role_id)
 );
 
--- user organization access
 CREATE TABLE security.user_organization_access (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
     organization_unit_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE CASCADE,
-    access_type VARCHAR(50) DEFAULT 'READ',
-    is_inheritable BOOLEAN DEFAULT TRUE,
+    access_type VARCHAR(50) DEFAULT 'READ', -- READ, WRITE, ADMIN
+    is_inheritable BOOLEAN DEFAULT TRUE, -- Rename from include_children
     is_temporary BOOLEAN DEFAULT FALSE,
     valid_until TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -225,14 +222,13 @@ CREATE TABLE security.user_organization_access (
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
--- logins log
 CREATE TABLE security.user_login_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     -- NULL when the login was attempted with an unknown username
     user_id UUID REFERENCES security.users(id) ON DELETE CASCADE,
     tenant_id UUID REFERENCES core.tenants(id) ON DELETE CASCADE,
-    session_id UUID,
-    login_method VARCHAR(50) DEFAULT 'PASSWORD',
+    session_id UUID, -- Links to security.user_sessions(id) if successful
+    login_method VARCHAR(50) DEFAULT 'PASSWORD', -- PASSWORD, WEBAUTHN
     login_time TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     ip_address VARCHAR(50) NOT NULL,
     device_information TEXT,
@@ -241,7 +237,6 @@ CREATE TABLE security.user_login_history (
     failure_reason TEXT DEFAULT NULL
 );
 
--- user settings
 CREATE TABLE security.user_settings (
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
     key VARCHAR(100) NOT NULL,
@@ -249,7 +244,11 @@ CREATE TABLE security.user_settings (
     PRIMARY KEY (user_id, key)
 );
 
--- employees
+
+-- ============================================================================
+-- SCHEMA: workforce
+-- ============================================================================
+
 CREATE TABLE workforce.employees (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID UNIQUE REFERENCES security.users(id) ON DELETE SET NULL,
@@ -259,6 +258,7 @@ CREATE TABLE workforce.employees (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     
+    -- Encrypted PII Fields (BYTEA binary storage)
     phone_ciphertext BYTEA,
     phone_nonce BYTEA,
     phone_tag BYTEA,
@@ -276,7 +276,7 @@ CREATE TABLE workforce.employees (
     rank VARCHAR(100) NOT NULL,
     position VARCHAR(150) NOT NULL,
     service_type VARCHAR(100) NOT NULL,
-    status VARCHAR(50) DEFAULT 'ACTIVE',
+    status VARCHAR(50) DEFAULT 'ACTIVE', -- ACTIVE, INACTIVE, LEAVE
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
@@ -294,18 +294,17 @@ CREATE TABLE core.organization_unit_commanders (
 );
 
 
--- history lifecycle
 CREATE TABLE workforce.employee_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
-    change_type VARCHAR(100) NOT NULL,
+    change_type VARCHAR(100) NOT NULL, -- TRANSFER, PROMOTION, COMMANDER_CHANGE, etc.
     org_unit_id UUID REFERENCES core.organization_units(id) ON DELETE SET NULL,
     commander_id UUID REFERENCES workforce.employees(id) ON DELETE SET NULL,
     rank VARCHAR(100),
     position VARCHAR(150),
     service_type VARCHAR(100),
     status VARCHAR(50),
-    snapshot_json JSONB NOT NULL,
+    snapshot_json JSONB NOT NULL, -- JSON state before change
     effective_from TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     effective_to TIMESTAMP WITH TIME ZONE,
     change_reason TEXT,
@@ -313,7 +312,6 @@ CREATE TABLE workforce.employee_history (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- commander log history
 CREATE TABLE workforce.employee_command_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
@@ -323,7 +321,6 @@ CREATE TABLE workforce.employee_command_history (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- employee assignments
 CREATE TABLE workforce.employee_assignments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
@@ -331,7 +328,7 @@ CREATE TABLE workforce.employee_assignments (
     position VARCHAR(150) NOT NULL,
     start_date DATE NOT NULL,
     end_date DATE,
-    assignment_type VARCHAR(50) DEFAULT 'PERMANENT',
+    assignment_type VARCHAR(50) DEFAULT 'PERMANENT', -- PERMANENT, TEMPORARY, DEPLOYMENT
     assignment_reason TEXT NOT NULL,
     approved_by UUID NOT NULL REFERENCES security.users(id) ON DELETE RESTRICT,
     end_reason TEXT DEFAULT NULL,
@@ -342,10 +339,9 @@ CREATE TABLE workforce.employee_assignments (
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- statuses logs catalog
 CREATE TABLE workforce.main_statuses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL UNIQUE, -- Office, Sick, Vacation, Course
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -419,7 +415,11 @@ CREATE TABLE workforce.employee_daily_schedule (
 
 
 
--- shift templates
+
+-- ============================================================================
+-- SCHEMA: shifts
+-- ============================================================================
+
 CREATE TABLE shifts.shift_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     org_unit_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE CASCADE,
@@ -434,19 +434,17 @@ CREATE TABLE shifts.shift_templates (
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- shift recurrence rules
 CREATE TABLE shifts.shift_recurrence_rules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     shift_template_id UUID NOT NULL REFERENCES shifts.shift_templates(id) ON DELETE CASCADE,
-    frequency VARCHAR(50) NOT NULL,
-    days_of_week INTEGER[],
+    frequency VARCHAR(50) NOT NULL, -- DAILY, WEEKLY, MONTHLY
+    days_of_week INTEGER[], -- Days array [1,2,3,4,5] (1=Monday)
     start_date DATE NOT NULL,
     end_date DATE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
--- shift schedules
 CREATE TABLE shifts.shift_schedules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     shift_template_id UUID NOT NULL REFERENCES shifts.shift_templates(id) ON DELETE RESTRICT,
@@ -461,43 +459,44 @@ CREATE TABLE shifts.shift_schedules (
     UNIQUE (shift_template_id, schedule_date)
 );
 
--- planned shift assignments
 CREATE TABLE shifts.shift_assignments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     shift_schedule_id UUID NOT NULL REFERENCES shifts.shift_schedules(id) ON DELETE CASCADE,
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
-    status VARCHAR(50) DEFAULT 'SCHEDULED',
+    status VARCHAR(50) DEFAULT 'SCHEDULED', -- SCHEDULED, PRESENT, ABSENT
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (shift_schedule_id, employee_id)
 );
 
--- actual attendance shifts
 CREATE TABLE shifts.employee_shift_attendance (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     shift_assignment_id UUID REFERENCES shifts.shift_assignments(id) ON DELETE SET NULL,
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
     check_in_time TIMESTAMP WITH TIME ZONE,
     check_out_time TIMESTAMP WITH TIME ZONE,
-    attendance_status VARCHAR(50) NOT NULL,
+    attendance_status VARCHAR(50) NOT NULL, -- PRESENT, LATE, ABSENT, PARTIAL
     notes TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- shift swaps
 CREATE TABLE shifts.shift_swaps (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     requesting_employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
     target_employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
     source_schedule_id UUID NOT NULL REFERENCES shifts.shift_schedules(id) ON DELETE CASCADE,
     target_schedule_id UUID NOT NULL REFERENCES shifts.shift_schedules(id) ON DELETE CASCADE,
-    status VARCHAR(50) DEFAULT 'PENDING',
+    status VARCHAR(50) DEFAULT 'PENDING', -- PENDING, APPROVED, REJECTED
     notes TEXT,
     reviewed_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
     reviewed_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- birthday templates
+
+-- ============================================================================
+-- SCHEMA: comms
+-- ============================================================================
+
 CREATE TABLE comms.birthday_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title VARCHAR(150) NOT NULL,
@@ -507,20 +506,18 @@ CREATE TABLE comms.birthday_templates (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- birthday logs
 CREATE TABLE comms.birthday_delivery_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
     celebration_year INTEGER NOT NULL,
-    channel VARCHAR(50) NOT NULL,
+    channel VARCHAR(50) NOT NULL, -- WHATSAPP, EMAIL, SYSTEM
     sent_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
-    delivery_status VARCHAR(50) NOT NULL,
+    delivery_status VARCHAR(50) NOT NULL, -- SENT, FAILED
     delivered_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     error_message TEXT,
     CONSTRAINT uq_employee_birthday_year_channel UNIQUE(employee_id, celebration_year, channel)
 );
 
--- whatsapp template
 CREATE TABLE comms.whatsapp_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -529,7 +526,6 @@ CREATE TABLE comms.whatsapp_templates (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- whatsapp queue
 CREATE TABLE comms.whatsapp_queue (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     template_id UUID REFERENCES comms.whatsapp_templates(id) ON DELETE SET NULL,
@@ -537,24 +533,22 @@ CREATE TABLE comms.whatsapp_queue (
     message_body TEXT NOT NULL,
     priority INTEGER DEFAULT 1,
     retry_count INTEGER DEFAULT 0,
-    status VARCHAR(50) DEFAULT 'PENDING',
+    status VARCHAR(50) DEFAULT 'PENDING', -- PENDING, PROCESSING, SENT, FAILED
     provider_message_id VARCHAR(255),
     scheduled_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- whatsapp history
 CREATE TABLE comms.whatsapp_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     queue_id UUID,
     recipient_phone VARCHAR(50) NOT NULL,
     message_body TEXT NOT NULL,
-    status VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL, -- DELIVERED, FAILED
     sent_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     error_message TEXT
 );
 
--- notifications
 CREATE TABLE comms.notifications (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sender_id UUID REFERENCES security.users(id) ON DELETE SET NULL,
@@ -570,16 +564,14 @@ CREATE TABLE comms.notifications (
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- notification target mapping
 CREATE TABLE comms.notification_targets (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     notification_id UUID NOT NULL REFERENCES comms.notifications(id) ON DELETE CASCADE,
-    target_type VARCHAR(50) NOT NULL,
-    target_id UUID NOT NULL,
+    target_type VARCHAR(50) NOT NULL, -- USER, ORGANIZATION_UNIT, ROLE
+    target_id UUID NOT NULL, -- Matches target type id
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- notification read receipts
 CREATE TABLE comms.notification_read_receipts (
     notification_id UUID NOT NULL REFERENCES comms.notifications(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
@@ -587,11 +579,10 @@ CREATE TABLE comms.notification_read_receipts (
     PRIMARY KEY (notification_id, user_id)
 );
 
--- notification channels deliveries
 CREATE TABLE comms.notification_deliveries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     notification_id UUID NOT NULL REFERENCES comms.notifications(id) ON DELETE CASCADE,
-    channel VARCHAR(50) NOT NULL,
+    channel VARCHAR(50) NOT NULL, -- PUSH, EMAIL, WHATSAPP, IN_APP
     status VARCHAR(50) DEFAULT 'PENDING',
     provider_message_id VARCHAR(255),
     sent_at TIMESTAMP WITH TIME ZONE,
@@ -599,7 +590,11 @@ CREATE TABLE comms.notification_deliveries (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- AI sessions
+
+-- ============================================================================
+-- SCHEMA: ai
+-- ============================================================================
+
 CREATE TABLE ai.ai_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
@@ -609,16 +604,14 @@ CREATE TABLE ai.ai_sessions (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- AI messages
 CREATE TABLE ai.ai_messages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id UUID NOT NULL REFERENCES ai.ai_sessions(id) ON DELETE CASCADE,
-    sender VARCHAR(50) NOT NULL,
+    sender VARCHAR(50) NOT NULL, -- USER, ASSISTANT
     content TEXT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- AI prompts history
 CREATE TABLE ai.ai_prompts_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
@@ -629,7 +622,6 @@ CREATE TABLE ai.ai_prompts_history (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- AI knowledge base
 CREATE TABLE ai.ai_knowledge_base (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
@@ -640,7 +632,6 @@ CREATE TABLE ai.ai_knowledge_base (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- AI knowledge tags
 CREATE TABLE ai.ai_knowledge_tags (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) NOT NULL UNIQUE
@@ -652,12 +643,16 @@ CREATE TABLE ai.ai_knowledge_tag_mappings (
     PRIMARY KEY (article_id, tag_id)
 );
 
--- feedbacks
+
+-- ============================================================================
+-- SCHEMA: support
+-- ============================================================================
+
 CREATE TABLE support.feedback_reports (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES security.users(id) ON DELETE CASCADE,
     assigned_to UUID REFERENCES security.users(id) ON DELETE SET NULL,
-    category VARCHAR(100) NOT NULL,
+    category VARCHAR(100) NOT NULL, -- BUG_REPORT, FEATURE_REQUEST, etc.
     title VARCHAR(250) NOT NULL,
     description TEXT NOT NULL,
     priority VARCHAR(50) DEFAULT 'NORMAL',
@@ -670,10 +665,9 @@ CREATE TABLE support.feedback_reports (
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- attachments
 CREATE TABLE support.attachments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    entity_type VARCHAR(100) NOT NULL,
+    entity_type VARCHAR(100) NOT NULL, -- E.g. transfer_requests
     entity_id UUID NOT NULL,
     file_name VARCHAR(255) NOT NULL,
     storage_path VARCHAR(500) NOT NULL,
@@ -687,7 +681,12 @@ CREATE TABLE support.attachments (
     created_by UUID REFERENCES security.users(id) ON DELETE SET NULL
 );
 
--- outbox out of events
+
+-- ============================================================================
+-- SCHEMA: audit
+-- ============================================================================
+
+-- Outbox Events
 CREATE TABLE audit.system_events (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID REFERENCES core.tenants(id) ON DELETE CASCADE,
@@ -699,12 +698,11 @@ CREATE TABLE audit.system_events (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- file logs download auditing
 CREATE TABLE audit.attachment_access_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     attachment_id UUID NOT NULL REFERENCES support.attachments(id) ON DELETE CASCADE,
     user_id UUID REFERENCES security.users(id) ON DELETE SET NULL,
-    action VARCHAR(50) NOT NULL,
+    action VARCHAR(50) NOT NULL, -- VIEW, DOWNLOAD
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -718,8 +716,8 @@ CREATE TABLE audit.audit_logs (
     user_id UUID REFERENCES security.users(id) ON DELETE SET NULL,
     session_id VARCHAR(100),
     request_id UUID NOT NULL,
-    event_type VARCHAR(100) NOT NULL,
-    action VARCHAR(100) NOT NULL,
+    event_type VARCHAR(100) NOT NULL, -- Security event categorization
+    action VARCHAR(100) NOT NULL, -- INSERT, UPDATE, DELETE
     table_name VARCHAR(100) NOT NULL,
     record_id UUID NOT NULL,
     old_values JSONB DEFAULT NULL,
@@ -728,12 +726,13 @@ CREATE TABLE audit.audit_logs (
     user_agent TEXT NOT NULL,
     severity VARCHAR(50) DEFAULT 'INFO',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id, created_at)
+    PRIMARY KEY (id, created_at) -- Partition key must be part of primary key in PG
 ) PARTITION BY RANGE (created_at);
 
--- ----------------------------------------------------------------------------
--- 4. OPERATIONAL AND SYSTEM CONFIGURATION TABLES (Phase 6, 7 & 7.1)
--- ----------------------------------------------------------------------------
+
+-- ============================================================================
+-- Phase 6 Tables
+-- ============================================================================
 
 CREATE TABLE workforce.employee_transfers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -763,17 +762,22 @@ CREATE TABLE core.notifications (
     read_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
 );
 
+
+-- ============================================================================
+-- Phase 7 Tables: Administration, Business Rules, Automation, Templates
+-- ============================================================================
+
 CREATE TABLE core.business_rules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
     organization_unit_id UUID REFERENCES core.organization_units(id) ON DELETE CASCADE,
-    rule_type VARCHAR(100) NOT NULL,
+    rule_type VARCHAR(100) NOT NULL,         -- SICK_THRESHOLD, MANPOWER_MIN, TRANSFER_APPROVAL, etc.
     name VARCHAR(150) NOT NULL,
     description TEXT,
-    condition_json JSONB NOT NULL DEFAULT '{}',
-    action_json JSONB NOT NULL DEFAULT '{}',
+    condition_json JSONB NOT NULL DEFAULT '{}',  -- Rule condition parameters
+    action_json JSONB NOT NULL DEFAULT '{}',     -- Action parameters when triggered
     is_active BOOLEAN DEFAULT TRUE,
-    priority INTEGER DEFAULT 100,
+    priority INTEGER DEFAULT 100,               -- Lower = evaluated first
     created_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
     updated_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -785,11 +789,11 @@ CREATE TABLE core.automation_rules (
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
     name VARCHAR(150) NOT NULL,
     description TEXT,
-    trigger_event VARCHAR(100) NOT NULL,
-    condition_json JSONB NOT NULL DEFAULT '{}',
-    action_type VARCHAR(100) NOT NULL,
-    action_config JSONB NOT NULL DEFAULT '{}',
-    schedule_cron VARCHAR(100),
+    trigger_event VARCHAR(100) NOT NULL,          -- SICK_EXCEEDED, MANPOWER_SHORTAGE, PENDING_TRANSFER, etc.
+    condition_json JSONB NOT NULL DEFAULT '{}',   -- Evaluation conditions
+    action_type VARCHAR(100) NOT NULL,            -- NOTIFY_COMMANDER, CREATE_ALERT, ESCALATE, etc.
+    action_config JSONB NOT NULL DEFAULT '{}',    -- Action parameters (recipient, message template, etc.)
+    schedule_cron VARCHAR(100),                   -- Cron expression for scheduled triggers (optional)
     is_active BOOLEAN DEFAULT TRUE,
     last_triggered_at TIMESTAMP WITH TIME ZONE,
     trigger_count INTEGER DEFAULT 0,
@@ -803,11 +807,11 @@ CREATE TABLE core.notification_templates (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
     name VARCHAR(150) NOT NULL,
-    notification_type VARCHAR(100) NOT NULL,
-    channel VARCHAR(50) NOT NULL DEFAULT 'IN_APP',
-    subject VARCHAR(255),
-    body_template TEXT NOT NULL,
-    variables_json JSONB NOT NULL DEFAULT '[]',
+    notification_type VARCHAR(100) NOT NULL,    -- TRANSFER_APPROVED, MANPOWER_SHORTAGE, etc.
+    channel VARCHAR(50) NOT NULL DEFAULT 'IN_APP',  -- IN_APP, EMAIL, SMS, WEBHOOK
+    subject VARCHAR(255),                       -- Email subject (null for in-app)
+    body_template TEXT NOT NULL,                -- Mustache/Jinja2-style template text
+    variables_json JSONB NOT NULL DEFAULT '[]', -- Available variable names for preview
     is_active BOOLEAN DEFAULT TRUE,
     is_default BOOLEAN DEFAULT FALSE,
     created_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
@@ -816,6 +820,11 @@ CREATE TABLE core.notification_templates (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_template_type_channel UNIQUE (tenant_id, notification_type, channel)
 );
+
+
+-- ============================================================================
+-- Phase 7.1 Tables: Analytics Database Foundation
+-- ============================================================================
 
 CREATE TABLE workforce.dashboard_snapshots (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -907,10 +916,216 @@ CREATE TABLE workforce.report_templates (
 );
 
 
--- ----------------------------------------------------------------------------
--- 5. INDEXES STRATEGY
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Internal chat, push subscriptions, conversations and support tables
+-- (same definitions as database/migrations/003_chat_and_missing_tables.sql)
+-- ============================================================================
 
+-- One row per recipient. Ids are text because system notices are sent by "admin".
+CREATE TABLE IF NOT EXISTS core.chat_messages (
+    id SERIAL PRIMARY KEY,
+    tenant_id TEXT,
+    sender_id TEXT NOT NULL,
+    sender_first TEXT,
+    sender_last TEXT,
+    recipient_id TEXT NOT NULL,
+    title TEXT,
+    description TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    read_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_sender ON core.chat_messages (LOWER(sender_id), created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_recipient ON core.chat_messages (LOWER(recipient_id), created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_unread ON core.chat_messages (LOWER(recipient_id)) WHERE read_at IS NULL;
+
+-- Kept in the database because the API runs as several processes / instances.
+CREATE TABLE IF NOT EXISTS core.chat_presence (
+    user_id TEXT PRIMARY KEY,
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    chat_status TEXT NOT NULL DEFAULT 'online',
+    chat_status_custom TEXT,
+    typing_to TEXT,
+    typing_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS core.push_subscriptions (
+    id SERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    endpoint TEXT UNIQUE NOT NULL,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON core.push_subscriptions (LOWER(user_id));
+
+CREATE TABLE IF NOT EXISTS core.announcements (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    priority VARCHAR(50) DEFAULT 'normal',
+    status VARCHAR(50) DEFAULT 'active',
+    target_audience VARCHAR(100) DEFAULT 'all',
+    created_by TEXT,
+    expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS core.conversations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id VARCHAR(64) DEFAULT 'default-tenant',
+    type VARCHAR(32) NOT NULL DEFAULT 'DIRECT',
+    title VARCHAR(255),
+    description TEXT,
+    avatar_url TEXT,
+    created_by UUID,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    is_archived BOOLEAN DEFAULT FALSE,
+    settings JSONB DEFAULT '{}'::jsonb
+);
+
+CREATE TABLE IF NOT EXISTS core.conversation_members (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL REFERENCES core.conversations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL,
+    role VARCHAR(32) DEFAULT 'MEMBER',
+    joined_at TIMESTAMPTZ DEFAULT NOW(),
+    left_at TIMESTAMPTZ,
+    permissions JSONB DEFAULT '{}'::jsonb,
+    UNIQUE (conversation_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_conv_members_conv ON core.conversation_members (conversation_id);
+CREATE INDEX IF NOT EXISTS idx_conv_members_user ON core.conversation_members (user_id);
+
+CREATE TABLE IF NOT EXISTS core.conversation_user_states (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL REFERENCES core.conversations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL,
+    last_read_message_id UUID,
+    unread_count INTEGER DEFAULT 0,
+    is_muted BOOLEAN DEFAULT FALSE,
+    is_archived BOOLEAN DEFAULT FALSE,
+    is_pinned BOOLEAN DEFAULT FALSE,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (conversation_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_conv_user_states ON core.conversation_user_states (user_id, conversation_id);
+
+CREATE TABLE IF NOT EXISTS core.messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID NOT NULL REFERENCES core.conversations(id) ON DELETE CASCADE,
+    sender_id UUID NOT NULL,
+    content TEXT NOT NULL,
+    message_type VARCHAR(32) DEFAULT 'TEXT',
+    status VARCHAR(32) DEFAULT 'SENT',
+    reply_to_message_id UUID REFERENCES core.messages(id) ON DELETE SET NULL,
+    forwarded_from_message_id UUID REFERENCES core.messages(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    edited_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
+    deleted_by UUID
+);
+CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON core.messages (conversation_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS core.message_reads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    message_id UUID NOT NULL REFERENCES core.messages(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL,
+    read_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE (message_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_message_reads_msg ON core.message_reads (message_id);
+CREATE INDEX IF NOT EXISTS idx_message_reads_user ON core.message_reads (user_id);
+
+CREATE TABLE IF NOT EXISTS core.message_attachments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    message_id UUID NOT NULL REFERENCES core.messages(id) ON DELETE CASCADE,
+    filename VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(128) NOT NULL,
+    file_size INTEGER NOT NULL,
+    storage_path TEXT NOT NULL,
+    thumbnail_path TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_attachments_msg ON core.message_attachments (message_id);
+
+CREATE TABLE IF NOT EXISTS security.user_preferences (
+    user_id VARCHAR(255) PRIMARY KEY,
+    theme VARCHAR(50) DEFAULT 'dark',
+    language VARCHAR(10) DEFAULT 'he',
+    notification_preferences JSONB DEFAULT '{}'::jsonb,
+    dashboard_layout JSONB DEFAULT '{}'::jsonb,
+    default_page VARCHAR(100) DEFAULT '/dashboard',
+    table_density VARCHAR(50) DEFAULT 'comfortable',
+    accessibility_preferences JSONB DEFAULT '{}'::jsonb,
+    display_preferences JSONB DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS support.alert_reads (
+    user_id TEXT NOT NULL,
+    alert_id TEXT NOT NULL,
+    read_at TIMESTAMPTZ DEFAULT NOW(),
+    PRIMARY KEY (user_id, alert_id)
+);
+
+CREATE TABLE IF NOT EXISTS support.archive_access_grants (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id VARCHAR(100) NOT NULL,
+    ticket_id UUID,
+    start_date DATE,
+    end_date DATE,
+    duration VARCHAR(20) NOT NULL,
+    expires_at TIMESTAMPTZ,
+    granted_by VARCHAR(100),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_archive_grants_user ON support.archive_access_grants (user_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS support.incidents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL,
+    severity VARCHAR(50) DEFAULT 'medium',
+    status VARCHAR(50) DEFAULT 'OPEN',
+    affected_system VARCHAR(100) DEFAULT 'כללי',
+    affected_users TEXT DEFAULT '',
+    description TEXT DEFAULT '',
+    resolution TEXT DEFAULT '',
+    timeline JSONB DEFAULT '[]'::jsonb,
+    started_at TIMESTAMPTZ DEFAULT NOW(),
+    resolved_at TIMESTAMPTZ,
+    created_by TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Rows outside the prepared monthly partitions; without it auditing stops when they run out
+CREATE TABLE IF NOT EXISTS audit.audit_logs_default PARTITION OF audit.audit_logs DEFAULT;
+
+-- Columns the application uses that older installations may not have
+ALTER TABLE security.users
+    ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
+ALTER TABLE workforce.employees
+    ADD COLUMN IF NOT EXISTS city VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS emergency_contact VARCHAR(255);
+ALTER TABLE support.feedback_reports
+    ADD COLUMN IF NOT EXISTS screenshot_url TEXT,
+    ADD COLUMN IF NOT EXISTS context_page VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS start_date DATE,
+    ADD COLUMN IF NOT EXISTS end_date DATE,
+    ADD COLUMN IF NOT EXISTS access_duration VARCHAR(20),
+    ADD COLUMN IF NOT EXISTS access_expires_at TIMESTAMPTZ;
+
+-- >>> 03_indexes.sql
+-- ============================================================================
+-- Matzevet Database Schema - Indexing Strategy
+-- ============================================================================
+
+-- 1. Foreign Key Indexes (Optimize joins and cascade checks)
 CREATE INDEX idx_users_tenant ON security.users(tenant_id);
 CREATE INDEX idx_roles_tenant ON security.roles(tenant_id);
 CREATE INDEX idx_service_accounts_tenant ON security.service_accounts(tenant_id);
@@ -919,41 +1134,49 @@ CREATE INDEX idx_employees_user ON workforce.employees(user_id);
 CREATE INDEX idx_employees_org ON workforce.employees(org_unit_id);
 CREATE INDEX idx_employees_commander ON workforce.employees(commander_id);
 
+-- 2. Organization Unit Tree Closure Index
 CREATE INDEX idx_org_unit_closure_search 
     ON core.organization_unit_closure(ancestor_id, descendant_id, depth);
 
+-- 3. Trigram Fuzzy Search Indexes (Requires pg_trgm extension)
 CREATE INDEX idx_employees_name_trgm 
     ON workforce.employees USING gin ((first_name || ' ' || last_name) gin_trgm_ops);
-
-CREATE INDEX idx_employees_email_trgm 
-    ON workforce.employees USING gin (personal_email gin_trgm_ops);
-
+    
+-- 4. PII Blind Index Lookups (Exact matching indexes)
 CREATE INDEX idx_employees_email_blind ON workforce.employees(email_blind_index) WHERE email_blind_index IS NOT NULL;
 CREATE INDEX idx_employees_phone_blind ON workforce.employees(phone_blind_index) WHERE phone_blind_index IS NOT NULL;
 
+-- 5. Active Assignment Filter Index (Guarantees only one active assignment per employee)
 CREATE UNIQUE INDEX idx_active_employee_assignment 
     ON workforce.employee_assignments(employee_id) 
     WHERE is_active = TRUE AND deleted_at IS NULL;
 
+-- 6. Daily Status Log Lookups
 CREATE INDEX idx_daily_status_composite 
-    ON workforce.employee_daily_statuses(report_date, status_id);
+    ON workforce.employee_daily_schedule(schedule_date, status_id);
 
+-- 7. Shift Roster Lookups
 CREATE INDEX idx_shift_schedules_date ON shifts.shift_schedules(schedule_date);
 CREATE INDEX idx_shift_assignments_composite ON shifts.shift_assignments(shift_schedule_id, employee_id);
 
+-- 8. Notifications Recipient Index
 CREATE INDEX idx_notifications_recipient_unread 
     ON comms.notifications(created_by) WHERE deleted_at IS NULL;
 
 CREATE INDEX idx_notif_receipts_user ON comms.notification_read_receipts(user_id);
 
+-- 9. High-Performance Dashboard Snapshot Index
 CREATE INDEX idx_snapshots_composite 
     ON workforce.dashboard_snapshots(tenant_id, org_unit_id, snapshot_date);
 
+
+-- 10. Audit Log Performance
 CREATE INDEX idx_audit_logs_lookup ON audit.audit_logs(table_name, record_id);
 CREATE INDEX idx_audit_logs_request ON audit.audit_logs(request_id);
 CREATE INDEX idx_audit_logs_tenant_timestamp ON audit.audit_logs(tenant_id, created_at);
 
--- Phase 6, 7 and 7.1 Indexes
+
+-- Phase 6 Indexes
 CREATE INDEX idx_transfers_tenant ON workforce.employee_transfers(tenant_id);
 CREATE INDEX idx_transfers_employee ON workforce.employee_transfers(employee_id);
 CREATE INDEX idx_transfers_status ON workforce.employee_transfers(status);
@@ -965,14 +1188,19 @@ CREATE INDEX idx_notifications_user ON core.notifications(user_id);
 CREATE INDEX idx_notifications_unit ON core.notifications(organization_unit_id);
 CREATE INDEX idx_notifications_status ON core.notifications(status);
 
+
+-- Phase 7.1 Indexes: Analytics Database Foundation
 CREATE INDEX idx_workforce_alert_rules_tenant_metric ON workforce.alert_rules(tenant_id, metric_name, is_active);
 CREATE INDEX idx_workforce_generated_reports_tenant_user ON workforce.generated_reports(tenant_id, generated_by, created_at DESC);
 
+-- >>> 04_triggers.sql
+-- ============================================================================
+-- Matzevet Database Schema - Stored Procedures & Triggers
+-- ============================================================================
 
-
--- ----------------------------------------------------------------------------
--- 6. STORED PROCEDURES & TRIGGERS
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- 1. Auto-update Timestamp Trigger Function
+-- ============================================================================
 
 CREATE OR REPLACE FUNCTION core.fn_update_timestamp()
 RETURNS TRIGGER AS $$
@@ -982,6 +1210,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Attach update timestamp triggers
 CREATE TRIGGER tr_tenants_timestamp BEFORE UPDATE ON core.tenants
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
@@ -1000,7 +1229,7 @@ CREATE TRIGGER tr_roles_timestamp BEFORE UPDATE ON security.roles
 CREATE TRIGGER tr_employees_timestamp BEFORE UPDATE ON workforce.employees
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
-CREATE TRIGGER tr_employee_daily_status_timestamp BEFORE UPDATE ON workforce.employee_daily_statuses
+CREATE TRIGGER tr_employee_daily_status_timestamp BEFORE UPDATE ON workforce.employee_daily_schedule
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
 CREATE TRIGGER tr_shift_templates_timestamp BEFORE UPDATE ON shifts.shift_templates
@@ -1012,15 +1241,22 @@ CREATE TRIGGER tr_shift_schedules_timestamp BEFORE UPDATE ON shifts.shift_schedu
 CREATE TRIGGER tr_feedback_reports_timestamp BEFORE UPDATE ON support.feedback_reports
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
--- Circle check loops
+
+-- ============================================================================
+-- 2. Organization Unit Hierarchy Closure Triggers
+-- ============================================================================
+
+-- Loop Cycle Prevention check on Insert / Update
 CREATE OR REPLACE FUNCTION core.fn_check_circular_hierarchy()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.parent_id IS NOT NULL THEN
+        -- If parent is self, fail immediately
         IF NEW.id = NEW.parent_id THEN
             RAISE EXCEPTION 'Circular hierarchy detected: parent_id cannot be self (% = %)', NEW.id, NEW.parent_id;
         END IF;
 
+        -- If new parent is currently a descendant of self, circular loop exists
         IF EXISTS (
             SELECT 1 FROM core.organization_unit_closure
             WHERE ancestor_id = NEW.id AND descendant_id = NEW.parent_id
@@ -1036,14 +1272,17 @@ CREATE TRIGGER tr_org_units_cycle_check
     BEFORE INSERT OR UPDATE ON core.organization_units
     FOR EACH ROW EXECUTE FUNCTION core.fn_check_circular_hierarchy();
 
--- Closure tree maintainer
+
+-- Maintain closure tree tables automatically
 CREATE OR REPLACE FUNCTION core.fn_maintain_hierarchy_closure()
 RETURNS TRIGGER AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
+        -- 1. Insert self-mapping entry (depth 0)
         INSERT INTO core.organization_unit_closure (ancestor_id, descendant_id, depth)
         VALUES (NEW.id, NEW.id, 0);
 
+        -- 2. Pull mappings of parent ancestors
         IF NEW.parent_id IS NOT NULL THEN
             INSERT INTO core.organization_unit_closure (ancestor_id, descendant_id, depth)
             SELECT ancestor_id, NEW.id, depth + 1
@@ -1052,9 +1291,11 @@ BEGIN
         END IF;
 
     ELSIF TG_OP = 'UPDATE' THEN
+        -- If parent has changed, rebuild closure branches
         IF COALESCE(NEW.parent_id, '00000000-0000-0000-0000-000000000000'::UUID) != 
            COALESCE(OLD.parent_id, '00000000-0000-0000-0000-000000000000'::UUID) THEN
             
+            -- Delete old mappings representing ancestors of OLD parent
             DELETE FROM core.organization_unit_closure
             WHERE descendant_id IN (
                 SELECT descendant_id 
@@ -1067,6 +1308,7 @@ BEGIN
                 WHERE descendant_id = OLD.id AND ancestor_id != OLD.id
             );
 
+            -- Insert new ancestor mappings for NEW parent
             IF NEW.parent_id IS NOT NULL THEN
                 INSERT INTO core.organization_unit_closure (ancestor_id, descendant_id, depth)
                 SELECT tbl_ancestor.ancestor_id, tbl_descendant.descendant_id, tbl_ancestor.depth + tbl_descendant.depth + 1
@@ -1085,6 +1327,8 @@ CREATE TRIGGER tr_org_units_closure_maintain
     AFTER INSERT OR UPDATE ON core.organization_units
     FOR EACH ROW EXECUTE FUNCTION core.fn_maintain_hierarchy_closure();
 
+
+-- Phase 7 & 7.1 updated_at Triggers
 CREATE TRIGGER tr_business_rules_timestamp BEFORE UPDATE ON core.business_rules
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
@@ -1100,24 +1344,34 @@ CREATE TRIGGER tr_dashboard_snapshots_timestamp BEFORE UPDATE ON workforce.dashb
 CREATE TRIGGER tr_alert_rules_timestamp BEFORE UPDATE ON workforce.alert_rules
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
+-- >>> 05_rls_policies.sql
+-- ============================================================================
+-- Matzevet Database Schema - Row-Level Security (RLS) Policies
+-- ============================================================================
 
-
--- ----------------------------------------------------------------------------
--- 7. ROW-LEVEL SECURITY (RLS) POLICIES
--- ----------------------------------------------------------------------------
-
+-- Enable RLS on core tenant-direct tables
 ALTER TABLE core.organization_units ENABLE ROW LEVEL SECURITY;
 ALTER TABLE core.organization_unit_commanders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security.service_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security.roles ENABLE ROW LEVEL SECURITY;
+
+-- Enable RLS on workforce tables
 ALTER TABLE workforce.employees ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workforce.employee_assignments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.employee_daily_statuses ENABLE ROW LEVEL SECURITY;
+
+-- Enable RLS on shifts schedules
 ALTER TABLE shifts.shift_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shifts.shift_schedules ENABLE ROW LEVEL SECURITY;
+
+-- Enable RLS on supporting logs and systems
 ALTER TABLE audit.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit.system_events ENABLE ROW LEVEL SECURITY;
+
+
+-- ============================================================================
+-- 1. Direct Tenant Isolation Policies
+-- ============================================================================
 
 CREATE POLICY tenant_isolation_org_units ON core.organization_units
     FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
@@ -1137,6 +1391,11 @@ CREATE POLICY tenant_isolation_system_events ON audit.system_events
 CREATE POLICY tenant_isolation_audit_logs ON audit.audit_logs
     FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
 
+
+-- ============================================================================
+-- 2. Explicit Child Tenant Resolution Policies (Mapped via organization units)
+-- ============================================================================
+
 CREATE POLICY employee_tenant_policy ON workforce.employees
     FOR ALL USING (
         EXISTS (
@@ -1155,21 +1414,21 @@ CREATE POLICY employee_assignments_tenant_policy ON workforce.employee_assignmen
         )
     );
 
-CREATE POLICY daily_statuses_tenant_policy ON workforce.employee_daily_statuses
-    FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM workforce.employees emp
-            JOIN core.organization_units ou ON ou.id = emp.org_unit_id
-            WHERE emp.id = employee_daily_statuses.employee_id
-            AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-        )
-    );
-
 CREATE POLICY shift_templates_tenant_policy ON shifts.shift_templates
     FOR ALL USING (
         EXISTS (
             SELECT 1 FROM core.organization_units ou
             WHERE ou.id = shift_templates.org_unit_id
+            AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+        )
+    );
+
+CREATE POLICY shift_schedules_tenant_policy ON shifts.shift_schedules
+    FOR ALL USING (
+        EXISTS (
+            SELECT 1 FROM shifts.shift_templates st
+            JOIN core.organization_units ou ON ou.id = st.org_unit_id
+            WHERE st.id = shift_schedules.shift_template_id
             AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
         )
     );
@@ -1183,22 +1442,99 @@ CREATE POLICY unit_commanders_tenant_policy ON core.organization_unit_commanders
         )
     );
 
+ALTER TABLE workforce.schedule_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workforce.shift_types ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workforce.employee_daily_schedule ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY shift_schedules_tenant_policy ON shifts.shift_schedules
+CREATE POLICY settings_tenant_policy ON workforce.schedule_settings
     FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM shifts.shift_templates st
-            JOIN core.organization_units ou ON ou.id = st.org_unit_id
-            WHERE st.id = shift_schedules.shift_template_id
-            AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-        )
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+CREATE POLICY shift_types_tenant_policy ON workforce.shift_types
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+CREATE POLICY schedule_tenant_policy ON workforce.employee_daily_schedule
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+ALTER TABLE workforce.schedule_statuses ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY statuses_tenant_policy ON workforce.schedule_statuses
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
     );
 
 
--- ----------------------------------------------------------------------------
--- 8. DEFAULT SEED METADATA
--- ----------------------------------------------------------------------------
+ALTER TABLE core.alerts ENABLE ROW LEVEL SECURITY;
 
+CREATE POLICY alerts_tenant_policy ON core.alerts
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+
+ALTER TABLE workforce.employee_transfers ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY transfers_tenant_policy ON workforce.employee_transfers
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+
+ALTER TABLE core.notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY notifications_tenant_policy ON core.notifications
+    FOR ALL USING (
+        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
+    );
+
+
+-- Phase 7 & 7.1 RLS Policies
+ALTER TABLE core.business_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core.automation_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core.notification_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workforce.dashboard_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workforce.alert_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workforce.generated_reports ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY business_rules_tenant_policy ON core.business_rules
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+CREATE POLICY automation_rules_tenant_policy ON core.automation_rules
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+CREATE POLICY notification_templates_tenant_policy ON core.notification_templates
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+CREATE POLICY snapshots_tenant_policy ON workforce.dashboard_snapshots
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+CREATE POLICY alert_rules_tenant_policy ON workforce.alert_rules
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+CREATE POLICY generated_reports_tenant_policy ON workforce.generated_reports
+    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+ALTER TABLE audit.job_history ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY job_history_tenant_policy ON audit.job_history
+    FOR ALL USING (tenant_id IS NULL OR tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
+
+ALTER TABLE workforce.report_templates ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY templates_global_policy ON workforce.report_templates
+    FOR SELECT USING (TRUE);
+
+-- >>> 06_seed.sql
+-- ============================================================================
+-- Matzevet Database Schema - Default Seed Metadata
+-- ============================================================================
+
+-- 1. Seed Organization Unit Tiers
 INSERT INTO core.organization_unit_types (name, rank) VALUES
     ('Branch', 1),
     ('Department', 2),
@@ -1206,6 +1542,7 @@ INSERT INTO core.organization_unit_types (name, rank) VALUES
     ('Team', 4)
 ON CONFLICT (name) DO NOTHING;
 
+-- 2. Seed Main Daily Statuses
 INSERT INTO workforce.main_statuses (name) VALUES
     ('Office'),
     ('Sick'),
@@ -1215,6 +1552,8 @@ INSERT INTO workforce.main_statuses (name) VALUES
     ('Vacation Abroad')
 ON CONFLICT (name) DO NOTHING;
 
+-- 3. Seed Office Sub Statuses (Must map to parent main_status 'Office')
+-- Note: Requires resolving the main_status_id for 'Office'
 DO $$
 DECLARE
     office_id UUID;
@@ -1249,6 +1588,7 @@ BEGIN
     SELECT id INTO report_group_id FROM security.permission_groups WHERE name = 'Reports Management';
     SELECT id INTO org_group_id FROM security.permission_groups WHERE name = 'Organization Management';
 
+    -- Seed Permissions
     IF emp_group_id IS NOT NULL THEN
         INSERT INTO security.permissions (group_id, code, description) VALUES
             (emp_group_id, 'employees.view', 'Allows viewing employee profile details'),
@@ -1307,293 +1647,92 @@ BEGIN
 
 END $$;
 
-ALTER TABLE workforce.schedule_settings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.shift_types ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.employee_daily_schedule ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY settings_tenant_policy ON workforce.schedule_settings
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-CREATE POLICY shift_types_tenant_policy ON workforce.shift_types
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-CREATE POLICY schedule_tenant_policy ON workforce.employee_daily_schedule
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-ALTER TABLE workforce.schedule_statuses ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY statuses_tenant_policy ON workforce.schedule_statuses
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-
--- RLS for core.alerts
-ALTER TABLE core.alerts ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY alerts_tenant_policy ON core.alerts
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
 
 -- ============================================================================
--- Phase 6 Tables, Indexes, and RLS Policies
--- ============================================================================
-
-CREATE TABLE workforce.employee_transfers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
-    employee_id UUID NOT NULL REFERENCES workforce.employees(id) ON DELETE CASCADE,
-    from_unit_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE RESTRICT,
-    to_unit_id UUID NOT NULL REFERENCES core.organization_units(id) ON DELETE RESTRICT,
-    requested_by UUID NOT NULL REFERENCES security.users(id) ON DELETE RESTRICT,
-    approved_by UUID REFERENCES security.users(id) ON DELETE SET NULL,
-    reason TEXT,
-    status VARCHAR(50) NOT NULL,
-    requested_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    approved_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
-    completed_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
-);
-
-CREATE TABLE core.notifications (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID NOT NULL REFERENCES core.tenants(id) ON DELETE CASCADE,
-    organization_unit_id UUID REFERENCES core.organization_units(id) ON DELETE CASCADE,
-    user_id UUID REFERENCES security.users(id) ON DELETE CASCADE,
-    notification_type VARCHAR(100) NOT NULL,
-    severity VARCHAR(50) NOT NULL,
-    message TEXT NOT NULL,
-    status VARCHAR(50) DEFAULT 'UNREAD',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    read_at TIMESTAMP WITH TIME ZONE DEFAULT NULL
-);
-
-CREATE INDEX idx_transfers_tenant ON workforce.employee_transfers(tenant_id);
-CREATE INDEX idx_transfers_employee ON workforce.employee_transfers(employee_id);
-CREATE INDEX idx_transfers_status ON workforce.employee_transfers(status);
-CREATE INDEX idx_transfers_from_unit ON workforce.employee_transfers(from_unit_id);
-CREATE INDEX idx_transfers_to_unit ON workforce.employee_transfers(to_unit_id);
-
-CREATE INDEX idx_notifications_tenant ON core.notifications(tenant_id);
-CREATE INDEX idx_notifications_user ON core.notifications(user_id);
-CREATE INDEX idx_notifications_unit ON core.notifications(organization_unit_id);
-CREATE INDEX idx_notifications_status ON core.notifications(status);
-
-ALTER TABLE workforce.employee_transfers ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY transfers_tenant_policy ON workforce.employee_transfers
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-ALTER TABLE core.notifications ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY notifications_tenant_policy ON core.notifications
-    FOR ALL USING (
-        tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-    );
-
-ALTER TABLE core.business_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE core.automation_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE core.notification_templates ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.dashboard_snapshots ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.alert_rules ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.generated_reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit.job_history ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY business_rules_tenant_policy ON core.business_rules
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY automation_rules_tenant_policy ON core.automation_rules
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY notification_templates_tenant_policy ON core.notification_templates
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY snapshots_tenant_policy ON workforce.dashboard_snapshots
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY alert_rules_tenant_policy ON workforce.alert_rules
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY generated_reports_tenant_policy ON workforce.generated_reports
-    FOR ALL USING (tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-CREATE POLICY job_history_tenant_policy ON audit.job_history
-    FOR ALL USING (tenant_id IS NULL OR tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID);
-
-ALTER TABLE workforce.report_templates ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY templates_global_policy ON workforce.report_templates
-    FOR SELECT USING (TRUE);
-
--- ============================================================================
--- 9. Seed Default Tenant, Users, Roles and Organization Units Hierarchy
+-- 9. Default tenant, roles and organization units
+--
+-- The ids match the ones the application derives from its unit numbers
+-- (team 1001 -> 00000000-0000-0000-0000-000000001001), so employees can be added
+-- to any unit on a new database.
+--
+-- No user is created here. The backend creates the first 'admin' account from
+-- INITIAL_ADMIN_PASSWORD on the first login attempt, and forces a password change.
 -- ============================================================================
 DO $$
 DECLARE
-    tenant_uuid UUID := 'de305d54-75b4-431b-adb2-eb6b9e546013';
-    user_uuid UUID := 'user-uuid-123';
-    role_uuid UUID := 'role-uuid-123';
-    dept_type_id UUID;
-    sect_type_id UUID;
-    team_type_id UUID;
+    tenant_uuid UUID := '00000000-0000-0000-0000-000000000001';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
 BEGIN
-    -- Resolve Type IDs
-    SELECT id INTO dept_type_id FROM core.organization_unit_types WHERE name = 'Department';
-    SELECT id INTO sect_type_id FROM core.organization_unit_types WHERE name = 'Section';
-    SELECT id INTO team_type_id FROM core.organization_unit_types WHERE name = 'Team';
-
-    -- Ensure Default Tenant exists
     INSERT INTO core.tenants (id, name, code, is_active)
-    VALUES (tenant_uuid, 'מפקדת החבל', 'tenant_code_123', true)
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Ensure Default Admin User exists
-    INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
-    VALUES (user_uuid, tenant_uuid, 'admin', 'admin@matzevet.com', '$2b$12$M9VGTCI1LkjwJRRFOXYlEuSw8FmrIaS/Z2OkRhPEiPiuf8MewLNpS', true)
-    ON CONFLICT (username) DO NOTHING;
-
-    -- Ensure Admin Role exists
-    INSERT INTO security.roles (id, tenant_id, name, description)
-    VALUES (role_uuid, tenant_uuid, 'admin', 'System Administrator')
-    ON CONFLICT (tenant_id, name) DO NOTHING;
-
-    -- Link User to Role
-    INSERT INTO security.user_roles (user_id, role_id)
-    VALUES (user_uuid, role_uuid)
+    VALUES (tenant_uuid, 'Default Tenant', 'DEFAULT', true)
     ON CONFLICT DO NOTHING;
 
-    -- Assign all permissions to the admin role
+    INSERT INTO security.roles (id, tenant_id, name, description) VALUES
+        (role_uuid, tenant_uuid, 'ADMIN', 'System Administrator'),
+        (gen_random_uuid(), tenant_uuid, 'COMMANDER', 'Unit commander'),
+        (gen_random_uuid(), tenant_uuid, 'OFFICER', 'Officer')
+    ON CONFLICT (tenant_id, name) DO NOTHING;
+
     INSERT INTO security.role_permissions (role_id, permission_id, permission_scope_type)
     SELECT role_uuid, id, 'GLOBAL'
     FROM security.permissions
     ON CONFLICT DO NOTHING;
 
-    -- --- SEED DEPARTMENTS (מחלקות) ---
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('d0000000-0000-0000-0000-000000000001', tenant_uuid, NULL, dept_type_id, 'מחלקת טכנולוגיות', 'TECH_DEPT', 'מחלקת טכנולוגיות'),
-    ('d0000000-0000-0000-0000-000000000002', tenant_uuid, NULL, dept_type_id, 'מחלקת התעצמות', 'EMPOWERMENT_DEPT', 'מחלקת התעצמות'),
-    ('d0000000-0000-0000-0000-000000000003', tenant_uuid, NULL, dept_type_id, 'מחלקת מענה מבצעי', 'OPERATIONAL_RESPONSE_DEPT', 'מחלקת מענה מבצעי')
-    ON CONFLICT (code) DO NOTHING;
+    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, code, name, description)
+    SELECT u.id, tenant_uuid, u.parent_id, t.id, u.code, u.name, u.name
+    FROM (VALUES
+        ('00000000-0000-0000-0000-000000000001'::uuid, NULL, 'Department', 'ROOT', 'מטה הפיקוד'),
+        ('00000000-0000-0000-0000-000000000002'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Department', 'EMPOWERMENT_DEPT', 'מחלקת התעצמות'),
+        ('00000000-0000-0000-0000-000000000003'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Department', 'OPERATIONAL_RESPONSE_DEPT', 'מחלקת מענה מבצעי'),
+        ('00000000-0000-0000-0000-000000000101'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_OPS_CYBER_SECT', 'מדור הסייבר המבצעי'),
+        ('00000000-0000-0000-0000-000000000102'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_CYBER_SYS_SECT', 'מדור מערכות הסייבר'),
+        ('00000000-0000-0000-0000-000000000103'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_SIGMA_SECT', 'מדור סיגמ"ה'),
+        ('00000000-0000-0000-0000-000000000201'::uuid, '00000000-0000-0000-0000-000000000002'::uuid, 'Section', 'EMP_STRAT_PLAN_SECT', 'מדור תכנון ייעודי ואסטרטגיה'),
+        ('00000000-0000-0000-0000-000000000202'::uuid, '00000000-0000-0000-0000-000000000002'::uuid, 'Section', 'EMP_OPS_DIR_SECT', 'מדור הכוונה מבצעית'),
+        ('00000000-0000-0000-0000-000000000301'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_FIELD_SECT', 'מדור שטח'),
+        ('00000000-0000-0000-0000-000000000302'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_NAT_UNITS_SECT', 'מדור יחידות ארציות'),
+        ('00000000-0000-0000-0000-000000000303'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_CONTROL_SECT', 'מדור שליטה מבצעית'),
+        ('00000000-0000-0000-0000-000000000304'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_NAT_CYBER_SECT', 'מדור סייבר ארצי'),
+        ('00000000-0000-0000-0000-000000001001'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1001', 'חוליית מו"פ'),
+        ('00000000-0000-0000-0000-000000001002'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1002', 'חוליית סייבר מבצעי'),
+        ('00000000-0000-0000-0000-000000001003'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1003', 'חוליית נגישות בסייבר'),
+        ('00000000-0000-0000-0000-000000001004'::uuid, '00000000-0000-0000-0000-000000000102'::uuid, 'Team', 'TEAM_1004', 'חוליית חברות תקשורת'),
+        ('00000000-0000-0000-0000-000000001005'::uuid, '00000000-0000-0000-0000-000000000102'::uuid, 'Team', 'TEAM_1005', 'חולייה פרויקטים ואמצעים'),
+        ('00000000-0000-0000-0000-000000001006'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1006', 'חוליית אמצעי קצה'),
+        ('00000000-0000-0000-0000-000000001007'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1007', 'חוליית סיוע מבצעי'),
+        ('00000000-0000-0000-0000-000000001008'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1008', 'חוליית מענים מהירים'),
+        ('00000000-0000-0000-0000-000000002001'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2001', 'חוליית תקציב'),
+        ('00000000-0000-0000-0000-000000002002'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2002', 'חוליית מערכה (אורית)'),
+        ('00000000-0000-0000-0000-000000002003'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2003', 'חוליית מערכה (רפאל)'),
+        ('00000000-0000-0000-0000-000000002004'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2004', 'חוליית נ"מ'),
+        ('00000000-0000-0000-0000-000000002005'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2005', 'חוליית קש"ח ושותפויות'),
+        ('00000000-0000-0000-0000-000000002006'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2006', 'חוליית הפקה ארצית'),
+        ('00000000-0000-0000-0000-000000002007'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2007', 'חוליית ב"ר'),
+        ('00000000-0000-0000-0000-000000002008'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2008', 'חוליית סייבר'),
+        ('00000000-0000-0000-0000-000000002009'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2009', 'חוליית מחת"ק'),
+        ('00000000-0000-0000-0000-000000002010'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2010', 'חוליית בקרות'),
+        ('00000000-0000-0000-0000-000000003001'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3001', 'חוליית מ"מ'),
+        ('00000000-0000-0000-0000-000000003002'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3002', 'חוליית ביטחון מידע וחסיונות'),
+        ('00000000-0000-0000-0000-000000003003'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3003', 'חוליית חות"ם'),
+        ('00000000-0000-0000-0000-000000003004'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3004', 'חוליית חוס"ם'),
+        ('00000000-0000-0000-0000-000000003005'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3005', 'חוליית סלע'),
+        ('00000000-0000-0000-0000-000000003006'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3006', 'חוליית שהם'),
+        ('00000000-0000-0000-0000-000000003007'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3007', 'חוליית רשויות'),
+        ('00000000-0000-0000-0000-000000003008'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3008', 'חוליית קיסר'),
+        ('00000000-0000-0000-0000-000000003009'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3009', 'חוליית 7100'),
+        ('00000000-0000-0000-0000-000000003010'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3010', 'חוליית 7103'),
+        ('00000000-0000-0000-0000-000000003011'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3011', 'חוליית משל"ט טכנו סיגינטי'),
+        ('00000000-0000-0000-0000-000000003012'::uuid, '00000000-0000-0000-0000-000000000304'::uuid, 'Team', 'TEAM_3012', 'חוליית מס"א'),
+        ('00000000-0000-0000-0000-000000003013'::uuid, '00000000-0000-0000-0000-000000000304'::uuid, 'Team', 'TEAM_3013', 'חוליית קריפטו')
+    ) AS u(id, parent_id, type_name, code, name)
+    JOIN core.organization_unit_types t ON t.name = u.type_name
+    ORDER BY u.id
+    ON CONFLICT DO NOTHING;
 
-    -- --- SEED SECTIONS (מדורים) ---
-    -- Under Tech Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000001', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור הסייבר המבצעי', 'TECH_OPS_CYBER_SECT', 'מדור הסייבר המבצעי'),
-    ('s0000000-0000-0000-0000-000000000002', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור מערכות הסייבר', 'TECH_CYBER_SYS_SECT', 'מדור מערכות הסייבר'),
-    ('s0000000-0000-0000-0000-000000000003', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור סיגמ"ה', 'TECH_SIGMA_SECT', 'מדור סיגמ"ה')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Empowerment Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000005', tenant_uuid, 'd0000000-0000-0000-0000-000000000002', sect_type_id, 'מדור הכוונה מבצעית', 'EMP_OPS_DIR_SECT', 'מדור הכוונה מבצעית'),
-    ('s0000000-0000-0000-0000-000000000004', tenant_uuid, 'd0000000-0000-0000-0000-000000000002', sect_type_id, 'מדור תכנון ייעודי ואסטרטגיה', 'EMP_STRAT_PLAN_SECT', 'מדור תכנון ייעודי ואסטרטגיה')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Operational Response Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000006', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור שטח', 'OPS_FIELD_SECT', 'מדור שטח'),
-    ('s0000000-0000-0000-0000-000000000007', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור יחידות ארציות', 'OPS_NAT_UNITS_SECT', 'מדור יחידות ארציות'),
-    ('s0000000-0000-0000-0000-000000000008', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור שליטה מבצעית', 'OPS_CONTROL_SECT', 'מדור שליטה מבצעית'),
-    ('s0000000-0000-0000-0000-000000000009', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור סייבר ארצי', 'OPS_NAT_CYBER_SECT', 'מדור סייבר ארצי')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- --- SEED TEAMS (חוליות) ---
-    -- Under Section 1 (מדור הסייבר המבצעי)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000001', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית מו"פ', 'CYBER_RD_TEAM', 'חוליית מו"פ'),
-    ('t0000000-0000-0000-0000-000000000002', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית סייבר מבצעי', 'CYBER_OPS_TEAM', 'חוליית סייבר מבצעי'),
-    ('t0000000-0000-0000-0000-000000000003', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית נגישות בסייבר', 'CYBER_ACCESS_TEAM', 'חוליית נגישות בסייבר')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 2 (מדור מערכות הסייבר)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000004', tenant_uuid, 's0000000-0000-0000-0000-000000000002', team_type_id, 'חוליית חברות תקשורת', 'SYS_TELECOM_TEAM', 'חוליית חברות תקשורת'),
-    ('t0000000-0000-0000-0000-000000000005', tenant_uuid, 's0000000-0000-0000-0000-000000000002', team_type_id, 'חולייה פרויקטים ואמצעים', 'SYS_PROJ_MEANS_TEAM', 'חולייה פרויקטים ואמצעים')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 3 (מדור סיגמ"ה)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000006', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית אמצעי קצה', 'SIGMA_ENDPOINTS_TEAM', 'חוליית אמצעי קצה'),
-    ('t0000000-0000-0000-0000-000000000007', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית סיוע מבצעי', 'SIGMA_OPS_ASSIST_TEAM', 'חוליית סיוע מבצעי'),
-    ('t0000000-0000-0000-0000-000000000008', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית מענים מהירים', 'SIGMA_FAST_RESP_TEAM', 'חוליית מענים מהירים')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 4 (מדור תכנון ייעודי ואסטרטגיה)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000009', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית תקציב', 'STRAT_BUDGET_TEAM', 'חוליית תקציב'),
-    ('t0000000-0000-0000-0000-000000000011', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית מערכה (אורית)', 'STRAT_CAMP_ORIT_TEAM', 'חוליית מערכה (אורית)'),
-    ('t0000000-0000-0000-0000-000000000012', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית מערכה (רפאל)', 'STRAT_CAMP_RAFAEL_TEAM', 'חוליית מערכה (רפאל)'),
-    ('t0000000-0000-0000-0000-000000000013', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית נ"מ', 'STRAT_NM_TEAM', 'חוליית נ"מ'),
-    ('t0000000-0000-0000-0000-000000000414', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית קש"ח ושותפויות', 'STRAT_COOP_TEAM', 'חוליית קש"ח ושותפויות')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 5 (מדור הכוונה מבצעית)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000014', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית הפקה ארצית', 'DIR_NAT_PROD_TEAM', 'חוליית הפקה ארצית'),
-    ('t0000000-0000-0000-0000-000000000015', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית ב"ר', 'DIR_BR_TEAM', 'חוליית ב"ר'),
-    ('t0000000-0000-0000-0000-000000000016', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית סייבר', 'DIR_CYBER_TEAM', 'חוליית סייבר'),
-    ('t0000000-0000-0000-0000-000000000017', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית מחת"ק', 'DIR_MACHTAK_TEAM', 'חוליית מחת"ק'),
-    ('t0000000-0000-0000-0000-000000000018', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית בקרות', 'DIR_CONTROLS_TEAM', 'חוליית בקרות')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 6 (מדור שטח)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000019', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית מ"מ', 'FIELD_MM_TEAM', 'חוליית מ"מ'),
-    ('t0000000-0000-0000-0000-000000000020', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית ביטחון מידע וחסיונות', 'FIELD_INFO_SEC_TEAM', 'חוליית ביטחון מידע וחסיונות'),
-    ('t0000000-0000-0000-0000-000000000021', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית חות"ם', 'FIELD_CHOTAM_TEAM', 'חוליית חות"ם'),
-    ('t0000000-0000-0000-0000-000000000022', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית חוס"ם', 'FIELD_CHOSAM_TEAM', 'חוליית חוס"ם')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 7 (מדור יחידות ארציות)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000023', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית סלע', 'NAT_SELA_TEAM', 'חוליית סלע'),
-    ('t0000000-0000-0000-0000-000000000024', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית שהם', 'NAT_SHOHAM_TEAM', 'חוליית שהם'),
-    ('t0000000-0000-0000-0000-000000000025', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית רשויות', 'NAT_AUTH_TEAM', 'חוליית רשויות'),
-    ('t0000000-0000-0000-0000-000000000026', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית קיסר', 'NAT_KEISAR_TEAM', 'חוליית קיסר')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 8 (מדור שליטה מבצעית)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000027', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית 7100', 'CTRL_TEAM_7100', 'חוליית 7100'),
-    ('t0000000-0000-0000-0000-000000000028', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית 7103', 'CTRL_TEAM_7103', 'חוליית 7103'),
-    ('t0000000-0000-0000-0000-000000000029', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית משל"ט טכנו סיגינטי', 'CTRL_SIGINT_TEAM', 'חוליית משל"ט טכנו סיגינטי')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 9 (מדור סייבר ארצי)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000030', tenant_uuid, 's0000000-0000-0000-0000-000000000009', team_type_id, 'חוליית מס"א', 'NAT_CYBER_MASA_TEAM', 'חוליית מס"א'),
-    ('t0000000-0000-0000-0000-000000000031', tenant_uuid, 's0000000-0000-0000-0000-000000000009', team_type_id, 'חוליית קריפטו', 'NAT_CYBER_CRYPTO_TEAM', 'חוליית קריפטו')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Give user explicit organization access permission mappings (inheritable)
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000001') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000001', 'ADMIN', true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000002') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000002', 'ADMIN', true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000003') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000003', 'ADMIN', true);
-    END IF;
-
-    -- Ensure schedule settings exist for each seeded unit
     INSERT INTO workforce.schedule_settings (id, tenant_id, organization_unit_id, scheduling_mode)
     SELECT gen_random_uuid(), tenant_id, id, 'DIRECT_STATUS'
     FROM core.organization_units
     ON CONFLICT (organization_unit_id) DO NOTHING;
-
 END $$;
 
 
@@ -1603,7 +1742,7 @@ END $$;
 DO $$
 DECLARE
     admin_group_id UUID;
-    role_uuid UUID := 'role-uuid-123';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
 BEGIN
     -- Create System Administration permission group
     INSERT INTO security.permission_groups (name, description) VALUES
@@ -1678,8 +1817,8 @@ ON CONFLICT (key) DO NOTHING;
 DO $$
 DECLARE
     analytics_group_id UUID;
-    role_uuid UUID := 'role-uuid-123';
-    tenant_uuid UUID := 'de305d54-75b4-431b-adb2-eb6b9e546013';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
+    tenant_uuid UUID := '00000000-0000-0000-0000-000000000001';
 BEGIN
     -- Create Analytics permission group
     INSERT INTO security.permission_groups (name, description) VALUES
@@ -1710,17 +1849,12 @@ BEGIN
 
     -- Seed default report templates
     INSERT INTO workforce.report_templates (code, name, description, supported_formats, enabled) VALUES
-    ('manpower_summary',       'Manpower Summary',       'Manpower availability and readiness dashboard report',       'PDF,EXCEL,CSV', true),
-    ('alert_log',              'Alert Log',              'Active and resolved system alerts history log',              'PDF,EXCEL,CSV', true),
-    ('schedule_details',       'Schedule Details',       'Detailed employee workforce shifts schedules roster',        'PDF,EXCEL,CSV', true),
-    ('organization_summary',   'Organization Summary',   'Organization unit metadata and summary statistics',          'PDF,EXCEL,CSV', true),
-    ('attendance_statistics',  'Attendance Statistics',  'Employee daily attendance and absence tracking report',      'PDF,EXCEL,CSV', true),
-    ('personnel_distribution', 'Personnel Distribution', 'Workforce distribution across categories and roles',         'PDF,EXCEL,CSV', true)
+    ('manpower_summary', 'Manpower Summary', 'Manpower availability and readiness dashboard report', 'PDF,EXCEL,CSV', true),
+    ('alert_log', 'Alert Log', 'Active and resolved system alerts history log', 'PDF,EXCEL,CSV', true),
+    ('schedule_details', 'Schedule Details', 'Detailed employee workforce shifts schedules roster', 'PDF,EXCEL,CSV', true),
+    ('organization_summary', 'Organization Summary', 'Organization unit metadata and summary statistics', 'PDF,EXCEL,CSV', true),
+    ('attendance_statistics', 'Attendance Statistics', 'Employee daily attendance and absence tracking report', 'PDF,EXCEL,CSV', true),
+    ('personnel_distribution', 'Personnel Distribution', 'Workforce distribution across categories and roles', 'PDF,EXCEL,CSV', true)
     ON CONFLICT (code) DO NOTHING;
 
 END $$;
-
-
-
-
-

@@ -98,7 +98,7 @@ export const canCommanderEditUnit = (
   structure: DepartmentNode[],
 ): boolean => {
   if (!user) return false;
-  if (user.is_admin) return true;
+  if (user.is_admin || user.is_division_commander) return true;
 
   if (user.commands_department_id) {
     if (target.level === "department") {

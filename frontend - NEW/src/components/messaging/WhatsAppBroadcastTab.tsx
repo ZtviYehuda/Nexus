@@ -3,6 +3,7 @@ import { Users, Copy, Check, Building2, ChevronDown, ChevronRight, Search, Link2
 import { AiMessageGeneratorModal } from "./AiMessageGeneratorModal";
 import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -1009,17 +1010,16 @@ export const WhatsAppBroadcastTab: React.FC = () => {
 
     return (
       <div className="flex flex-col space-y-3">
-        {/* Clean Flat Tabs without rounded pill background or frames */}
-        <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-1">
-          <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="tablist" className={cn(pageStyles.tabs, "mx-0")}>
             <button
               type="button"
+              role="tab"
+              aria-selected={treeViewMode === "units"}
               onClick={() => setTreeViewMode("units")}
               className={cn(
-                "flex items-center gap-1.5 pb-2 text-xs font-bold transition-all cursor-pointer relative",
-                treeViewMode === "units"
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                pageStyles.tab,
+                treeViewMode === "units" ? pageStyles.tabActive : pageStyles.tabInactive,
               )}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -1029,19 +1029,16 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   {selectedTargets.length}
                 </span>
               )}
-              {treeViewMode === "units" && (
-                <span className="absolute bottom-0 right-0 left-0 h-0.5 bg-primary rounded-full" />
-              )}
             </button>
 
             <button
               type="button"
+              role="tab"
+              aria-selected={treeViewMode === "custom_groups"}
               onClick={() => setTreeViewMode("custom_groups")}
               className={cn(
-                "flex items-center gap-1.5 pb-2 text-xs font-bold transition-all cursor-pointer relative",
-                treeViewMode === "custom_groups"
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                pageStyles.tab,
+                treeViewMode === "custom_groups" ? pageStyles.tabActive : pageStyles.tabInactive,
               )}
             >
               <Users className="w-3.5 h-3.5" />
@@ -1050,9 +1047,6 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 <span className="bg-primary/10 text-primary text-[10px] font-bold px-1.5 py-0.2 rounded-full">
                   {selectedCustomGroupIds.size}
                 </span>
-              )}
-              {treeViewMode === "custom_groups" && (
-                <span className="absolute bottom-0 right-0 left-0 h-0.5 bg-primary rounded-full" />
               )}
             </button>
           </div>
@@ -1064,7 +1058,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={handleOpenCreateCustomGroupModal}
-                className="h-7 px-2.5 text-xs font-bold text-primary hover:bg-primary/10 gap-1 rounded-xl border-primary/30 shadow-2xs"
+                className="h-7 px-2.5 text-primary hover:bg-primary/10 gap-1 border-primary/30"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>קבוצה חדשה</span>
@@ -1076,7 +1070,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={clearSelection}
-                className="h-7 px-2 text-xs font-semibold text-destructive hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors cursor-pointer"
+                className="h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
               >
                 נקה
               </Button>
@@ -1087,7 +1081,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={selectAllOrganization}
-                className="h-7 px-2 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
+                className="h-7 px-2 text-primary hover:bg-primary/10"
               >
                 בחר הכל
               </Button>
@@ -1137,7 +1131,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   type="button"
                   size="sm"
                   onClick={handleOpenCreateCustomGroupModal}
-                  className="h-8 px-3 text-xs font-bold gap-1.5 rounded-xl shadow-2xs"
+                  className="h-8 px-3 gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>קבוצה חדשה</span>
@@ -1185,7 +1179,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => window.open(group.link, "_blank")}
-                            className="h-7 w-7 p-0 text-[#25D366] hover:text-[#1faa53] hover:bg-[#25D366]/10 rounded-lg"
+                            className="h-7 w-7 p-0 text-[#25D366] hover:text-[#1faa53] hover:bg-[#25D366]/10"
                             title="פתח קישור לקבוצת הוואטסאפ"
                           >
                             <WhatsAppIcon className="w-3.5 h-3.5" />
@@ -1196,7 +1190,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleOpenEditCustomGroupModal(group)}
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground rounded-lg"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
                           title="ערוך קבוצה"
                         >
                           <Edit2 className="w-3 h-3" />
@@ -1208,7 +1202,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           onClick={() =>
                             handleDeleteCustomGroup(group.id, group.name)
                           }
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive rounded-lg"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                           title="מחק קבוצה"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -1253,7 +1247,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           variant="ghost"
                           size="sm"
                           onClick={() => toggleDeptExpand(dept.id)}
-                          className="p-0 h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                          className="p-0 h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
                         >
                           {isDeptExpanded ? (
                             <ChevronDown className="w-3.5 h-3.5" />
@@ -1301,7 +1295,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                                 name: cleanUnitName(dept.name),
                               })
                             }
-                            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
+                            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                             title={
                               deptGroupLink
                                 ? "ערוך קישור קבוצה"
@@ -1352,7 +1346,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => toggleSectionExpand(sec.id)}
-                                    className="p-0 h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                    className="p-0 h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
                                   >
                                     {isSecExpanded ? (
                                       <ChevronDown className="w-3 h-3" />
@@ -1400,7 +1394,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                                           name: cleanUnitName(sec.name),
                                         })
                                       }
-                                      className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
+                                      className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                                       title={
                                         secGroupLink
                                           ? "ערוך קישור קבוצה"
@@ -1470,7 +1464,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                                               onClick={() =>
                                                 toggleTeamExpand(team.id)
                                               }
-                                              className="p-0 h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                                              className="p-0 h-5 w-5 shrink-0 text-muted-foreground hover:text-foreground"
                                             >
                                               {isTeamExp ? (
                                                 <ChevronDown className="w-3 h-3" />
@@ -1522,7 +1516,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                                                     ),
                                                   })
                                                 }
-                                                className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
+                                                className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                                                 title={
                                                   teamGroupLink
                                                     ? "ערוך קישור קבוצה"
@@ -1664,7 +1658,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={handleGatewayLogout}
-                      className="h-7 px-2 text-xs font-semibold text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 rounded-lg transition-colors cursor-pointer"
+                      className="h-7 px-2 text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
                       title="נתק חשבון וואטסאפ"
                     >
                       <LogOut className="w-3 h-3" />
@@ -1676,7 +1670,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowQrModal(true)}
-                    className="h-7.5 text-xs font-semibold gap-1.5 rounded-lg border-border/60 cursor-pointer"
+                    className="h-8 gap-1.5 border-border/60"
                   >
                     <QrCode className="w-3.5 h-3.5" />
                     חבר QR
@@ -1698,7 +1692,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={handleGatewayLogout}
-                      className="h-7 px-1.5 text-[11px] font-bold text-destructive hover:text-destructive hover:bg-destructive/10 gap-0.5 rounded-md cursor-pointer"
+                      className="h-7 px-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 gap-0.5"
                       title="נתק חשבון וואטסאפ"
                     >
                       <LogOut className="w-3 h-3" />
@@ -1710,7 +1704,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowQrModal(true)}
-                    className="h-7 text-xs font-semibold gap-1.5 rounded-lg border-border/40"
+                    className="h-7 gap-1.5 border-border/40"
                   >
                     <QrCode className="w-3 h-3" />
                     חבר QR
@@ -1723,7 +1717,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setMobileTreeOpen(true)}
-                className="h-7.5 px-2.5 rounded-lg bg-muted/40 hover:bg-muted/60 text-xs font-bold gap-1.5 text-foreground cursor-pointer shrink-0"
+                className="h-8 px-2.5 bg-muted/40 hover:bg-muted/60 gap-1.5 text-foreground shrink-0"
               >
                 <Building2 className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span>
@@ -1741,7 +1735,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   type="button"
                   variant="outline"
                   onClick={() => setTemplatePopoverOpen(true)}
-                  className="flex-1 justify-between h-8.5 text-xs font-medium bg-background border-border/50 rounded-lg px-3 hover:bg-muted/30 cursor-pointer shadow-2xs"
+                  className="flex-1 min-w-0 shrink justify-between h-8 bg-background border-border/50 px-3 hover:bg-muted/30"
                 >
                   <span className="truncate">
                     {activeTemplate
@@ -1756,7 +1750,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowAiDraftModal(true)}
-                  className="h-8.5 text-xs font-bold text-primary border-primary/30 bg-primary/5 hover:bg-primary/10 gap-1.5 rounded-lg transition-all shadow-2xs shrink-0 cursor-pointer px-2.5"
+                  className="h-8 text-primary border-primary/30 bg-primary/5 hover:bg-primary/10 gap-1.5 shrink-0 px-2.5"
                   title="מחולל הודעות מבוסס AI"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-primary" />
@@ -1768,7 +1762,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   variant="ghost"
                   size="sm"
                   onClick={handleOpenNewTemplateModal}
-                  className="h-8.5 px-2 text-xs text-muted-foreground hover:text-foreground font-semibold rounded-lg shrink-0 cursor-pointer"
+                  className="h-8 px-2 text-muted-foreground hover:text-foreground shrink-0"
                   title="הוספת תבנית חדשה"
                 >
                   <Plus className="w-3.5 h-3.5 ml-0.5" />
@@ -1785,7 +1779,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                     size="sm"
                     variant="outline"
                     onClick={handleSaveActiveTemplateChanges}
-                    className="h-6 text-[11px] px-2 rounded-md font-semibold"
+                    className="h-6 px-2"
                   >
                     <Save className="w-2.5 h-2.5 ml-1" />
                     שמור
@@ -1857,7 +1851,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                             onClick={() =>
                               handleOpenEditCustomGroupModal(group)
                             }
-                            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
+                            className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                             title="ערוך קבוצה / קישור"
                           >
                             <Edit2 className="w-3 h-3" />
@@ -1868,7 +1862,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                             size="sm"
                             onClick={() => handleAutoSendToCustomGroup(group)}
                             disabled={autoSending}
-                            className="h-6.5 text-[11px] bg-[#25D366] hover:bg-[#1faa53] text-white font-bold rounded-md px-2.5"
+                            className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5"
                           >
                             {autoSending ? (
                               <Loader2 className="w-2.5 h-2.5 animate-spin ml-1" />
@@ -1907,7 +1901,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleOpenEditGroupLink(target)}
-                              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground rounded-md"
+                              className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
                               title="ערוך קישור קבוצה"
                             >
                               <Link2 className="w-3 h-3" />
@@ -1919,7 +1913,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                             size="sm"
                             onClick={() => handleAutoSendToGroup(target)}
                             disabled={autoSending}
-                            className="h-6.5 text-[11px] bg-[#25D366] hover:bg-[#1faa53] text-white font-bold rounded-md px-2.5"
+                            className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5"
                           >
                             {autoSending ? (
                               <Loader2 className="w-2.5 h-2.5 animate-spin ml-1" />
@@ -1950,7 +1944,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                     size="sm"
                     onClick={handleAutoBroadcastToAll}
                     disabled={autoSending || validPhoneCount === 0}
-                    className="h-7 text-xs bg-[#25D366] hover:bg-[#1faa53] text-white font-bold rounded-lg px-2.5"
+                    className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5"
                   >
                     <WhatsAppIcon className="w-3 h-3 ml-1" />
                     שלח לכולם ({validPhoneCount})
@@ -1977,7 +1971,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           variant={isSent ? "secondary" : "outline"}
                           onClick={() => handleOpenIndividualWhatsApp(emp)}
                           disabled={!hasPhone}
-                          className="h-6 text-[11px] px-2 rounded-md font-semibold"
+                          className="h-6 px-2"
                         >
                           {isSent ? "נשלח ✓" : "שלח"}
                         </Button>
@@ -1994,7 +1988,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 <Button
                   onClick={handleDirectWhatsAppShare}
                   disabled={!messageBody.trim()}
-                  className="flex-1 h-9 text-xs sm:text-sm font-bold bg-[#25D366] hover:bg-[#20ba59] text-white rounded-lg shadow-2xs transition-all active:scale-[0.99] cursor-pointer gap-1.5"
+                  className="flex-1 h-9 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
                 >
                   <WhatsAppIcon className="w-3.5 h-3.5 ml-1" />
                   <span>שתף בוואטסאפ</span>
@@ -2004,7 +1998,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   onClick={handleCopyMessage}
                   disabled={!messageBody.trim()}
                   variant="outline"
-                  className="h-9 px-3 text-xs sm:text-sm font-bold rounded-lg border-border/50 hover:bg-muted/40 cursor-pointer gap-1.5"
+                  className="h-9 px-3 border-border/50 hover:bg-muted/40 gap-1.5"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>העתק</span>
@@ -2019,7 +2013,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   sendingInternal
                 }
                 variant="outline"
-                className="w-full h-8 text-xs font-semibold rounded-lg border border-border/50 bg-muted/20 hover:bg-muted/40 text-foreground cursor-pointer gap-1.5"
+                className="w-full h-8 border border-border/50 bg-muted/20 hover:bg-muted/40 text-foreground gap-1.5"
               >
                 <Bell className="w-3.5 h-3.5 text-primary" />
                 <span>שידור התראה במערכת ({resolvedRecipients.length} נמענים)</span>
@@ -2055,7 +2049,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
             <Button
               size="sm"
               onClick={() => setMobileTreeOpen(false)}
-              className="text-xs px-5 font-semibold"
+              className="px-5"
             >
               אישור
             </Button>
@@ -2141,7 +2135,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           e.stopPropagation();
                           handleOpenEditTemplate(tmpl);
                         }}
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-primary hover:bg-primary/10"
                         title="ערוך תבנית"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -2154,7 +2148,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                           e.stopPropagation();
                           handleDeleteTemplate(tmpl.id, tmpl.label);
                         }}
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
+                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         title="מחק תבנית"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -2172,7 +2166,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="ghost"
               size="sm"
               onClick={handleResetTemplates}
-              className="text-xs font-normal text-muted-foreground hover:text-foreground h-9 px-3"
+              className="font-normal text-muted-foreground hover:text-foreground h-9 px-3"
             >
               <RotateCcw className="w-3.5 h-3.5 ml-1.5" />
               איפוס לברירת מחדל
@@ -2185,7 +2179,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                 setTemplatePopoverOpen(false);
                 handleOpenNewTemplateModal();
               }}
-              className="text-xs font-semibold px-4 h-9"
+              className="px-4 h-9"
             >
               <Plus className="w-3.5 h-3.5 ml-1.5" />
               תבנית חדשה
@@ -2256,14 +2250,13 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setEditingTemplate(null)}
-              className="text-xs"
             >
               ביטול
             </Button>
             <Button
               size="sm"
               onClick={handleSaveEditedTemplate}
-              className="text-xs font-semibold px-4"
+              className="px-4"
             >
               <Save className="w-3.5 h-3.5 ml-1.5" />
               שמור שינויים
@@ -2329,7 +2322,6 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setEditingGroupTarget(null)}
-              className="text-xs"
             >
               ביטול
             </Button>
@@ -2341,7 +2333,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
                   saveGroupLink(key, tempGroupLink);
                 }
               }}
-              className="text-xs bg-[#25D366] hover:bg-[#1faa53] text-white font-semibold"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               שמור קישור
             </Button>
@@ -2412,7 +2404,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowNewTemplateModal(false)}
-              className="text-sm h-10 px-5 rounded-xl cursor-pointer"
+              className="h-10 px-5"
             >
               ביטול
             </Button>
@@ -2420,7 +2412,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               type="button"
               size="sm"
               onClick={handleCreateNewTemplate}
-              className="text-sm font-bold h-10 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-sm"
+              className="h-10 px-6 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               שמור תבנית
             </Button>
@@ -2477,7 +2469,6 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowQrModal(false)}
-              className="text-xs"
             >
               סגור
             </Button>
@@ -2558,7 +2549,6 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowCustomGroupModal(false)}
-              className="text-xs"
             >
               ביטול
             </Button>
@@ -2566,7 +2556,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
               type="button"
               size="sm"
               onClick={handleSaveCustomGroup}
-              className="text-xs bg-[#25D366] hover:bg-[#1faa53] text-white font-semibold px-4 gap-1"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 gap-1"
             >
               <Save className="w-3.5 h-3.5 ml-1" />
               {editingCustomGroup ? "שמור שינויים" : "צור קבוצה"}

@@ -52,8 +52,8 @@ export const MonthPicker = ({ current, onSelect, className }: MonthPickerProps) 
                             key={i}
                             variant={isSelected ? "default" : "ghost"}
                             className={cn(
-                                "h-9 text-xs font-normal",
-                                isSelected && "font-bold"
+                                "h-9 font-normal",
+                                isSelected && ""
                             )}
                             onClick={() => {
                                 const d = endOfMonth(

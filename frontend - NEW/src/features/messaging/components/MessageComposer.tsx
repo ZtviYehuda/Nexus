@@ -168,7 +168,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             variant="ghost"
             size="icon"
             onClick={() => fileInputRef.current?.click()}
-            className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground shrink-0 hover:bg-muted/80"
+            className="h-10 w-10 text-muted-foreground hover:text-foreground shrink-0 hover:bg-muted/80"
           >
             <Paperclip className="w-4 h-4" />
           </Button>
@@ -189,7 +189,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             type="button"
             onClick={handleSend}
             disabled={(!content.trim() && stagedFiles.length === 0) || isSending || disabled}
-            className="h-10 px-4 rounded-xl font-bold gap-1.5 shrink-0 shadow-xs active:scale-95 transition-all"
+            className="h-10 px-4 gap-1.5 shrink-0"
           >
             <Send className="w-4 h-4" />
             <span className="hidden sm:inline">{editingMessage ? "שמור" : "שלח"}</span>

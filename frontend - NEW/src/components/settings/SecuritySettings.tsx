@@ -180,7 +180,7 @@ export function SecuritySettings({
                 disabled={isResetting}
                 variant="destructive"
                 size="sm"
-                className="h-7 text-[11px] font-bold px-2.5 rounded-lg shrink-0"
+                className="h-7 px-2.5 shrink-0"
               >
                 {isResetting && <Loader2 className="w-3 h-3 ml-1 animate-spin" />}
                 איפוס סיסמה
@@ -199,7 +199,7 @@ export function SecuritySettings({
                 onClick={() => handleConfirmCurrentPassword()}
                 variant="outline"
                 size="sm"
-                className="h-7 text-[11px] font-bold px-2.5 rounded-lg border-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 hover:bg-amber-500/10"
+                className="h-7 px-2.5 border-amber-500/20 text-amber-700 dark:text-amber-400 shrink-0 hover:bg-amber-500/10"
               >
                 דלג הפעם
               </Button>
@@ -240,7 +240,7 @@ export function SecuritySettings({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleCopy(revealedUsername || user?.username || "", "username")}
-                            className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
+                            className="h-8 px-2.5 gap-1 hover:bg-muted"
                           >
                             {copiedField === "username" ? (
                               <>
@@ -278,7 +278,7 @@ export function SecuritySettings({
                             variant="ghost"
                             size="sm"
                             onClick={() => setShowRevealedPassword(!showRevealedPassword)}
-                            className="h-8 px-2 text-xs font-black rounded-lg hover:bg-muted"
+                            className="h-8 px-2 hover:bg-muted"
                             title={showRevealedPassword ? "הסתר סיסמה" : "הצג תווים"}
                           >
                             {showRevealedPassword ? (
@@ -292,7 +292,7 @@ export function SecuritySettings({
                             variant="ghost"
                             size="sm"
                             onClick={() => handleCopy(revealedPassword, "password")}
-                            className="h-8 px-2.5 text-xs font-black gap-1 rounded-lg hover:bg-muted"
+                            className="h-8 px-2.5 gap-1 hover:bg-muted"
                           >
                             {copiedField === "password" ? (
                               <>
@@ -325,7 +325,7 @@ export function SecuritySettings({
                       variant="ghost"
                       size="sm"
                       onClick={handleLock}
-                      className="h-8 text-xs font-black text-muted-foreground hover:text-foreground gap-1.5 rounded-lg hover:bg-muted"
+                      className="h-8 text-muted-foreground hover:text-foreground gap-1.5 hover:bg-muted"
                     >
                       <Lock className="w-3.5 h-3.5" />
                       <span>נעל מחדש עכשיו</span>
@@ -344,7 +344,7 @@ export function SecuritySettings({
                   extra={
                     <button
                       onClick={onForgotPassword}
-                      className="text-[10px] font-black text-primary/60 hover:text-primary transition-colors pr-1"
+                      className="text-[10px] font-semibold text-primary/60 hover:text-primary transition-colors pr-1"
                     >
                       שכחתי?
                     </button>
@@ -377,7 +377,7 @@ export function SecuritySettings({
                     setIsVerifyDialogOpen(true);
                   }}
                   title="הצגת שם המשתמש והסיסמה הנוכחיים (דורש אימות סיסמה)"
-                  className="h-11 px-4 rounded-xl gap-2 font-bold text-sm border-border/60 hover:bg-primary/5 hover:border-primary/30 shrink-0"
+                  className="h-10 px-4 gap-2 border-border/60 hover:bg-primary/5 hover:border-primary/30 shrink-0"
                 >
                   <Eye className="w-4 h-4 text-primary" aria-hidden="true" />
                   <span>הצג פרטי כניסה</span>
@@ -468,7 +468,7 @@ export function SecuritySettings({
               <div className="flex flex-row items-center justify-between gap-3">
                 <button
                   onClick={() => setShowPasswords(!showPasswords)}
-                  className="flex items-center gap-1.5 text-xs font-black text-muted-foreground hover:text-primary transition-all group shrink-0"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-all group shrink-0"
                 >
                   <div className="p-1.5 rounded-lg bg-muted/50 group-hover:bg-primary/10">
                     {showPasswords ? (
@@ -483,7 +483,7 @@ export function SecuritySettings({
                 <Button
                   onClick={handleChangePassword}
                   disabled={isChangingPassword}
-                  className="w-auto flex-1 sm:flex-initial h-11 px-8 rounded-xl font-bold text-sm"
+                  className="w-auto flex-1 sm:flex-initial h-10 px-8"
                 >
                   {isChangingPassword ? (
                     <Loader2 className="w-4 h-4 ml-1.5 animate-spin" />
@@ -530,7 +530,7 @@ export function SecuritySettings({
                     type="button"
                     variant="outline"
                     onClick={() => setShowTermsStatusModal(true)}
-                    className="w-full h-10 rounded-xl text-sm font-bold gap-2 border-border/60 hover:bg-primary/5 cursor-pointer"
+                    className="w-full h-10 gap-2 border-border/60 hover:bg-primary/5"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-primary" />
                     מעקב אישור תקנון משתמשים
@@ -618,7 +618,7 @@ export function SecuritySettings({
               <Button
                 type="submit"
                 disabled={!verifyInputPassword || isVerifying}
-                className="h-10 font-black rounded-xl gap-2 flex-1 sm:flex-initial px-6"
+                className="h-10 gap-2 flex-1 sm:flex-initial px-6"
               >
                 {isVerifying ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -631,7 +631,7 @@ export function SecuritySettings({
                 type="button"
                 variant="outline"
                 onClick={() => setIsVerifyDialogOpen(false)}
-                className="h-10 font-black rounded-xl border-border/60"
+                className="h-10 border-border/60"
               >
                 ביטול
               </Button>

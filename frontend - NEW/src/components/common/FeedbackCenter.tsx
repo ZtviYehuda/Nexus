@@ -335,7 +335,7 @@ export function FeedbackCenter({
             <button
               type="button"
               onClick={onBack || onClose}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted text-xs font-bold text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted/60 hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer select-none"
               title="חזרה למקום הקודם"
             >
               <ArrowRight className="w-3.5 h-3.5" />
@@ -374,10 +374,10 @@ export function FeedbackCenter({
           dir="rtl"
         >
           <div className="px-6 sm:px-8 pt-2 pb-2 shrink-0">
-            <TabsList className="bg-muted/50 p-1 rounded-2xl w-full grid grid-cols-3 h-10 border-0 shadow-none">
+            <TabsList className="w-full grid grid-cols-3">
               <TabsTrigger
                 value="send"
-                className="rounded-xl text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xs flex items-center justify-center gap-2 cursor-pointer border-0"
+                
               >
                 <Send className="w-3.5 h-3.5 scale-x-[-1]" />
                 <span>שליחת פנייה</span>
@@ -385,7 +385,7 @@ export function FeedbackCenter({
 
               <TabsTrigger
                 value="my-tickets"
-                className="rounded-xl text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xs flex items-center justify-center gap-2 cursor-pointer border-0"
+                
               >
                 <Inbox className="w-3.5 h-3.5" />
                 <span>הפניות שלי</span>
@@ -398,7 +398,7 @@ export function FeedbackCenter({
 
               <TabsTrigger
                 value="whats-new"
-                className="rounded-xl text-xs font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-xs flex items-center justify-center gap-2 cursor-pointer border-0"
+                
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>מה חדש?</span>
@@ -521,7 +521,7 @@ export function FeedbackCenter({
                         variant="ghost"
                         size="icon"
                         onClick={removeScreenshot}
-                        className="h-7 w-7 text-destructive hover:bg-destructive/10 rounded-lg"
+                        className="h-7 w-7 text-destructive hover:bg-destructive/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>
@@ -542,7 +542,7 @@ export function FeedbackCenter({
                 <Button
                   onClick={handleSubmit}
                   disabled={isSubmitting || isUploadingImage || !description.trim()}
-                  className="sm:w-auto px-7 h-10 rounded-xl font-bold text-xs sm:text-sm bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/20 gap-2 cursor-pointer transition-all active:scale-[0.99]"
+                  className="sm:w-auto px-7 h-10 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
                 >
                   {isSubmitting || isUploadingImage ? (
                     <>
@@ -585,7 +585,7 @@ export function FeedbackCenter({
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab("send")}
-                    className="rounded-xl font-bold text-xs mt-1"
+                    className="mt-1"
                   >
                     שלח פנייה ראשונה
                   </Button>

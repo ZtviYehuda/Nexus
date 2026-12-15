@@ -254,7 +254,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
           <Button
             type="button"
             onClick={handleAccept}
-            className="w-full sm:w-auto px-6 h-10 font-bold text-xs sm:text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-sm"
+            className="w-full sm:w-auto px-6 h-10 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             קראתי ואישרתי את התקנון
           </Button>

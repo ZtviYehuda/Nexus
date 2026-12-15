@@ -1,0 +1,19 @@
+# Keeps local dependencies, secrets and data out of the images
+.git
+.vercel
+.kiro
+.agents
+**/node_modules
+**/dist
+**/venv
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/.env.local
+**/*.key
+**/*.crt
+**/*.pem
+**/*.log
+**/whatsapp_auth
+backend/app/uploads

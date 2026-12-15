@@ -6,21 +6,16 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Info, Download, ArrowRight, Layers, Check } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, ArrowRight, Download, Info, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { WhatsAppButton } from "@/components/common/WhatsAppButton";
 import { format } from "date-fns";
+import { BarRow, DashboardCard, DashboardCardHeader, DashboardEmpty, DashboardLoading, dashboardStyles } from "./DashboardCard";
+
+/** Below this share of available people a unit is flagged */
+const LOW_AVAILABILITY = 50;
 
 interface ComparisonStat {
   unit_id: number;
@@ -136,227 +131,101 @@ export const StatsComparisonCard = forwardRef(function StatsComparisonCard(
         ? (data as any).data
         : [];
 
+  const isUnitSelected = (id: number) => selectedUnitIds.includes(id) || selectedUnitId === id;
+  const hasSelection = safeData.some((item: ComparisonStat) => isUnitSelected(item.unit_id));
+
   return (
-    <Card
-      ref={cardRef}
-      id="stats-comparison-card"
-      className={cn(
-        "bg-card/70 dark:bg-card/50 backdrop-blur-md text-card-foreground rounded-2xl border border-border/60 shadow-xs flex flex-col overflow-hidden h-full relative transition-all",
-        className,
-      )}
-    >
+    <DashboardCard ref={cardRef} id="stats-comparison-card" bare={compact} className={className}>
       {!hideHeader && (
-        <CardHeader className="px-4 sm:px-6 py-3 sm:py-0 sm:h-[70px] flex flex-row items-center justify-between space-y-0 border-b border-border/40 gap-3">
-          <div className="space-y-1 min-w-0 flex-1">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Layers className="w-4 h-4" />
-              </div>
-              <CardTitle className="text-sm sm:text-base font-bold text-foreground tracking-tight truncate shrink-0">
-                השוואת כוח אדם
-              </CardTitle>
-              {filterTags.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  {filterTags.map((tag, idx) => (
-                    <Badge
-                      key={idx}
-                      variant="outline"
-                      className="text-[9px] h-5 px-2 font-bold bg-primary/10 text-primary border-primary/20 backdrop-blur-sm whitespace-nowrap rounded-md"
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-              <TooltipProvider>
-                <Tooltip delayDuration={300}>
-                  <TooltipTrigger asChild>
-                    <Info className="w-3.5 h-3.5 text-muted-foreground/70 hover:text-foreground cursor-help shrink-0" />
-                  </TooltipTrigger>
-                  <TooltipContent
-                    className="max-w-[240px] text-right text-xs"
-                    dir="rtl"
-                  >
-                    מציג את יחסי הנוכחות והזמינות המבצעית בכל מחלקה ומדור. ניתן
-                    ללחוץ על יחידה לקידוח פנימה.
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-
-            <CardDescription className="text-xs text-muted-foreground truncate">
-              {unitName} • {format(selectedDate, "dd/MM/yyyy")}
-            </CardDescription>
-          </div>
-
-          <div className="flex items-center gap-1.5 no-export shrink-0">
+        <DashboardCardHeader
+          title="השוואת כוח אדם"
+          subtitle={`${unitName} · ${format(selectedDate, "dd/MM/yyyy")}`}
+          tags={filterTags.filter((tag) => tag !== unitName)}
+          titleAddon={
+            <TooltipProvider>
+              <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                  <button type="button" aria-label="מידע על הכרטיס" className="no-export text-muted-foreground/70 hover:text-foreground cursor-help">
+                    <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[240px] text-right text-xs" dir="rtl">
+                  אחוז הזמינים בכל יחידה. לחיצה על יחידה מסננת את הלוח לפיה.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          }
+        >
+          <div className="no-export flex items-center">
             {canGoBack && onGoBack && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onGoBack}
-                className="h-8 px-2.5 text-xs font-bold text-primary bg-primary/5 hover:bg-primary/10 border-primary/20 rounded-lg transition-all flex items-center gap-1.5"
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-                <span>חזרה</span>
-              </Button>
+              <button type="button" onClick={onGoBack} className={cn(dashboardStyles.textButton, dashboardStyles.focusRing)}>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                חזרה
+              </button>
             )}
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground hover:text-foreground rounded-lg transition-all hidden sm:flex"
+            <button
+              type="button"
               onClick={handleDownload}
               title="הורדה כתמונה"
+              aria-label="הורדה כתמונה"
+              className={cn(dashboardStyles.iconButton, dashboardStyles.focusRing, "hidden sm:flex")}
             >
-              <Download className="h-4 w-4" />
-            </Button>
-
+              <Download className="w-4 h-4" aria-hidden="true" />
+            </button>
             <WhatsAppButton
               onClick={handleWhatsAppShare}
-              variant="outline"
-              className="h-8 w-8 p-0 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 hidden sm:flex"
+              variant="ghost"
+              title="שיתוף בוואטסאפ"
+              className={cn(dashboardStyles.iconButton, "hidden sm:flex")}
               skipDirectLink={true}
             />
           </div>
-        </CardHeader>
+        </DashboardCardHeader>
       )}
 
-      <CardContent className="flex-1 flex flex-col overflow-y-auto no-scrollbar p-4 sm:p-6">
-        {loading && safeData.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-12 space-y-3 text-center">
-            <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-            <p className="text-xs font-semibold text-muted-foreground">
-              טוען נתונים ארגוניים...
-            </p>
-          </div>
-        ) : safeData.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-12 space-y-2 text-center text-muted-foreground">
-            <p className="text-xs font-semibold">אין נתוני השוואה להצגה</p>
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "flex flex-col flex-1 w-full",
-              safeData.length === 1 && "justify-center py-4",
-              safeData.length === 2 && "justify-around py-3 gap-6",
-              (safeData.length === 3 || safeData.length === 4) && "justify-between py-1 gap-4 sm:gap-6",
-              safeData.length > 4 && "gap-3.5 py-1"
-            )}
-          >
-            {safeData.map((item: ComparisonStat) => {
-              const availability =
-                item.total_count > 0
-                  ? Math.round((item.present_count / item.total_count) * 100)
-                  : 0;
+      {loading && safeData.length === 0 ? (
+        <DashboardLoading label="טוען נתונים ארגוניים..." />
+      ) : safeData.length === 0 ? (
+        <DashboardEmpty icon={Layers} title="אין נתוני השוואה להצגה" />
+      ) : (
+        <div className="flex-1 flex flex-col px-2 pt-2.5 pb-2.5 sm:px-3 sm:pt-3.5 sm:pb-4 overflow-y-auto no-scrollbar">
+          {safeData.map((item: ComparisonStat) => {
+            const isEmpty = item.total_count === 0;
+            const availability = isEmpty ? 0 : Math.round((item.present_count / item.total_count) * 100);
+            const isLow = !isEmpty && availability < LOW_AVAILABILITY;
+            const selected = isUnitSelected(item.unit_id);
 
-              const isClickable = !!onUnitClick && item.level !== "employee";
-              const isSelected =
-                (selectedUnitIds && selectedUnitIds.includes(item.unit_id)) ||
-                selectedUnitId === item.unit_id;
-
-              const getStatusColor = (pct: number) => {
-                if (pct >= 70) {
-                  return {
-                    bar: "bg-emerald-500",
-                    badge:
-                      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-                  };
-                }
-                if (pct >= 50) {
-                  return {
-                    bar: "bg-amber-500",
-                    badge:
-                      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-                  };
-                }
-                return {
-                  bar: "bg-red-500",
-                  badge:
-                    "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
-                };
-              };
-
-              const statusStyle = getStatusColor(availability);
-
-              return (
-                <div
-                  key={item.unit_id}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (isClickable) {
-                      onUnitClick(item.unit_id, item.level);
-                    } else if (item.level === "employee") {
-                      openProfile(item.unit_id);
-                    }
-                  }}
-                  className={cn(
-                    "group rounded-xl border transition-all duration-200",
-                    "bg-card/50 hover:bg-accent/40 hover:border-border/80",
-                    safeData.length <= 4 ? "p-3.5 sm:p-4" : "p-3",
-                    isClickable && "cursor-pointer active:scale-[0.99]",
-                    isSelected
-                      ? "bg-primary/[0.08] dark:bg-primary/[0.14] border-primary/60 ring-2 ring-primary/25 shadow-xs"
-                      : "border-border/40",
-                  )}
-                >
-                  <div className="flex items-center justify-between text-xs sm:text-sm font-semibold mb-2.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {isSelected && (
-                        <Check className="w-3.5 h-3.5 text-primary shrink-0 animate-in fade-in zoom-in duration-150" />
-                      )}
-                      <span
-                        className={cn(
-                          "truncate transition-colors",
-                          isSelected ? "text-primary font-bold" : "group-hover:text-primary",
-                        )}
-                      >
-                        {item.unit_name}
+            return (
+              <BarRow
+                key={item.unit_id}
+                label={
+                  <>
+                    <span className="truncate">{item.unit_name}</span>
+                    {isLow && (
+                      <span className="flex items-center text-destructive shrink-0" title="זמינות נמוכה">
+                        <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="sr-only">זמינות נמוכה</span>
                       </span>
-                      {item.level && item.level !== "department" && (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] px-1.5 py-0 h-4 border-border/60 text-muted-foreground"
-                        >
-                          {item.level === "section" ? "מדור" : "חוליה"}
-                        </Badge>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="text-xs text-muted-foreground tabular-nums font-medium">
-                        {item.present_count} / {item.total_count}
-                      </span>
-                      <Badge
-                        variant="secondary"
-                        className={cn(
-                          "text-[11px] font-black px-2 py-0.5 rounded-md tabular-nums border",
-                          statusStyle.badge,
-                        )}
-                      >
-                        {availability}%
-                      </Badge>
-                    </div>
-                  </div>
-
-                  {/* Clean Modern Progress Track */}
-                  <div className="w-full h-2.5 bg-muted/60 dark:bg-muted/40 rounded-full overflow-hidden">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-700",
-                        statusStyle.bar,
-                      )}
-                      style={{
-                        width: `${Math.max(availability, availability > 0 ? 4 : 0)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                    )}
+                  </>
+                }
+                detail={isEmpty ? "אין שוטרים" : `${item.present_count} מתוך ${item.total_count}`}
+                value={isEmpty ? "–" : `${availability}%`}
+                percent={availability}
+                selected={selected}
+                dimmed={hasSelection && !selected}
+                onClick={
+                  item.level === "employee"
+                    ? () => openProfile(item.unit_id)
+                    : onUnitClick
+                    ? () => onUnitClick(item.unit_id, item.level)
+                    : undefined
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+    </DashboardCard>
   );
 });

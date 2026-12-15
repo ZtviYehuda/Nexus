@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 from flask_jwt_extended import create_access_token
 
 from app.modules.workforce.encryption import encrypt_value, generate_blind_index
-from app.modules.workforce.schemas import EmployeeResponse
+from app.modules.workforce.schemas import EmployeeCreateRequest, EmployeeResponse, EmployeeUpdateRequest
 from app.core.authorization import ScopeType
 
 @pytest.fixture
@@ -184,6 +184,33 @@ def test_create_employee_unauthorized_scope(client, mock_db, app, effective_scop
             audit_logged = True
             break
     assert audit_logged is True
+
+@pytest.mark.parametrize("units,expected", [
+    ({"department_id": 3, "section_id": 302, "team_id": 3006}, "00000000-0000-0000-0000-000000003006"),
+    ({"department_id": 3, "section_id": "302", "team_id": None}, "00000000-0000-0000-0000-000000000302"),
+    ({"department_id": 3}, "00000000-0000-0000-0000-000000000003"),
+    ({"org_unit_id": "unit-uuid-555"}, "unit-uuid-555"),
+    ({}, None),
+])
+@pytest.mark.parametrize("model", [EmployeeCreateRequest, EmployeeUpdateRequest])
+def test_chosen_unit_is_used(model, units, expected):
+    assert model(first_name="John", last_name="Doe", **units).org_unit_id == expected
+
+@pytest.mark.parametrize("units,status", [
+    ({"department_id": 3, "section_id": 302, "team_id": 3006}, 201),
+    ({"department_id": 3, "section_id": 302, "team_id": 3007}, 403),  # another team
+    ({}, 403),  # no unit means the headquarters
+])
+def test_create_employee_in_chosen_team(client, mock_db, app, effective_scope, units, status):
+    team = "00000000-0000-0000-0000-000000003006"
+    effective_scope([team])
+    with app.app_context():
+        token = create_access_token(identity="user-uuid-123", additional_claims={"tenant_id": "tenant-uuid-456"})
+    response = client.post("/api/workforce/employees", json={"first_name": "John", "last_name": "Doe", **units},
+                           headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == status
+    inserts = [params for q, params in mock_db.query_history if "insert into workforce.employees" in q.lower()]
+    assert [params[3] for params in inserts] == ([team] if status == 201 else [])
 
 def test_get_employee_authorized(client, mock_db, app):
     """Test viewing an employee in authorized scope decrypts PII and creates VIEW audit logs."""

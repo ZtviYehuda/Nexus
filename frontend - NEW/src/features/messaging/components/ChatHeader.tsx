@@ -50,7 +50,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
             variant="ghost"
             size="icon"
             onClick={onBack}
-            className="md:hidden h-9 w-9 rounded-xl shrink-0"
+            className="md:hidden h-9 w-9 shrink-0"
           >
             <ArrowRight className="w-4 h-4" />
           </Button>
@@ -80,7 +80,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           variant="ghost"
           size="icon"
           onClick={onOpenSearch}
-          className="h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground"
+          className="h-9 w-9 text-muted-foreground hover:text-foreground"
         >
           <Search className="w-4 h-4" />
         </Button>
@@ -89,7 +89,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
           variant="ghost"
           size="icon"
           onClick={onOpenDetails}
-          className="h-9 w-9 rounded-xl text-muted-foreground hover:text-foreground"
+          className="h-9 w-9 text-muted-foreground hover:text-foreground"
         >
           <Info className="w-4 h-4" />
         </Button>

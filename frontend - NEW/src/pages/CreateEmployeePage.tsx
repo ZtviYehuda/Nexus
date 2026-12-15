@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -453,7 +454,7 @@ const PersonalFormTab = ({
         <Button
           type="button"
           onClick={onNext}
-          className="h-9 px-4 rounded-lg font-semibold text-xs gap-1.5 shadow-xs"
+          className="h-9 px-4 gap-1.5"
         >
           <span>המשך לשלב הבא</span>
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -937,7 +938,7 @@ const ProfessionalFormTab = ({
           type="button"
           variant="outline"
           onClick={onBack}
-          className="h-9 px-3.5 rounded-lg font-semibold border-border/60 text-xs gap-1.5"
+          className="h-9 px-3.5 border-border/60 gap-1.5"
         >
           <ArrowRight className="w-3.5 h-3.5" />
           <span>חזור לפרטים אישיים</span>
@@ -947,7 +948,7 @@ const ProfessionalFormTab = ({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="h-9 px-5 rounded-lg font-semibold text-xs gap-1.5 shadow-xs"
+          className="h-9 px-5 gap-1.5"
         >
           {saving ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1207,32 +1208,7 @@ export default function CreateEmployeePage() {
       (payload as any).commands_department_id = null;
     }
 
-    let generatedCreds = null;
-    const isCmd = payload.is_commander || payload.is_admin;
-
-    if (isCmd && !payload.username) {
-      const existingUsernames = (employees || [])
-        .map((e: any) => e.username || e.user_name || "")
-        .filter(Boolean);
-
-      const generatedUsername = generateUniqueUsername(
-        formData.first_name || "",
-        formData.last_name || "",
-        existingUsernames,
-      );
-
-      const generatedPassword = Math.floor(
-        100000 + Math.random() * 900000,
-      ).toString();
-
-      generatedCreds = {
-        user: generatedUsername,
-        pass: generatedPassword,
-      };
-      payload.username = generatedCreds.user;
-      payload.password = generatedCreds.pass;
-      (payload as any).must_change_password = true;
-    } else if (!payload.username) {
+    if (!payload.username) {
       const existingUsernames = (employees || [])
         .map((e: any) => e.username || e.user_name || "")
         .filter(Boolean);
@@ -1244,26 +1220,29 @@ export default function CreateEmployeePage() {
       );
     }
 
-    const success = await createEmployee(payload);
+    const result = await createEmployee(payload);
     setSaving(false);
 
-    if (success) {
-      sessionStorage.removeItem(DRAFT_KEY);
-      localStorage.removeItem(DRAFT_KEY);
-      setHasDraft(false);
-      if (generatedCreds) {
-        setCreatedCredentials({
-          name:
-            formData.dominant_name ||
-            `${formData.first_name || ""} ${formData.last_name || ""}`.trim(),
-          user: generatedCreds.user,
-          pass: generatedCreds.pass,
-          phone: formData.phone_number || "",
-        });
-      } else {
-        toast.success("השוטר נוצר בהצלחה");
-        navigate("/employees");
-      }
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+
+    sessionStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(DRAFT_KEY);
+    setHasDraft(false);
+    if (result.account) {
+      setCreatedCredentials({
+        name:
+          formData.dominant_name ||
+          `${formData.first_name || ""} ${formData.last_name || ""}`.trim(),
+        user: result.account.username,
+        pass: result.account.temporary_password,
+        phone: formData.phone_number || "",
+      });
+    } else {
+      toast.success("השוטר נוצר בהצלחה");
+      navigate("/employees");
     }
   };
 
@@ -1317,15 +1296,15 @@ export default function CreateEmployeePage() {
         </div>
 
         {/* Center: Segmented Control Tabs */}
-        <div className="flex items-center bg-muted/50 p-1 rounded-xl border border-border/50">
+        <div className={cn(pageStyles.tabs, "mx-0")}>
           <button
             type="button"
             onClick={() => setActiveTab("personal")}
             className={cn(
-              "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer",
+              pageStyles.tab, "justify-center",
               activeTab === "personal"
-                ? "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground",
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive,
             )}
           >
             <User className="w-3.5 h-3.5" />
@@ -1335,10 +1314,10 @@ export default function CreateEmployeePage() {
             type="button"
             onClick={() => setActiveTab("professional")}
             className={cn(
-              "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all cursor-pointer",
+              pageStyles.tab, "justify-center",
               activeTab === "professional"
-                ? "bg-background text-foreground shadow-xs font-semibold"
-                : "text-muted-foreground hover:text-foreground",
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive,
             )}
           >
             <Shield className="w-3.5 h-3.5" />
@@ -1361,7 +1340,7 @@ export default function CreateEmployeePage() {
                 variant="ghost"
                 size="sm"
                 onClick={clearDraft}
-                className="h-8 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 px-2"
+                className="h-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 px-2"
               >
                 נקה טיוטה
               </Button>
@@ -1369,7 +1348,7 @@ export default function CreateEmployeePage() {
           )}
 
           <Button
-            className="h-8.5 px-4 rounded-lg font-semibold text-xs gap-1.5 shadow-xs"
+            className="h-8 px-4 gap-1.5"
             onClick={handleSubmit}
             disabled={saving}
           >
@@ -1469,7 +1448,7 @@ export default function CreateEmployeePage() {
                     variant="outline"
                     size="icon"
                     title="העתק הודעה מסודרת"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת כוח האדם.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
                       navigator.clipboard.writeText(msg);
@@ -1499,7 +1478,7 @@ export default function CreateEmployeePage() {
                     variant="outline"
                     size="icon"
                     title="העתק הודעה מסודרת"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       const msg = `שלום ${createdCredentials?.name || ""},\nנוצר לך חשבון חדש למערכת Nexus.\n\nשם משתמש: ${createdCredentials?.user || ""}\nסיסמה: ${createdCredentials?.pass || ""}\n\n* בחיבור הראשון המערכת תדרוש ממך להחליף סיסמה.`;
                       navigator.clipboard.writeText(msg);
@@ -1526,7 +1505,7 @@ export default function CreateEmployeePage() {
                   toast.success("הודעת פרטי הגישה הועתקה בהצלחה");
                   setTimeout(() => setCopiedField(""), 2000);
                 }}
-                className="w-full h-10 rounded-xl border-dashed border-primary/40 hover:border-primary text-primary hover:bg-primary/5 font-bold transition-all gap-2"
+                className="w-full h-10 border-dashed border-primary/40 hover:border-primary text-primary hover:bg-primary/5 gap-2"
               >
                 {copiedField === "full" ? (
                   <>
@@ -1575,7 +1554,7 @@ export default function CreateEmployeePage() {
                   toast.success("פותח צ'אט בוואטסאפ...");
                   navigate("/employees");
                 }}
-                className="w-full h-10 rounded-xl text-base font-black bg-[#25D366] hover:bg-[#128C7E] text-white transition-all gap-2"
+                className="w-full h-10 bg-emerald-600 hover:bg-[#128C7E] text-white gap-2"
               >
                 <MessageCircle className="w-5 h-5" />
                 שתף פרטים בוואטסאפ
@@ -1583,7 +1562,7 @@ export default function CreateEmployeePage() {
               <Button
                 variant="ghost"
                 onClick={() => navigate("/employees")}
-                className="w-full h-10 rounded-xl font-bold text-muted-foreground hover:bg-muted"
+                className="w-full h-10 text-muted-foreground hover:bg-muted"
               >
                 סגור וחזור לרשימה
               </Button>

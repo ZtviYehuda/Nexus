@@ -1,16 +1,15 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 import logging
-import threading
-from datetime import datetime, timezone
 
-from app.database.connection import get_db_connection
 from app.core.webpush_service import (
     delete_push_subscription,
     get_or_create_vapid_keys,
     save_push_subscription,
     send_push_to_user,
 )
+from app.modules.notifications import chat_service
+from app.modules.notifications.chat_service import ChatError
 from app.modules.notifications.repositories import NotificationRepository
 from app.modules.notifications.services import NotificationService
 from app.modules.notifications.schemas import NotificationResponse
@@ -27,54 +26,17 @@ notif_service = NotificationService(notification_repo=notif_repo)
 
 
 def _get_aliases(identifier: str):
-    """Resolves all database aliases (user_id, username, employee_id, and support aliases)."""
-    aliases = {str(identifier).lower()}
-    if str(identifier).lower() in ["1", "admin", "admin-support", "691b0694-1c0f-49de-9213-1f4ed4ea2936"]:
-        aliases.update(["1", "admin", "admin-support", "691b0694-1c0f-49de-9213-1f4ed4ea2936"])
+    """Every id (user id, username, employee id, support aliases) of one person, in lower case."""
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT u.id, u.username, e.id, e.employee_number
-                    FROM security.users u
-                    LEFT JOIN workforce.employees e ON e.user_id = u.id OR e.employee_number::text = u.username
-                    WHERE u.id::text = %s OR u.username = %s OR e.id::text = %s OR e.employee_number = %s;
-                """, (str(identifier), str(identifier), str(identifier), str(identifier)))
-                for r in cur.fetchall():
-                    for item in r:
-                        if item:
-                            aliases.add(str(item).lower())
+        return tuple(chat_service.get_aliases(identifier))
     except Exception as e:
         logger.error(f"Error resolving aliases for {identifier}: {e}")
-    return tuple(aliases)
+        return (str(identifier).lower(),)
 
 
-def _get_user_info(user_id: str):
-    """Helper to fetch sender's first and last name."""
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT u.id, u.username, e.first_name, e.last_name, e.id
-                    FROM security.users u
-                    LEFT JOIN workforce.employees e ON e.user_id = u.id OR e.employee_number::text = u.username
-                    WHERE u.id::text = %s OR u.username = %s;
-                """, (str(user_id), str(user_id)))
-                row = cur.fetchone()
-                if row:
-                    u_id, username, e_first, e_last, e_id = row
-                    first = e_first or username or "משתמש"
-                    last = e_last or ""
-                    return {
-                        "first_name": first,
-                        "last_name": last,
-                        "user_id": str(u_id),
-                        "emp_id": str(e_id) if e_id else str(u_id),
-                        "is_admin": (username == "admin" or str(u_id) == "691b0694-1c0f-49de-9213-1f4ed4ea2936")
-                    }
-    except Exception as e:
-        logger.error(f"Error fetching user info for {user_id}: {e}")
-    return {"first_name": "משתמש", "last_name": "", "user_id": str(user_id), "emp_id": str(user_id), "is_admin": False}
+def _chat_failure(message: str, error: Exception):
+    logger.error(f"{message}: {error}", exc_info=True)
+    return jsonify({"error": message}), 500
 
 
 @notifications_bp.route("/notifications", methods=["GET"])
@@ -125,210 +87,67 @@ def mark_all_read():
 
 
 @notifications_bp.route("/notifications/send", methods=["POST"])
-@jwt_required(optional=True)
+@jwt_required()
 def send_chat_notification():
-    """Endpoint for sending chat / direct / group notifications."""
+    """Sends a direct or group message."""
+    data = request.get_json(silent=True) or {}
+    recipient_ids = list(data.get("recipient_ids") or [])
+    if data.get("recipient_id"):
+        recipient_ids.append(data["recipient_id"])
     try:
-        user_id = get_jwt_identity() or "default-user"
-        claims = get_jwt() if get_jwt_identity() else {}
-        tenant_id = claims.get("tenant_id") or "default-tenant"
-        data = request.get_json() or {}
-
-        title = data.get("title") or "הודעה חדשה בצ'אט"
-        description = data.get("description") or data.get("message") or ""
-        
-        recipient_id = data.get("recipient_id")
-        recipient_ids = data.get("recipient_ids") or []
-        if recipient_id and str(recipient_id) not in [str(r) for r in recipient_ids]:
-            recipient_ids.append(recipient_id)
-
-        if not recipient_ids or not description.strip():
-            return jsonify({"error": "Missing recipients or description"}), 400
-
-        sender_info = _get_user_info(user_id)
-        sender_first = sender_info.get("first_name", "")
-        sender_last = sender_info.get("last_name", "")
-        effective_sender_id = sender_info.get("user_id") or str(user_id)
-
-        created_records = []
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                for rec_id in recipient_ids:
-                    # If sending to support team (1 / admin), normalize recipient_id
-                    rec_str = str(rec_id)
-                    cur.execute("""
-                        INSERT INTO core.chat_messages (
-                            tenant_id, sender_id, sender_first, sender_last, recipient_id, title, description, created_at
-                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
-                        RETURNING id, sender_id, recipient_id, title, description, created_at, sender_first, sender_last;
-                    """, (
-                        str(tenant_id), str(effective_sender_id), sender_first, sender_last,
-                        rec_str, title, description.strip()
-                    ))
-                    row = cur.fetchone()
-                    if row:
-                        created_records.append({
-                            "id": row[0],
-                            "sender_id": row[1],
-                            "recipient_id": row[2],
-                            "title": row[3],
-                            "description": row[4],
-                            "created_at": row[5].isoformat() if hasattr(row[5], "isoformat") else str(row[5]),
-                            "sender_first": row[6],
-                            "sender_last": row[7]
-                        })
-                conn.commit()
-
-        # Dispatch real Web Push in background for recipients with installed PWA/push permissions
-        def _dispatch_push():
-            for rec_id in recipient_ids:
-                try:
-                    aliases = list(_get_aliases(str(rec_id)))
-                    send_push_to_user(
-                        aliases,
-                        title=title,
-                        body=description.strip(),
-                        url="/messaging?tab=messages",
-                        tag=f"chat-{effective_sender_id}",
-                    )
-                except Exception as push_err:
-                    logger.warning(f"Background push failed for {rec_id}: {push_err}")
-
-        threading.Thread(target=_dispatch_push, daemon=True).start()
-
-        return jsonify({"success": True, "data": created_records, "message": "ההודעה נשלחה בהצלחה"}), 200
+        sent = chat_service.send_message(
+            user_id=str(get_jwt_identity()),
+            tenant_id=get_jwt().get("tenant_id") or "default-tenant",
+            recipient_ids=recipient_ids,
+            text=str(data.get("description") or data.get("message") or ""),
+            title=data.get("title"),
+        )
+    except ChatError as e:
+        return jsonify({"error": e.message}), e.status
     except Exception as e:
-        logger.error(f"Error sending chat message: {e}", exc_info=True)
-        return jsonify({"error": f"Failed to send notification: {str(e)}"}), 500
-
-
-@notifications_bp.route("/notifications/messages/conversation/<recipient_id>", methods=["GET"])
-@jwt_required(optional=True)
-def get_chat_conversation(recipient_id):
-    """Fetches full conversation message history between current user and specified recipient."""
-    try:
-        user_id = get_jwt_identity() or "default-user"
-        claims = get_jwt() if get_jwt_identity() else {}
-        tenant_id = claims.get("tenant_id") or "default-tenant"
-
-        user_aliases = _get_aliases(user_id)
-        recipient_aliases = _get_aliases(recipient_id)
-
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                # Mark incoming unread messages in this conversation as read
-                cur.execute("""
-                    UPDATE core.chat_messages
-                    SET read_at = NOW()
-                    WHERE LOWER(recipient_id) IN %s
-                      AND LOWER(sender_id) IN %s
-                      AND read_at IS NULL;
-                """, (user_aliases, recipient_aliases))
-                conn.commit()
-
-                cur.execute("""
-                    SELECT id, sender_id, recipient_id, title, description, created_at, sender_first, sender_last
-                    FROM core.chat_messages
-                    WHERE (
-                        (LOWER(sender_id) IN %s AND LOWER(recipient_id) IN %s)
-                        OR 
-                        (LOWER(sender_id) IN %s AND LOWER(recipient_id) IN %s)
-                    )
-                    ORDER BY created_at ASC;
-                """, (user_aliases, recipient_aliases, recipient_aliases, user_aliases))
-                rows = cur.fetchall()
-
-                messages = []
-                for row in rows:
-                    messages.append({
-                        "id": row[0],
-                        "sender_id": row[1],
-                        "recipient_id": row[2],
-                        "title": row[3],
-                        "description": row[4],
-                        "created_at": row[5].isoformat() if hasattr(row[5], "isoformat") else str(row[5]),
-                        "sender_first": row[6] or "",
-                        "sender_last": row[7] or ""
-                    })
-
-                return jsonify(messages), 200
-    except Exception as e:
-        logger.error(f"Error fetching conversation for recipient {recipient_id}: {e}", exc_info=True)
-        return jsonify([]), 200
+        return _chat_failure("שליחת ההודעה נכשלה", e)
+    return jsonify({"success": True, "data": sent, "message": "ההודעה נשלחה בהצלחה"}), 200
 
 
 @notifications_bp.route("/notifications/messages", methods=["GET"])
-@jwt_required(optional=True)
+@jwt_required()
 def list_user_messages_overview():
-    """Returns conversation summaries (last message and unread count) for all contacts."""
+    """One entry per conversation: who it is with, the last message and the unread count."""
     try:
-        user_id = get_jwt_identity() or "default-user"
-        user_aliases = _get_aliases(user_id)
-
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT id, sender_id, recipient_id, title, description, created_at, read_at
-                    FROM core.chat_messages
-                    WHERE LOWER(sender_id) IN %s OR LOWER(recipient_id) IN %s
-                    ORDER BY created_at DESC;
-                """, (user_aliases, user_aliases))
-                rows = cur.fetchall()
-
-                conversations = {}
-                for row in rows:
-                    m_id, s_id, r_id, title, desc, created_at, read_at = row
-                    is_incoming = str(r_id).lower() in user_aliases
-                    partner_id = str(s_id) if is_incoming else str(r_id)
-
-                    # Normalize support / admin aliases so they map consistently
-                    if partner_id.lower() in ["1", "admin", "admin-support", "691b0694-1c0f-49de-9213-1f4ed4ea2936"]:
-                        partner_id = "691b0694-1c0f-49de-9213-1f4ed4ea2936"
-
-                    if partner_id not in conversations:
-                        conversations[partner_id] = {
-                            "other_id": partner_id,
-                            "last_message_id": m_id,
-                            "description": desc,
-                            "title": title,
-                            "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at),
-                            "unread_count": 0
-                        }
-
-                    if is_incoming and not read_at:
-                        conversations[partner_id]["unread_count"] += 1
-
-                return jsonify(list(conversations.values())), 200
+        return jsonify(chat_service.list_conversations(str(get_jwt_identity()))), 200
     except Exception as e:
-        logger.error(f"Error fetching messages overview: {e}", exc_info=True)
-        return jsonify([]), 200
+        return _chat_failure("טעינת השיחות נכשלה", e)
+
+
+@notifications_bp.route("/notifications/messages/conversation/<recipient_id>", methods=["GET"])
+@jwt_required()
+def get_chat_conversation(recipient_id):
+    """
+    Messages with one person, oldest first.
+
+    ?limit= returns only the newest ones, ?before_id= the page before a known message.
+    """
+    try:
+        messages = chat_service.get_conversation(
+            str(get_jwt_identity()),
+            recipient_id,
+            limit=request.args.get("limit", chat_service.MAX_PAGE, type=int),
+            before_id=request.args.get("before_id", type=int),
+        )
+        return jsonify(messages), 200
+    except Exception as e:
+        return _chat_failure("טעינת השיחה נכשלה", e)
 
 
 @notifications_bp.route("/notifications/messages/conversation/<recipient_id>", methods=["DELETE"])
-@jwt_required(optional=True)
+@jwt_required()
 def delete_chat_conversation(recipient_id):
     """Clears conversation history between current user and specified recipient."""
     try:
-        user_id = get_jwt_identity() or "default-user"
-        user_aliases = _get_aliases(user_id)
-        recipient_aliases = _get_aliases(recipient_id)
-
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    DELETE FROM core.chat_messages
-                    WHERE (
-                        (LOWER(sender_id) IN %s AND LOWER(recipient_id) IN %s)
-                        OR 
-                        (LOWER(sender_id) IN %s AND LOWER(recipient_id) IN %s)
-                    );
-                """, (user_aliases, recipient_aliases, recipient_aliases, user_aliases))
-                conn.commit()
-
+        chat_service.delete_conversation(str(get_jwt_identity()), recipient_id)
         return jsonify({"success": True, "message": "Conversation history deleted"}), 200
     except Exception as e:
-        logger.error(f"Error deleting conversation with {recipient_id}: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+        return _chat_failure("מחיקת השיחה נכשלה", e)
 
 
 @notifications_bp.route("/notifications/push/vapid-public-key", methods=["GET"])

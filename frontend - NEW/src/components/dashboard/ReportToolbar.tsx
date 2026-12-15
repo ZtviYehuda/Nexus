@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,7 @@ export function ReportDatePicker({
         <Button
           variant="outline"
           className={cn(
-            "h-8 sm:h-9 px-3.5 bg-card dark:bg-card/80 hover:bg-accent/60 border border-border/50 rounded-xl transition-all gap-2 text-xs font-bold shadow-xs text-foreground shrink-0 whitespace-nowrap min-w-fit active:scale-95 cursor-pointer",
+            "px-2.5 sm:px-3 shrink-0 min-w-fit",
             viewMode === "custom" && "border-primary/50 text-primary ring-1 ring-primary/20",
             className
           )}
@@ -148,9 +149,9 @@ export function ReportToolbar({
   hideDatePicker = false,
 }: ReportToolbarProps) {
   return (
-    <div className="w-full flex items-center justify-between gap-3">
+    <div className="w-full flex flex-wrap items-center justify-between gap-2">
       {/* Clean Segmented Pill Container */}
-      <div className="flex items-center bg-muted/60 dark:bg-muted/40 p-1 rounded-xl gap-1 shrink-0">
+      <div className={cn(pageStyles.tabs, "mx-0 gap-1.5 sm:gap-2")}>
         {PERIODS.map((tab) => {
           const isActive = viewMode === tab.id;
           return (
@@ -159,10 +160,10 @@ export function ReportToolbar({
               type="button"
               onClick={() => onViewModeChange(tab.id as any)}
               className={cn(
-                "px-3 sm:px-4 py-1.5 text-xs font-bold rounded-lg transition-all text-center cursor-pointer select-none whitespace-nowrap",
+                pageStyles.tab, "justify-center px-2.5 sm:px-3",
                 isActive
-                  ? "bg-card dark:bg-card text-foreground shadow-xs font-black"
-                  : "text-muted-foreground hover:text-foreground hover:bg-background/30"
+                  ? pageStyles.tabActive
+                  : pageStyles.tabInactive
               )}
             >
               {tab.label}

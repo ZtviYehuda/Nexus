@@ -133,8 +133,8 @@ export function useNotifications() {
   useEffect(() => {
     isInitialLoadRef.current = true;
     fetchAlerts(false);
-    // Refresh every 3 seconds for live real-time updates silently in background
-    const interval = setInterval(() => fetchAlerts(true), 3000);
+    // Silent refresh; background tabs wait for the focus event below
+    const interval = setInterval(() => !document.hidden && fetchAlerts(true), 8000);
     const handleFocus = () => fetchAlerts(true);
     window.addEventListener("focus", handleFocus);
     return () => {

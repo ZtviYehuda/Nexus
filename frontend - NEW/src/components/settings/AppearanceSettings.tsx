@@ -316,7 +316,7 @@ export function AppearanceSettings({
                          <div className="h-4 w-px bg-border" />
                          <button 
                           onClick={() => setIsColorPickerOpen(true)}
-                          className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                          className="text-xs text-primary font-semibold hover:underline cursor-pointer"
                          >
                            שינוי צבע
                          </button>
@@ -366,7 +366,7 @@ export function AppearanceSettings({
               variant="outline"
               size="sm"
               onClick={() => window.dispatchEvent(new Event('open-ai-support'))}
-              className="rounded-xl border-primary/20 text-primary font-black text-xs gap-2 hover:bg-primary/10 transition-all h-10 px-5"
+              className="border-primary/20 text-primary gap-2 hover:bg-primary/10 h-10 px-5"
             >
               <HelpCircle className="w-4 h-4" />
               פתח עוזר AI כעת

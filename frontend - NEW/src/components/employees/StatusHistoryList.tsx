@@ -143,14 +143,14 @@ export default function StatusHistoryList({
       {/* Controls / View Toggle */}
       {showControls && (
         <div className="flex justify-end border-b pb-2 mb-2">
-          <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
+          <div className="flex gap-1.5">
             <button
               onClick={() => setViewMode("list")}
               className={cn(
-                "p-1.5 rounded-md transition-all",
+                "size-8 flex items-center justify-center rounded-xl border transition-colors cursor-pointer",
                 viewMode === "list"
-                  ? "bg-background  text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-primary/40 bg-primary/5 text-primary"
+                  : "border-border/60 bg-card/70 dark:bg-card/50 text-foreground hover:bg-accent/60",
               )}
               title="רשימה"
             >
@@ -159,10 +159,10 @@ export default function StatusHistoryList({
             <button
               onClick={() => setViewMode("calendar")}
               className={cn(
-                "p-1.5 rounded-md transition-all",
+                "size-8 flex items-center justify-center rounded-xl border transition-colors cursor-pointer",
                 viewMode === "calendar"
-                  ? "bg-background  text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border-primary/40 bg-primary/5 text-primary"
+                  : "border-border/60 bg-card/70 dark:bg-card/50 text-foreground hover:bg-accent/60",
               )}
               title="לוח שנה"
             >
@@ -310,7 +310,7 @@ export default function StatusHistoryList({
           {history.length > displayCount && (
             <button
               onClick={() => setDisplayCount((prev) => prev + 10)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary font-bold text-xs hover:bg-primary/20 transition-all group"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary/10 text-primary font-semibold text-xs hover:bg-primary/20 transition-all group"
             >
               הצג 10 דיווחים נוספים
               <ChevronDown className="w-4 h-4 transition-transform group-hover:translate-y-0.5" />
@@ -320,7 +320,7 @@ export default function StatusHistoryList({
           {/* Export Button */}
           <button
             onClick={handleExport}
-            className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             הורד דוח אקסל

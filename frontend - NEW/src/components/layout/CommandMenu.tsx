@@ -233,9 +233,9 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "px-5 py-2 rounded-2xl text-[11px] font-black transition-all active:scale-95",
+                "px-5 py-2 rounded-2xl text-[11px] font-semibold transition-all active:scale-95",
                 activeTab === tab
-                  ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
               )}
             >
@@ -272,7 +272,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
                             className={cn(
                               "w-full flex items-center gap-4 px-5 py-4 rounded-[1.5rem] transition-all text-right group relative",
                               isSelected
-                                ? "bg-primary text-primary-foreground shadow-xl shadow-primary/20 translate-x-[-4px]"
+                                ? "bg-primary text-primary-foreground translate-x-[-4px]"
                                 : "hover:bg-muted/50",
                               "danger" in cmd &&
                                 cmd.danger &&

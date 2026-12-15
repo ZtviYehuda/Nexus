@@ -398,7 +398,7 @@ export const EmployeeTable = ({
               variant="ghost"
               size="sm"
               onClick={handleResetFilters}
-              className="h-9 px-2.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 gap-1.5 transition-all active:scale-95 shrink-0 cursor-pointer animate-in fade-in zoom-in-95 duration-200"
+              className="h-9 px-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 gap-1.5 shrink-0 animate-in fade-in zoom-in-95"
               title="איפוס כל הסינונים"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -650,7 +650,7 @@ export const EmployeeTable = ({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg text-xs font-medium cursor-pointer"
+                            className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10"
                             onClick={() =>
                               handleImpersonate(
                                 emp.id,
@@ -679,7 +679,7 @@ export const EmployeeTable = ({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg text-xs font-medium cursor-pointer"
+                            className="h-8 px-2 text-muted-foreground hover:text-primary hover:bg-primary/10"
                             onClick={() =>
                               navigate(`/employees/edit/${emp.id}`)
                             }
@@ -712,7 +712,7 @@ export const EmployeeTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="w-8 h-8 rounded-lg cursor-pointer"
+              className="w-8 h-8"
               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
             >
@@ -737,7 +737,7 @@ export const EmployeeTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="w-8 h-8 rounded-lg cursor-pointer"
+              className="w-8 h-8"
               onClick={() =>
                 setCurrentPage((prev) => Math.min(totalPages, prev + 1))
               }
@@ -858,7 +858,7 @@ export const EmployeeTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-lg"
+              className="w-8 h-8 sm:w-9"
               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
             >
@@ -872,7 +872,7 @@ export const EmployeeTable = ({
                   className={cn(
                     "w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-lg text-xs font-semibold transition-all shrink-0",
                     currentPage === i + 1
-                      ? "bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted/80",
                   )}
                 >
@@ -883,7 +883,7 @@ export const EmployeeTable = ({
             <Button
               variant="outline"
               size="icon"
-              className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-lg"
+              className="w-8 h-8 sm:w-9"
               onClick={() =>
                 setCurrentPage((prev) => Math.min(totalPages, prev + 1))
               }

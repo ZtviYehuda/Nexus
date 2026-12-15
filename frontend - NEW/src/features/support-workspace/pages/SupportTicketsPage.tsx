@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { pageStyles } from "@/components/layout/PageLayout";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -196,7 +198,7 @@ export const SupportTicketsPage: React.FC = () => {
           size="sm"
           onClick={fetchTickets}
           disabled={loading}
-          className="h-8 text-xs gap-1.5"
+          className="h-8 gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>רענון נתונים</span>
@@ -204,26 +206,34 @@ export const SupportTicketsPage: React.FC = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/40 pb-3">
-        <Button
-          variant={statusFilter === "pending" ? "default" : "outline"}
-          size="sm"
+      <div role="tablist" className={pageStyles.tabs}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "pending"}
           onClick={() => setStatusFilter("pending")}
-          className="h-8 text-xs gap-1.5 rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "pending" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           <span>ממתינות למענה</span>
           {pendingCount > 0 && (
-            <Badge variant="secondary" className="px-1.5 py-0 text-[10px] bg-background/30 text-foreground font-bold">
+            <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-bold">
               {pendingCount}
             </Badge>
           )}
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "archive_restore" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "archive_restore"}
           onClick={() => setStatusFilter("archive_restore")}
-          className="h-8 text-xs gap-1.5 rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "archive_restore" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           <Archive className="w-3.5 h-3.5" />
           <span>בקשות שחזור ארכיון</span>
@@ -232,34 +242,46 @@ export const SupportTicketsPage: React.FC = () => {
               {restoreCount}
             </Badge>
           )}
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "in_progress" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "in_progress"}
           onClick={() => setStatusFilter("in_progress")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "in_progress" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           בטיפול
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "resolved" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "resolved"}
           onClick={() => setStatusFilter("resolved")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "resolved" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           טופלו / נסגרו
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "ALL" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "ALL"}
           onClick={() => setStatusFilter("ALL")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "ALL" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           כלל הפניות ({tickets.length})
-        </Button>
+        </button>
       </div>
 
       {/* Search & Category Filter */}
@@ -477,7 +499,7 @@ export const SupportTicketsPage: React.FC = () => {
                     <Button
                       onClick={() => handleDecision("approved")}
                       disabled={submitting}
-                      className="w-full sm:flex-1 h-9 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full sm:flex-1 h-9 gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>אשר שחזור מארכיון</span>
@@ -486,7 +508,7 @@ export const SupportTicketsPage: React.FC = () => {
                       variant="destructive"
                       onClick={() => handleDecision("rejected")}
                       disabled={submitting}
-                      className="w-full sm:w-auto h-9 text-xs font-bold"
+                      className="w-full sm:w-auto h-9"
                     >
                       דחה בקשה
                     </Button>
@@ -496,7 +518,7 @@ export const SupportTicketsPage: React.FC = () => {
                     <Button
                       onClick={() => handleDecision("done")}
                       disabled={submitting}
-                      className="w-full sm:flex-1 h-9 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full sm:flex-1 h-9 gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>סמן כטופל ושלח מענה</span>
@@ -505,7 +527,7 @@ export const SupportTicketsPage: React.FC = () => {
                       variant="outline"
                       onClick={() => handleDecision("in_progress")}
                       disabled={submitting}
-                      className="w-full sm:w-auto h-9 text-xs font-bold"
+                      className="w-full sm:w-auto h-9"
                     >
                       העבר לטיפול
                     </Button>

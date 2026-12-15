@@ -13,7 +13,7 @@
  * Page titles live in the top bar (MainLayout), so pages must NOT add their own top
  * padding or horizontal padding — MainLayout's <main> already provides it.
  */
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Filter, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,18 +26,15 @@ export const pageStyles = {
   toolbar: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-h-9 shrink-0",
   toolbarStart: "flex items-center gap-2 flex-1 min-w-0 w-full sm:max-w-md md:max-w-lg",
   toolbarEnd: "flex items-center gap-2 shrink-0 flex-wrap",
-  /** Secondary toolbar button (outline) */
-  button:
-    "h-9 rounded-xl gap-1.5 px-3 font-bold text-xs shadow-xs shrink-0 whitespace-nowrap cursor-pointer transition-colors text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60",
-  /** Primary toolbar button (filled with the user's accent color) */
-  primaryButton:
-    "h-9 rounded-xl gap-1.5 px-3.5 font-bold text-xs shadow-xs shrink-0 whitespace-nowrap cursor-pointer transition-colors bg-primary hover:bg-primary/90 text-primary-foreground",
+  /** Toolbar buttons only add spacing; everything else comes from <Button> (variant outline / default) */
+  button: "px-3",
+  primaryButton: "px-3.5",
   buttonIcon: "w-3.5 h-3.5 shrink-0",
-  /** Segmented tab list (used by every page that has tabs) */
-  tabs: "flex items-center gap-1 p-1 rounded-xl bg-muted/60 border border-border/50 w-fit max-w-full mx-auto overflow-x-auto no-scrollbar shrink-0",
-  tab: "relative flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 select-none cursor-pointer transition-colors",
-  tabActive: "bg-card text-foreground shadow-xs",
-  tabInactive: "text-muted-foreground hover:text-foreground hover:bg-background/60",
+  /** Tabs look like the toolbar buttons: separate outlined buttons, the selected one tinted */
+  tabs: "flex items-center gap-2 p-0.5 w-fit max-w-full mx-auto overflow-x-auto no-scrollbar shrink-0",
+  tab: "relative flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 select-none cursor-pointer transition-colors [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-primary",
+  tabActive: "border-primary/40 bg-primary/5 text-primary",
+  tabInactive: "border-border/60 bg-card/70 dark:bg-card/50 text-foreground hover:bg-accent/60",
 } as const;
 
 export function PageToolbar({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
@@ -126,7 +123,7 @@ export function ToolbarFilterButton({ onClick, active, count, label = "סינו�
           onClick={onReset}
           title="נקה סינון"
           aria-label="נקה סינון"
-          className="h-9 w-9 p-0 rounded-xl text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+          className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive shrink-0"
         >
           <RotateCcw className={pageStyles.buttonIcon} aria-hidden="true" />
         </Button>
@@ -150,8 +147,21 @@ interface PageTabProps {
 }
 
 export function PageTab({ id, label, active, onClick, icon: Icon, badge, className }: PageTabProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  // On phones the tab list scrolls sideways: keep the selected tab visible
+  useEffect(() => {
+    const tab = ref.current;
+    const list = tab?.parentElement;
+    if (!active || !tab || !list || list.scrollWidth <= list.clientWidth) return;
+    const tabBox = tab.getBoundingClientRect();
+    const listBox = list.getBoundingClientRect();
+    list.scrollBy({ left: tabBox.left + tabBox.width / 2 - (listBox.left + listBox.width / 2) });
+  }, [active]);
+
   return (
     <button
+      ref={ref}
       id={id}
       type="button"
       role="tab"
@@ -160,10 +170,7 @@ export function PageTab({ id, label, active, onClick, icon: Icon, badge, classNa
       className={cn(pageStyles.tab, active ? pageStyles.tabActive : pageStyles.tabInactive, className)}
     >
       {Icon && (
-        <Icon
-          aria-hidden="true"
-          className={cn("w-4 h-4 shrink-0", active ? "text-primary" : "text-muted-foreground")}
-        />
+        <Icon aria-hidden="true" />
       )}
       <span>{label}</span>
       {badge !== undefined && badge > 0 && (

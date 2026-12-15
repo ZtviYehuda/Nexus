@@ -311,7 +311,7 @@ export function ColorPickerDialog({
         disableKeyboardOffset={true}
         showSwipeHandle={false}
         showCloseButton={false}
-        className="w-full max-w-full sm:max-w-md fixed bottom-0 sm:bottom-auto inset-x-0 sm:inset-x-auto sm:top-[50%] sm:left-[50%] sm:-translate-x-1/2 sm:-translate-y-1/2 rounded-t-[2.2rem] rounded-b-none sm:rounded-3xl border-t sm:border border-border/60 bg-card shadow-2xl p-5 sm:p-6 overflow-visible"
+        className="w-full max-w-full sm:max-w-md fixed bottom-0 sm:bottom-auto inset-x-0 sm:inset-x-auto sm:top-[50%] sm:left-[50%] sm:-translate-x-1/2 sm:-translate-y-1/2 rounded-t-[2.2rem] rounded-b-none sm:rounded-3xl border-t sm:border border-border/60 bg-card shadow-2xl p-5 sm:p-6 overflow-x-hidden overflow-y-auto"
       >
         <DialogHeader className="p-0 text-right space-y-1">
           <DialogTitle className="text-xl font-black text-foreground">

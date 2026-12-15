@@ -19,9 +19,6 @@ CREATE INDEX idx_org_unit_closure_search
 CREATE INDEX idx_employees_name_trgm 
     ON workforce.employees USING gin ((first_name || ' ' || last_name) gin_trgm_ops);
     
-CREATE INDEX idx_employees_email_trgm 
-    ON workforce.employees USING gin (personal_email gin_trgm_ops);
-
 -- 4. PII Blind Index Lookups (Exact matching indexes)
 CREATE INDEX idx_employees_email_blind ON workforce.employees(email_blind_index) WHERE email_blind_index IS NOT NULL;
 CREATE INDEX idx_employees_phone_blind ON workforce.employees(phone_blind_index) WHERE phone_blind_index IS NOT NULL;
@@ -33,7 +30,7 @@ CREATE UNIQUE INDEX idx_active_employee_assignment
 
 -- 6. Daily Status Log Lookups
 CREATE INDEX idx_daily_status_composite 
-    ON workforce.employee_daily_statuses(report_date, status_id);
+    ON workforce.employee_daily_schedule(schedule_date, status_id);
 
 -- 7. Shift Roster Lookups
 CREATE INDEX idx_shift_schedules_date ON shifts.shift_schedules(schedule_date);

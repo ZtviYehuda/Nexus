@@ -137,7 +137,7 @@ def _enrich_employees_batch(serialized_list: list) -> list:
                 prefs_map = {}
                 if user_id_list:
                     cur.execute(
-                        "SELECT user_id::text, preferences FROM security.user_preferences WHERE user_id::text = ANY(%s);",
+                        "SELECT user_id::text, display_preferences FROM security.user_preferences WHERE user_id::text = ANY(%s);",
                         (user_id_list,)
                     )
                     for row in cur.fetchall():
@@ -227,6 +227,13 @@ def get_employee(employee_id):
     return ApiResponse.success(data=serialized)
 
 
+def _add_new_account(serialized: dict, employee) -> None:
+    """Adds the login details of an account created by this request. The password cannot be read again later."""
+    account = getattr(employee, "new_account", None)
+    if account:
+        serialized["account"] = {k: account[k] for k in ("username", "temporary_password")}
+
+
 @workforce_bp.route("/employees", methods=["POST"])
 @require_permission("employees.create", ScopeType.ORGANIZATION_UNIT)
 def create_employee():
@@ -248,6 +255,7 @@ def create_employee():
         
     created_emp = workforce_service.create_employee(req, tenant_id, user_id)
     serialized = _enrich_employee_serialized(EmployeeResponse.model_validate(created_emp).model_dump())
+    _add_new_account(serialized, created_emp)
     
     return ApiResponse.success(data=serialized, status_code=201)
 
@@ -276,6 +284,7 @@ def update_employee(employee_id):
         return ApiResponse.error(message="Employee not found", error_code="NOT_FOUND", status_code=404)
         
     serialized = _enrich_employee_serialized(EmployeeResponse.model_validate(updated_emp).model_dump())
+    _add_new_account(serialized, updated_emp)
     return ApiResponse.success(data=serialized)
 
 
@@ -314,31 +323,38 @@ def get_employee_history(employee_id):
 
 @workforce_bp.route("/chat/heartbeat", methods=["POST"])
 @workforce_bp.route("/employees/chat/heartbeat", methods=["POST"])
-@jwt_required(optional=True)
+@jwt_required()
 def chat_heartbeat():
-    return jsonify({
-        "success": True,
-        "status": "online",
-        "recipient": {
-            "is_online": True,
-            "chat_status": "online",
-            "chat_status_custom": None,
-            "is_typing": False
-        }
-    }), 200
+    """Marks the user as online and returns the state of the person they are chatting with."""
+    from app.modules.notifications import chat_service
+    data = request.get_json(silent=True) or {}
+    recipient = {**chat_service.OFFLINE, "is_typing": False}
+    # Support staff viewing the system as someone else must not make that person look online
+    if not (get_jwt() or {}).get("is_impersonated"):
+        try:
+            recipient = chat_service.touch_presence(
+                str(get_jwt_identity()), data.get("recipient_id"), bool(data.get("is_typing"))
+            )
+        except Exception as e:
+            logger.warning(f"Could not update chat presence: {e}")
+    return jsonify({"success": True, "status": "online", "recipient": recipient}), 200
 
 
 @workforce_bp.route("/employees/chat/status", methods=["PUT"])
-@jwt_required(optional=True)
+@jwt_required()
 def update_chat_status():
+    from app.modules.notifications import chat_service
+    data = request.get_json(silent=True) or {}
     try:
-        user_id = get_jwt_identity() or "default-user"
-        data = request.get_json() or {}
-        chat_status = data.get("chat_status", "online")
-        chat_status_custom = data.get("chat_status_custom")
-        return jsonify({"success": True, "chat_status": chat_status, "chat_status_custom": chat_status_custom}), 200
+        state = chat_service.set_status(
+            str(get_jwt_identity()), data.get("chat_status", "online"), data.get("chat_status_custom")
+        )
+        return jsonify({"success": True, **state}), 200
+    except chat_service.ChatError as e:
+        return jsonify({"error": e.message}), e.status
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        logger.error(f"Error updating chat status: {e}", exc_info=True)
+        return jsonify({"error": "עדכון הסטטוס נכשל"}), 500
 
 
 @workforce_bp.route("/employees/structure", methods=["GET"])
@@ -584,35 +600,30 @@ def get_employees_chat_contacts():
                     raw_first = prefs.get("first_name")
                     raw_last = prefs.get("last_name")
                     
-                    if "ravit" in u_uname_str:
-                        first_name = "רווית"
-                        last_name = "שחריאן"
-                    elif "admin" in u_uname_str:
+                    if u_uname_str == "admin":
                         first_name = "צוות"
                         last_name = "תמיכה"
                     elif raw_first:
                         first_name = raw_first
-                        last_name = raw_last or ("(אדמין)" if u_role == "ADMIN" else "")
+                        last_name = raw_last or ""
                     else:
                         first_name = u_uname
-                        last_name = "(אדמין)" if u_role == "ADMIN" else ""
-                    
+                        last_name = ""
+
                     user_contact = {
                         "id": str(u_id),
                         "user_id": str(u_id),
                         "employee_number": u_uname,
                         "first_name": first_name,
                         "last_name": last_name,
-                        "is_admin": u_role == "ADMIN" or "admin" in u_uname_str,
+                        "is_admin": u_role == "ADMIN" or u_uname_str == "admin",
                         "is_commander": bool(prefs.get("is_commander", True)),
-                        "rank": "מנהלת מערכת" if "ravit" in u_uname_str else ("מנהל מערכת" if u_role == "ADMIN" else "מפקד"),
+                        "rank": "מנהל מערכת" if u_role == "ADMIN" else "מפקד",
                         "department_name": "מטה הפיקוד" if u_role == "ADMIN" else "פיקוד",
                         "section_name": "ניהול מערכת" if u_role == "ADMIN" else "",
                         "team_name": "אדמין" if u_role == "ADMIN" else "",
                         "phone_number": prefs.get("phone_number", ""),
-                        "is_active": True,
-                        "is_online": True,
-                        "chat_status": "online"
+                        "is_active": True
                     }
                     contacts.append(user_contact)
         
@@ -632,60 +643,31 @@ def get_employees_chat_contacts():
                     "department_name": "מטה הפיקוד",
                     "section_name": "ניהול מערכת",
                     "team_name": "צוות תמיכה",
-                    "is_active": True,
-                    "is_online": True,
-                    "chat_status": "online"
+                    "is_active": True
                 }
                 contacts.insert(0, support_contact)
 
-        # Attach last_message_at and unread_messages_count for each contact relative to current user
+        # Display name, role and real presence, plus the last message with each contact
+        from app.modules.notifications import chat_service
+        for contact in contacts:
+            contact.update(**chat_service.OFFLINE, last_message_at=None, unread_messages_count=0)
         try:
-            with get_db_connection() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("""
-                        SELECT 
-                            CASE 
-                                WHEN LOWER(sender_id) IN %s THEN LOWER(recipient_id) 
-                                ELSE LOWER(sender_id) 
-                            END AS partner_id,
-                            MAX(created_at) AS last_msg_at,
-                            COUNT(CASE WHEN LOWER(recipient_id) IN %s AND read_at IS NULL THEN 1 END) AS unread_count
-                        FROM core.chat_messages
-                        WHERE LOWER(sender_id) IN %s OR LOWER(recipient_id) IN %s
-                        GROUP BY 1;
-                    """, (tuple(user_aliases), tuple(user_aliases), tuple(user_aliases), tuple(user_aliases)))
-                    partner_map = {}
-                    for row in cur.fetchall():
-                        pid, l_at, u_cnt = row
-                        l_iso = l_at.isoformat() if hasattr(l_at, "isoformat") else str(l_at) if l_at else None
-                        partner_map[str(pid).lower()] = {
-                            "last_message_at": l_iso,
-                            "unread_count": u_cnt or 0
-                        }
-
-                    for c in contacts:
-                        c_id = str(c.get("id", "")).lower()
-                        c_uid = str(c.get("user_id", "")).lower()
-                        c_enum = str(c.get("employee_number", "")).lower()
-                        is_c_admin = bool(c.get("is_admin"))
-
-                        matched = partner_map.get(c_id) or partner_map.get(c_uid) or partner_map.get(c_enum)
-                        if not matched and is_c_admin:
-                            matched = partner_map.get("admin") or partner_map.get("1") or partner_map.get("691b0694-1c0f-49de-9213-1f4ed4ea2936") or partner_map.get("admin-support")
-
-                        if matched:
-                            c["last_message_at"] = matched["last_message_at"]
-                            c["unread_messages_count"] = matched["unread_count"]
-                        else:
-                            c["last_message_at"] = None
-                            c["unread_messages_count"] = 0
+            chat_service.describe_contacts(contacts)
+            by_person = {c["other_id"].lower(): c for c in chat_service.list_conversations(str(user_id))}
+            for contact in contacts:
+                conversation = (by_person.get(str(contact.get("id", "")).lower())
+                                or by_person.get(str(contact.get("user_id", "")).lower())
+                                or (by_person.get(chat_service.SUPPORT_USER_ID) if contact.get("is_support") else None))
+                if conversation:
+                    contact["last_message_at"] = conversation["created_at"]
+                    contact["unread_messages_count"] = conversation["unread_count"]
         except Exception as e:
-            logger.warning(f"Could not compute chat contact stats: {e}")
-            
+            logger.warning(f"Could not add chat details to contacts: {e}")
+
         return jsonify(contacts), 200
     except Exception as e:
-        logger.error(f"Error fetching chat contacts: {e}")
-        return jsonify([]), 200
+        logger.error(f"Error fetching chat contacts: {e}", exc_info=True)
+        return jsonify({"error": "טעינת אנשי הקשר נכשלה"}), 500
 
 
 @workforce_bp.route("/support/tickets/pending-count", methods=["GET"])
@@ -739,21 +721,15 @@ def get_notifications_alerts():
 
     alerts = []
     try:
+        from app.modules.notifications.chat_service import is_generic_title
+        from app.modules.notifications.routes import _get_aliases
+        # Resolved before a connection is leased, so a request never holds two at once
+        own_aliases = tuple(_get_aliases(user_id))
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS support.alert_reads (
-                        user_id text,
-                        alert_id text,
-                        read_at timestamptz DEFAULT now(),
-                        PRIMARY KEY (user_id, alert_id)
-                    );
-                """)
-
                 # 1. Fetch unread support & archive restore tickets
                 if is_admin:
-                    from app.modules.notifications.routes import _get_aliases
-                    admin_aliases = tuple(set(a.lower() for a in _get_aliases(user_id)))
+                    admin_aliases = own_aliases
                     cur.execute("""
                         SELECT 
                             f.id, f.category, f.title, f.description, f.priority,
@@ -813,8 +789,7 @@ def get_notifications_alerts():
                                 }
                             })
                 else:
-                    from app.modules.notifications.routes import _get_aliases
-                    ticket_user_aliases = set(_get_aliases(user_id))
+                    ticket_user_aliases = set(own_aliases)
                     if is_admin or claims.get("is_impersonated"):
                         ticket_user_aliases.update(_get_aliases(claims.get("impersonated_by", "admin")))
                         ticket_user_aliases.update(["admin", "1", "691b0694-1c0f-49de-9213-1f4ed4ea2936"])
@@ -871,8 +846,6 @@ def get_notifications_alerts():
                         })
 
                 # 2. Check unread chat messages for this user
-                from app.modules.notifications.routes import _get_aliases
-                user_aliases = _get_aliases(user_id)
                 cur.execute("""
                     SELECT 
                         m.id, m.sender_id, m.sender_first, m.sender_last, m.title, m.description, m.created_at,
@@ -888,7 +861,7 @@ def get_notifications_alerts():
                     WHERE LOWER(m.recipient_id) IN %s
                       AND m.read_at IS NULL
                     ORDER BY m.created_at DESC LIMIT 50;
-                """, (tuple(user_aliases),))
+                """, (own_aliases,))
                 for m in cur.fetchall():
                     mid, s_id, s_first, s_last, m_title, m_desc, m_created, emp_id, emp_user_id, emp_num = m
                     m_created_iso = m_created.isoformat() if hasattr(m_created, "isoformat") else str(m_created)
@@ -897,7 +870,8 @@ def get_notifications_alerts():
                     alerts.append({
                         "id": f"msg-{mid}",
                         "type": "info",
-                        "title": m_title or ("הודעה מצוות התמיכה" if is_sender_support else f"הודעה מאת {s_first} {s_last}".strip()),
+                        "title": ("הודעה מצוות התמיכה" if is_sender_support else f"הודעה מאת {s_first or ''} {s_last or ''}".strip())
+                        if is_generic_title(m_title) else m_title,
                         "description": m_desc or "",
                         "link": f"/feedback?tab=messages&contact_id={effective_sender}",
                         "created_at": m_created_iso,
@@ -1007,7 +981,9 @@ def get_notifications_alerts_history():
 def mark_notification_alert_read(alert_id):
     user_id = get_jwt_identity() or "admin"
     try:
+        from app.modules.notifications.routes import _get_aliases
         aid_str = str(alert_id).strip()
+        own_aliases = tuple(_get_aliases(user_id))
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("""
@@ -1018,7 +994,10 @@ def mark_notification_alert_read(alert_id):
 
                 if aid_str.startswith("msg-"):
                     mid = aid_str.replace("msg-", "")
-                    cur.execute("UPDATE core.chat_messages SET read_at = NOW() WHERE id::text = %s;", (mid,))
+                    cur.execute(
+                        "UPDATE core.chat_messages SET read_at = NOW() WHERE id::text = %s AND LOWER(recipient_id) IN %s;",
+                        (mid, own_aliases),
+                    )
                 conn.commit()
         return jsonify({"success": True}), 200
     except Exception as e:
@@ -1063,8 +1042,8 @@ def unmark_notification_alert_read(alert_id):
                     cur.execute("""
                         UPDATE core.chat_messages
                         SET read_at = NULL
-                        WHERE id::text = %s OR id::text = %s;
-                    """, (aid_str, clean_id))
+                        WHERE (id::text = %s OR id::text = %s) AND LOWER(recipient_id) IN %s;
+                    """, (aid_str, clean_id, user_aliases))
 
                 conn.commit()
         return jsonify({"success": True}), 200
@@ -1079,6 +1058,8 @@ def mark_all_notification_alerts_read():
     user_id = get_jwt_identity() or "admin"
     payload = request.get_json() or []
     try:
+        from app.modules.notifications.routes import _get_aliases
+        own_aliases = tuple(_get_aliases(user_id))
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 if isinstance(payload, list):
@@ -1090,6 +1071,11 @@ def mark_all_notification_alerts_read():
                                 VALUES (%s, %s, NOW())
                                 ON CONFLICT (user_id, alert_id) DO NOTHING;
                             """, (str(user_id), str(aid)))
+                            if str(aid).startswith("msg-"):
+                                cur.execute("""
+                                    UPDATE core.chat_messages SET read_at = NOW()
+                                    WHERE id::text = %s AND LOWER(recipient_id) IN %s AND read_at IS NULL;
+                                """, (str(aid)[4:], own_aliases))
                 conn.commit()
         return jsonify({"success": True}), 200
     except Exception as e:
@@ -1407,7 +1393,7 @@ def get_attendance_stats():
                     st_color = st_info["color"] if st_info else ("#10B981" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "#F59E0B")
                     st_cat = st_info.get("category", "PRESENT") if st_info else "PRESENT"
 
-                    is_pres = st_code in ('AVAILABLE', 'PRESENT', 'ACTIVE', 'OFFICE', 'נוכח', 'TRAINING', 'COURSE', 'REINFORCEMENT', 'MISSION', 'UNIT_DAY') or st_cat in ('AVAILABLE', 'PRESENT', 'EVENT', 'REINFORCEMENT', 'TRAINING')
+                    is_pres = _counts_as_present(st_code, st_cat)
 
                     if is_pres:
                         present += 1
@@ -1450,6 +1436,16 @@ def get_attendance_stats():
         "average_age": avg_age,
         "birthdays": birthdays
     }), 200
+
+
+PRESENT_STATUS_CODES = frozenset({
+    'AVAILABLE', 'PRESENT', 'ACTIVE', 'OFFICE', 'נוכח', 'TRAINING', 'COURSE', 'REINFORCEMENT', 'MISSION', 'UNIT_DAY',
+})
+PRESENT_STATUS_CATEGORIES = frozenset({'AVAILABLE', 'PRESENT', 'EVENT', 'REINFORCEMENT', 'TRAINING'})
+
+
+def _counts_as_present(code, category=None) -> bool:
+    return code in PRESENT_STATUS_CODES or category in PRESENT_STATUS_CATEGORIES
 
 
 @workforce_bp.route("/attendance/stats/trend", methods=["GET"])
@@ -1536,6 +1532,7 @@ def get_attendance_stats_trend():
                 all_emp = cur.fetchall()
 
                 matching_emp_ids = set()
+                emp_default_status = {}
                 for emp in all_emp:
                     emp_id = str(emp[0])
                     emp_org = str(emp[1])
@@ -1569,8 +1566,7 @@ def get_attendance_stats_trend():
                     if team_ids and str(h_info.get("team_id")) not in team_ids:
                         continue
                     matching_emp_ids.add(emp_id)
-
-                total_in_scope = len(matching_emp_ids)
+                    emp_default_status[emp_id] = emp[2] or "AVAILABLE"
 
                 # 2. Fetch daily schedules in range
                 cur.execute("""
@@ -1589,23 +1585,26 @@ def get_attendance_stats_trend():
                         schedules_by_date[s_date].append((e_id, st_id))
 
                 # 3. Status codes mapping
-                cur.execute("SELECT id, code FROM workforce.schedule_statuses;")
-                status_code_map = {str(r[0]): r[1] for r in cur.fetchall()}
+                cur.execute("SELECT id, code, category FROM workforce.schedule_statuses;")
+                status_map = {str(r[0]): (r[1], r[2]) for r in cur.fetchall()}
+                today = date.today()
 
                 for i in range(days):
                     cur_d = start_date + timedelta(days=i)
-                    cur_schedules = schedules_by_date.get(cur_d, [])
+                    reported = dict(schedules_by_date.get(cur_d, []))
 
-                    if cur_schedules:
-                        present_c = sum(1 for e_id, st_id in cur_schedules if status_code_map.get(st_id, 'AVAILABLE') in ('AVAILABLE', 'PRESENT', 'ACTIVE', 'OFFICE', 'TRAINING', 'COURSE', 'REINFORCEMENT', 'MISSION', 'UNIT_DAY'))
-                        total_c = len(cur_schedules)
-                    else:
-                        # Fallback realistic baseline if no schedule row for that weekend/day
-                        present_c = int(total_in_scope * 0.75)
-                        total_c = total_in_scope
+                    statuses = [status_map.get(st_id, ("AVAILABLE", None)) for st_id in reported.values()]
+                    if cur_d == today:
+                        # Same rule as the headline numbers: no row for today means the employee's own status
+                        statuses += [
+                            (default, None) for e_id, default in emp_default_status.items() if e_id not in reported
+                        ]
 
-                    absent_c = max(0, total_c - present_c)
-                    pct = round((present_c / total_c) * 100, 1) if total_c > 0 else 0.0
+                    present_c = sum(1 for code, category in statuses if _counts_as_present(code, category))
+                    total_c = len(statuses)
+                    absent_c = total_c - present_c
+                    # None = nobody reported that day. Never fill the gap with an estimate.
+                    pct = round((present_c / total_c) * 100, 1) if total_c > 0 else None
 
                     trend.append({
                         "date": cur_d.strftime("%Y-%m-%d"),

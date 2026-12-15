@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate, useLocation, useBlocker } from "react-router-dom";
 import apiClient from "@/config/api.client";
@@ -496,8 +497,6 @@ export default function EmployeeViewPage() {
     const wasCmd = Boolean(employee.is_commander);
     const isNewlyPromotedCommander = isNowCmd && !wasCmd;
 
-    const needsNewCredentials = isNewlyPromotedCommander;
-    let generatedCreds = null;
     let payload: any = { ...formData };
     if (formData.phone_number !== undefined) {
       payload.phone = formData.phone_number;
@@ -547,22 +546,12 @@ export default function EmployeeViewPage() {
       payload.org_unit_id = `00000000-0000-0000-0000-${String(targetUnit).padStart(12, "0")}`;
     }
 
-    if (needsNewCredentials) {
-      const generatedUsername = generateUniqueUsername(
+    if (isNewlyPromotedCommander) {
+      // The server creates the account and returns its one-time password
+      payload.username = generateUniqueUsername(
         formData.first_name || employee.first_name || "",
         formData.last_name || employee.last_name || "",
       );
-      const generatedPassword = Math.floor(
-        100000 + Math.random() * 900000,
-      ).toString();
-
-      generatedCreds = {
-        user: generatedUsername,
-        pass: generatedPassword,
-      };
-      payload.username = generatedCreds.user;
-      payload.password = generatedCreds.pass;
-      payload.must_change_password = true;
     }
 
     try {
@@ -571,7 +560,7 @@ export default function EmployeeViewPage() {
         payload,
       );
 
-      const updatedEntity = res?.data || res;
+      const { account, ...updatedEntity } = (res?.data || res || {}) as any;
       if (updatedEntity && typeof updatedEntity === "object") {
         const syncedEntity = {
           ...employee,
@@ -604,15 +593,15 @@ export default function EmployeeViewPage() {
         setHasRestoredDraft(false);
       }
 
-      if (generatedCreds) {
+      if (account) {
         setCreatedCredentials({
           name:
             formData.first_name && formData.last_name
               ? `${formData.first_name} ${formData.last_name}`
               : employee.dominant_name ||
                 `${employee.first_name || ""} ${employee.last_name || ""}`,
-          user: generatedCreds.user,
-          pass: generatedCreds.pass,
+          user: account.username,
+          pass: account.temporary_password,
           phone:
             formData.phone ||
             formData.phone_number ||
@@ -626,8 +615,8 @@ export default function EmployeeViewPage() {
         setEditMode(false);
         navigate(`/employees/${id}`); // Back to non-edit URL
       }
-    } catch {
-      toast.error("שגיאה בעדכון כרטיס שוטר");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "שגיאה בעדכון כרטיס שוטר"));
     } finally {
       setSaving(false);
     }
@@ -824,7 +813,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       navigator.clipboard.writeText(
                         createdCredentials?.user || "",
@@ -853,7 +842,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       navigator.clipboard.writeText(
                         createdCredentials?.pass || "",
@@ -923,14 +912,14 @@ export default function EmployeeViewPage() {
                   setEditMode(false);
                   navigate(`/employees/${id}`);
                 }}
-                className="w-full h-12 rounded-xl text-base font-black bg-[#25D366] hover:bg-[#128C7E] text-white shadow-md transition-all gap-2"
+                className="w-full h-10 bg-emerald-600 hover:bg-[#128C7E] text-white gap-2"
               >
                 <MessageCircle className="w-5 h-5 ml-1" />
                 שליחת פרטי כניסה בוואטסאפ
               </Button>
               <Button
                 variant="ghost"
-                className="w-full h-10 text-xs font-bold text-muted-foreground hover:text-foreground"
+                className="w-full h-10 text-muted-foreground hover:text-foreground"
                 onClick={async () => {
                   setCreatedCredentials(null);
                   await fetchData();
@@ -975,7 +964,7 @@ export default function EmployeeViewPage() {
 
           <div className="p-6 space-y-3">
             <Button
-              className="w-full h-12 text-sm font-black rounded-xl gap-2 shadow-sm"
+              className="w-full h-10 gap-2"
               onClick={async () => {
                 setShowUnsavedModal(false);
                 await handleSubmit();
@@ -992,7 +981,7 @@ export default function EmployeeViewPage() {
 
             <Button
               variant="destructive"
-              className="w-full h-12 text-sm font-black rounded-xl gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+              className="w-full h-10 gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
               onClick={() => {
                 if (id) localStorage.removeItem(`employee_edit_draft_${id}`);
                 setFormData(employee);
@@ -1013,7 +1002,7 @@ export default function EmployeeViewPage() {
 
             <Button
               variant="ghost"
-              className="w-full h-11 text-sm font-bold rounded-xl text-muted-foreground hover:text-foreground"
+              className="w-full h-10 text-muted-foreground hover:text-foreground"
               onClick={() => {
                 setShowUnsavedModal(false);
                 if (blocker.state === "blocked") {
@@ -1075,7 +1064,7 @@ export default function EmployeeViewPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setShowBirthdayModal(true)}
-                className="bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 h-9 gap-1.5 font-bold cursor-pointer"
+                className="bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 h-9 gap-1.5"
               >
                 <Cake className="w-4 h-4 text-amber-500" />
                 <span>יום הולדת 🎂</span>
@@ -1089,7 +1078,7 @@ export default function EmployeeViewPage() {
                   size="sm"
                   onClick={handleCancelEdit}
                   disabled={saving}
-                  className="h-9 px-4 font-semibold cursor-pointer"
+                  className="h-9 px-4"
                 >
                   ביטול
                 </Button>
@@ -1097,7 +1086,7 @@ export default function EmployeeViewPage() {
                   size="sm"
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="h-9 px-4 font-semibold gap-1.5 cursor-pointer"
+                  className="h-9 px-4 gap-1.5"
                 >
                   {saving ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1114,7 +1103,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => navigate(`/employees/edit/${id}`)}
-                    className="h-9 px-3.5 font-semibold gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 gap-1.5"
                   >
                     <Settings className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>עריכת פרופיל</span>
@@ -1126,7 +1115,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleImpersonate}
-                    className="h-9 px-3.5 font-semibold gap-1.5 text-primary hover:text-primary hover:bg-primary/5 border-primary/20 cursor-pointer"
+                    className="h-9 px-3.5 gap-1.5 text-primary hover:text-primary hover:bg-primary/5 border-primary/20"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>התחבר כמשתמש זה</span>
@@ -1138,7 +1127,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleActiveToggleRequest}
-                    className="h-9 px-3.5 font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5"
                   >
                     <UserX className="w-3.5 h-3.5" />
                     <span>העבר ללא פעיל</span>
@@ -1148,7 +1137,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleActiveToggleRequest}
-                    className="h-9 px-3.5 font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>החזר לפעיל</span>
@@ -1280,7 +1269,7 @@ export default function EmployeeViewPage() {
                   <Button
                     onClick={handleSubmit}
                     disabled={saving}
-                    className="w-full h-9 rounded-lg font-semibold gap-2 cursor-pointer"
+                    className="w-full h-9 gap-2"
                   >
                     {saving ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1292,7 +1281,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     onClick={handleCancelEdit}
-                    className="w-full h-9 rounded-lg font-semibold cursor-pointer"
+                    className="w-full h-9"
                   >
                     ביטול
                   </Button>
@@ -1303,32 +1292,32 @@ export default function EmployeeViewPage() {
 
           {/* ── MAIN CONTENT AREA ── */}
           <div className="flex-1 w-full min-w-0">
-            {/* Tabs Navigation Header — Sleek, Standard Underline Tabs */}
-            <div className="flex items-center gap-2 border-b border-border/60 mb-7">
+            {/* Tabs Navigation Header — same style as every page */}
+            <div className={cn(pageStyles.tabs, "mx-0 mb-5")}>
               <button
                 type="button"
                 onClick={() => setActiveTab("personal")}
                 className={cn(
-                  "flex items-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold border-b-2 transition-colors -mb-px cursor-pointer",
+                  pageStyles.tab, "justify-center",
                   activeTab === "personal"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
-                <UserIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <UserIcon className="w-4 h-4" />
                 <span>פרטים אישיים וקשר</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("pro")}
                 className={cn(
-                  "flex items-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold border-b-2 transition-colors -mb-px cursor-pointer",
+                  pageStyles.tab, "justify-center",
                   activeTab === "pro"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
-                <Shield className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <Shield className="w-4 h-4" />
                 <span>מקצועי והרשאות</span>
               </button>
             </div>
@@ -1361,7 +1350,7 @@ export default function EmployeeViewPage() {
                       setHasRestoredDraft(false);
                       toast.info("הטיוטה נמחקה ושוחזרו הנתונים המקוריים");
                     }}
-                    className="h-8 text-xs font-semibold bg-background border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 rounded-lg cursor-pointer"
+                    className="h-8 bg-background border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"
                   >
                     <Trash2 className="w-3.5 h-3.5 ml-1.5" />
                     בטל טיוטה ושחזר מקור
@@ -1792,7 +1781,7 @@ export default function EmployeeViewPage() {
                                   handleFieldChange("section_name", "");
                                   handleFieldChange("team_name", "");
                                 }}
-                                disabled={!user.is_admin}
+                                disabled={!user.is_admin && !user.is_division_commander}
                               />
                               <UnitPicker
                                 label="מדור"
@@ -1810,7 +1799,9 @@ export default function EmployeeViewPage() {
                                   handleFieldChange("team_name", "");
                                 }}
                                 disabled={
-                                  !user.is_admin && !user.commands_department_id
+                                  !user.is_admin &&
+                                  !user.is_division_commander &&
+                                  !user.commands_department_id
                                 }
                               />
                               <UnitPicker
@@ -1827,6 +1818,7 @@ export default function EmployeeViewPage() {
                                 }}
                                 disabled={
                                   !user.is_admin &&
+                                  !user.is_division_commander &&
                                   !user.commands_department_id &&
                                   !user.commands_section_id
                                 }

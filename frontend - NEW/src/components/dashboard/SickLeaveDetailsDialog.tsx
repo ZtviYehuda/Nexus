@@ -82,7 +82,7 @@ export const SickLeaveDetailsDialog: React.FC<SickLeaveDetailsDialogProps> = ({
             employees.map((emp) => (
               <div
                 key={emp.id}
-                className="group relative overflow-hidden bg-card border border-border/50 hover:border-red-500/30 hover: hover:-500/5 transition-all rounded-[28px] p-5 flex items-center justify-between gap-4"
+                className="group relative overflow-hidden bg-card border border-border/50 hover:border-red-500/30 transition-all rounded-[28px] p-5 flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-5 min-w-0">
                   <div className="h-14 w-14 shrink-0 rounded-2xl border border-border/50 flex items-center justify-center bg-muted/30 text-red-700 font-black text-xs group-hover:scale-110 transition-transform ">
@@ -115,7 +115,7 @@ export const SickLeaveDetailsDialog: React.FC<SickLeaveDetailsDialogProps> = ({
                   <Button
                     size="icon"
                     variant="outline"
-                    className="h-11 w-11 rounded-2xl border-border/50 hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+                    className="h-10 w-10 border-border/50 hover:bg-muted text-muted-foreground hover:text-foreground"
                     onClick={() => handleNavigate(emp.id)}
                     title="פרופיל אישי"
                   >
@@ -124,7 +124,7 @@ export const SickLeaveDetailsDialog: React.FC<SickLeaveDetailsDialogProps> = ({
                   <Button
                     size="sm"
                     variant="default"
-                    className="h-11 px-5 rounded-2xl font-black text-xs bg-red-600 hover:bg-red-700 text-white  -500/20 gap-2 transition-all active:scale-95"
+                    className="h-10 px-5 bg-destructive hover:bg-destructive/90 text-white gap-2"
                     onClick={() => {
                       onOpenChange(false);
                       navigate("/attendance", {
@@ -148,7 +148,7 @@ export const SickLeaveDetailsDialog: React.FC<SickLeaveDetailsDialogProps> = ({
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="h-10 text-[10px] font-black text-muted-foreground hover:text-foreground hover:bg-background transition-all uppercase tracking-widest gap-2"
+            className="h-10 text-muted-foreground hover:text-foreground hover:bg-background gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             סגור חלון

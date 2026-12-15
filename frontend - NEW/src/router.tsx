@@ -95,7 +95,7 @@ function DefaultErrorBoundary() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Button 
             onClick={() => window.location.reload()}
-            className="flex-1 h-12 md:h-14 rounded-xl md:rounded-2xl font-black text-md md:text-lg gap-2 shadow-lg shadow-primary/20"
+            className="w-full sm:flex-1 h-10 gap-2"
           >
             <RefreshCw className="w-4 h-4 md:w-5 md:h-5" />
             רענן ונסה שוב
@@ -103,7 +103,7 @@ function DefaultErrorBoundary() {
           <Button 
             variant="outline"
             onClick={() => window.location.href = "/login"}
-            className="flex-1 h-12 md:h-14 rounded-xl md:rounded-2xl font-black text-md md:text-lg border-slate-200 dark:border-slate-700"
+            className="w-full sm:flex-1 h-10 border-slate-200 dark:border-slate-700"
           >
             חזרה להתחברות
           </Button>

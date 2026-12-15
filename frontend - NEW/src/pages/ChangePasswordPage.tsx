@@ -372,7 +372,7 @@ export default function ChangePasswordPage() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm rounded-xl transition-all shadow-[0_4px_12px_rgba(59,130,246,0.25)] active:scale-[0.98]"
+                className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {isLoading ? (
                   <span className="flex items-center gap-2">

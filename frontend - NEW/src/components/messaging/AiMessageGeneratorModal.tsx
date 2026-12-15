@@ -344,7 +344,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               variant="outline"
               size="sm"
               onClick={onCancel}
-              className="h-9 px-3 rounded-xl font-bold text-xs gap-1.5 border-border/60 hover:bg-muted text-foreground cursor-pointer"
+              className="h-9 px-3 gap-1.5 border-border/60 hover:bg-muted text-foreground"
             >
               <ArrowRight className="w-4 h-4" />
               <span>חזור לניסוח</span>
@@ -382,9 +382,9 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                   type="button"
                   onClick={() => handlePresetClick(p)}
                   className={cn(
-                    "px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
+                    "px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border shrink-0 cursor-pointer",
                     topic === p.topic
-                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                      ? "bg-primary text-primary-foreground border-primary"
                       : "bg-muted/40 hover:bg-muted text-muted-foreground border-border/40 hover:border-border"
                   )}
                 >
@@ -431,16 +431,16 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-9.5 w-9.5 bg-background border-border/40 rounded-xl shrink-0 cursor-pointer"
+                        className="h-9 w-9 bg-background border-border/40 shrink-0"
                       >
                         <Calendar className="w-4 h-4 opacity-70" />
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-2" align="start">
                       <div className="flex gap-1 mb-2">
-                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("today")} className="h-7 text-xs flex-1">היום</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("tomorrow")} className="h-7 text-xs flex-1">מחר</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("sunday")} className="h-7 text-xs flex-1">יום א'</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("today")} className="h-7 flex-1">היום</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("tomorrow")} className="h-7 flex-1">מחר</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setQuickDate("sunday")} className="h-7 flex-1">יום א'</Button>
                       </div>
                       <CalendarPicker
                         mode="single"
@@ -469,7 +469,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-9.5 w-9.5 bg-background border-border/40 rounded-xl shrink-0 cursor-pointer"
+                        className="h-9 w-9 bg-background border-border/40 shrink-0"
                       >
                         <Clock className="w-4 h-4 opacity-70" />
                       </Button>
@@ -482,7 +482,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                             size="sm"
                             variant="ghost"
                             onClick={() => { setTime(t); setIsTimeOpen(false); }}
-                            className="h-7 text-xs font-bold"
+                            className="h-7"
                           >
                             {t}
                           </Button>
@@ -514,9 +514,9 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                     type="button"
                     onClick={() => { setTone(t); setVariationIndex(0); }}
                     className={cn(
-                      "py-2 px-1.5 rounded-xl text-xs font-bold transition-all text-center border cursor-pointer",
+                      "py-2 px-1.5 rounded-xl text-xs font-semibold transition-all text-center border cursor-pointer",
                       tone === t
-                        ? "bg-primary text-primary-foreground font-black border-primary shadow-xs"
+                        ? "bg-primary text-primary-foreground font-semibold border-primary"
                         : "bg-background text-muted-foreground border-border/40 hover:border-border"
                     )}
                   >
@@ -542,7 +542,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                   size="sm"
                   onClick={handleNextVariation}
                   disabled={isGenerating}
-                  className="h-7.5 px-2.5 text-xs font-bold gap-1 rounded-lg text-primary cursor-pointer"
+                  className="h-8 px-2.5 gap-1 text-primary"
                 >
                   <RefreshCw className={cn("w-3.5 h-3.5", isGenerating && "animate-spin")} />
                   נוסח אחר
@@ -552,7 +552,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                   variant="ghost"
                   size="sm"
                   onClick={handleCopyPreview}
-                  className="h-7.5 px-2.5 text-xs font-bold gap-1 rounded-lg text-muted-foreground cursor-pointer"
+                  className="h-8 px-2.5 gap-1 text-muted-foreground"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   {copied ? "הועתק!" : "העתק"}
@@ -597,7 +597,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                 variant="ghost"
                 size="sm"
                 onClick={onCancel}
-                className="text-xs font-bold rounded-xl h-10 px-4 cursor-pointer"
+                className="h-10 px-4"
               >
                 ביטול
               </Button>
@@ -608,7 +608,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               size="sm"
               onClick={handleApply}
               disabled={!editedTitle.trim() && !editedBody.trim()}
-              className="flex-1 text-xs sm:text-sm px-4 font-black gap-2 shadow-sm rounded-xl h-11 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              className="flex-1 px-4 gap-2 h-10 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <Check className="w-4.5 h-4.5" />
               השתמש בנוסח זה

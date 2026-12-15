@@ -75,9 +75,9 @@ services:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
-      args:
-        - VITE_API_URL=${VITE_API_URL:-http://localhost:5000}
     container_name: matzevet-frontend
+    environment:
+      - BACKEND_URL=http://backend:5000
     ports:
       - "8080:8080"
     depends_on:

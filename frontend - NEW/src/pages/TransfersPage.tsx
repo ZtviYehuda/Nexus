@@ -506,7 +506,7 @@ export default function TransfersPage() {
             }}
             className={cn(
               "group relative overflow-hidden rounded-2xl border transition-all text-right w-full cursor-pointer select-none",
-              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs shadow-2xs hover:shadow-xs",
+              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs",
               historyFilter === "pending"
                 ? "border-amber-500/60 ring-2 ring-amber-500/20 bg-amber-500/[0.04]"
                 : "border-border/60 hover:border-border hover:bg-card",
@@ -554,7 +554,7 @@ export default function TransfersPage() {
             }}
             className={cn(
               "group relative overflow-hidden rounded-2xl border transition-all text-right w-full cursor-pointer select-none",
-              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs shadow-2xs hover:shadow-xs",
+              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs",
               historyFilter === "approved"
                 ? "border-emerald-500/60 ring-2 ring-emerald-500/20 bg-emerald-500/[0.04]"
                 : "border-border/60 hover:border-border hover:bg-card",
@@ -602,7 +602,7 @@ export default function TransfersPage() {
             }}
             className={cn(
               "group relative overflow-hidden rounded-2xl border transition-all text-right w-full cursor-pointer select-none",
-              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs shadow-2xs hover:shadow-xs",
+              "p-3.5 sm:p-4.5 bg-card/80 dark:bg-card/50 backdrop-blur-xs",
               historyFilter === "rejected"
                 ? "border-rose-500/60 ring-2 ring-rose-500/20 bg-rose-500/[0.04]"
                 : "border-border/60 hover:border-border hover:bg-card",
@@ -685,7 +685,7 @@ export default function TransfersPage() {
             variant="outline"
             size="sm"
             onClick={() => setHistoryFilter(null)}
-            className="h-7 px-2.5 text-xs font-bold text-foreground hover:bg-muted border-border rounded-lg flex items-center gap-1.5 transition-all shrink-0 cursor-pointer"
+            className="h-7 px-2.5 text-foreground hover:bg-muted border-border flex items-center gap-1.5 shrink-0"
           >
             <RotateCcw className="w-3 h-3 text-muted-foreground" />
             <span>הצג הכל</span>
@@ -915,7 +915,7 @@ export default function TransfersPage() {
                                 {req.reason.length > 30 && (
                                   <button
                                     onClick={() => toggleRowExpansion(req.id)}
-                                    className="text-[10px] font-bold text-primary hover:underline flex items-center gap-0.5 mt-1"
+                                    className="text-[10px] font-semibold text-primary hover:underline flex items-center gap-0.5 mt-1"
                                   >
                                     {expandedRows.has(req.id) ? (
                                       <>
@@ -944,7 +944,7 @@ export default function TransfersPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-9 w-9 p-0 rounded-full hover:bg-primary/5 hover:text-primary transition-colors border border-transparent hover:border-primary/10"
+                                className="h-9 w-9 p-0 rounded-full hover:bg-primary/5 hover:text-primary border border-transparent hover:border-primary/10"
                                 onClick={() => setSelectedRequest(req)}
                                 title="צפייה בפרטים מלאים"
                               >
@@ -1193,7 +1193,7 @@ export default function TransfersPage() {
                         setReason("");
                         setSearchTerm("");
                       }}
-                      className="text-xs font-bold text-muted-foreground hover:text-foreground h-8 px-2.5 rounded-lg"
+                      className="text-muted-foreground hover:text-foreground h-8 px-2.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5 ml-1" />
                       <span>איפוס טופס</span>
@@ -1292,7 +1292,7 @@ export default function TransfersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          className="text-xs font-bold h-8 px-3 rounded-lg border-border hover:bg-muted shrink-0"
+                          className="h-8 px-3 border-border hover:bg-muted shrink-0"
                           onClick={() => setSelectedEmployee(null)}
                         >
                           החלף שוטר
@@ -1506,7 +1506,7 @@ export default function TransfersPage() {
                       type="button"
                       onClick={handleCreateRequest}
                       disabled={isSubmitting || !selectedEmployee || !targetDeptId}
-                      className="flex-1 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-sm transition-all text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                       <Send className="w-4 h-4" />
                       <span>{isSubmitting ? "בתהליך שליחה..." : "שלח בקשת ניוד לאישור"}</span>
@@ -1516,7 +1516,7 @@ export default function TransfersPage() {
                       type="button"
                       variant="outline"
                       onClick={() => setActiveTab("history")}
-                      className="h-11 px-4 rounded-xl text-xs font-bold border-border text-foreground hover:bg-muted shrink-0"
+                      className="h-10 px-4 border-border text-foreground hover:bg-muted shrink-0"
                     >
                       ביטול
                     </Button>
@@ -1759,7 +1759,7 @@ export default function TransfersPage() {
                 <div className="p-4 bg-background/20 border-t border-border/50 flex justify-end">
                   <Button
                     variant="outline"
-                    className="h-9 rounded-xl font-black text-xs px-6 border-border hover:bg-muted"
+                    className="h-9 px-6 border-border hover:bg-muted"
                     onClick={() => setViewingEmployee(null)}
                   >
                     סגור
@@ -1966,14 +1966,14 @@ export default function TransfersPage() {
                       <div className="flex flex-col sm:flex-row gap-2 justify-end">
                         <Button
                           variant="ghost"
-                          className="w-full sm:w-auto h-11 sm:h-10 rounded-xl"
+                          className="w-full sm:w-auto h-10"
                           onClick={() => setIsRejecting(false)}
                         >
                           ביטול
                         </Button>
                         <Button
                           variant="destructive"
-                          className="w-full sm:w-auto h-11 sm:h-10 rounded-xl font-bold"
+                          className="w-full sm:w-auto h-10"
                           onClick={() => handleReject(selectedRequest.id)}
                         >
                           אישור דחייה
@@ -1999,7 +1999,7 @@ export default function TransfersPage() {
                       <div className="flex flex-col sm:flex-row gap-2 justify-end pt-2">
                         <Button
                           variant="ghost"
-                          className="w-full sm:w-auto h-11 sm:h-10 rounded-xl"
+                          className="w-full sm:w-auto h-10"
                           onClick={() => setIsSnoozing(false)}
                         >
                           ביטול
@@ -2007,7 +2007,7 @@ export default function TransfersPage() {
                         <Button
                           onClick={handleSnooze}
                           disabled={!snoozeDate}
-                          className="w-full sm:w-auto h-11 sm:h-10 rounded-xl font-bold"
+                          className="w-full sm:w-auto h-10"
                         >
                           קבע תזכורת
                         </Button>
@@ -2017,7 +2017,7 @@ export default function TransfersPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
                       <Button
                         variant="outline"
-                        className="w-full h-12 sm:h-11 border-muted-foreground/30 hover:bg-accent hover:text-accent-foreground rounded-xl"
+                        className="w-full h-10 border-muted-foreground/30 hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setIsSnoozing(true)}
                       >
                         <Clock className="w-4 h-4 ml-2" />
@@ -2026,7 +2026,7 @@ export default function TransfersPage() {
 
                       <Button
                         variant="outline"
-                        className="w-full h-12 sm:h-11 text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 rounded-xl"
+                        className="w-full h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300"
                         onClick={() => setIsRejecting(true)}
                       >
                         <XCircle className="w-4 h-4 ml-2" />
@@ -2034,7 +2034,7 @@ export default function TransfersPage() {
                       </Button>
 
                       <Button
-                        className="w-full h-12 sm:h-11 bg-emerald-600 hover:bg-emerald-700 text-white  -600/20 rounded-xl"
+                        className="w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white"
                         onClick={() => {
                           handleApprove(selectedRequest.id);
                           setSelectedRequest(null);
@@ -2048,7 +2048,7 @@ export default function TransfersPage() {
                     <div className="w-full">
                       <Button
                         variant="destructive"
-                        className="w-full h-12 sm:h-11 rounded-xl "
+                        className="w-full h-10 "
                         onClick={() => handleCancel(selectedRequest.id)}
                       >
                         <XCircle className="w-4 h-4 ml-2" />

@@ -332,7 +332,7 @@ export const ActiveStatusPopover = ({ isActive, onChange, disabled }: any) => {
           <Button
             variant={isActive ? "destructive" : "default"}
             size="sm"
-            className="w-full h-9 rounded-xl font-black text-xs"
+            className="w-full h-9"
             onClick={() => {
               onChange(!isActive);
               setOpen(false);
@@ -453,7 +453,7 @@ export const DeactivateConfirmModal = ({
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={loading}
-            className="rounded-xl font-bold h-11 border-slate-200 dark:border-slate-800 flex-1 hover:bg-slate-100 dark:hover:bg-slate-900"
+            className="h-10 border-slate-200 dark:border-slate-800 flex-1 hover:bg-slate-100 dark:hover:bg-slate-900"
           >
             ביטול
           </Button>
@@ -462,7 +462,7 @@ export const DeactivateConfirmModal = ({
             variant="destructive"
             onClick={onConfirm}
             disabled={loading}
-            className="rounded-xl font-black h-11 bg-rose-600 hover:bg-rose-700 text-white flex-1 shadow-md shadow-rose-600/20 transition-all active:scale-[0.98]"
+            className="h-10 bg-destructive hover:bg-destructive/90 text-white flex-1"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin ml-2" />
@@ -485,8 +485,8 @@ export const TabButton = ({ active, onClick, icon: Icon, label }: any) => (
     className={cn(
       "flex-1 flex items-center justify-center transition-all relative group h-full rounded-xl",
       active
-        ? "text-primary font-black"
-        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-bold",
+        ? "text-primary font-semibold"
+        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-semibold",
     )}
   >
     {active && (
@@ -592,7 +592,7 @@ export const ActionFooter = ({
         <Button
           onClick={onSave}
           disabled={saving}
-          className="flex-1 rounded-xl h-12 font-black"
+          className="flex-1 h-10"
         >
           {saving ? (
             <Loader2 className="w-4 h-4 animate-spin ml-2" />
@@ -604,21 +604,21 @@ export const ActionFooter = ({
         <Button
           variant="outline"
           onClick={onCancel}
-          className="flex-1 rounded-xl h-12 font-bold bg-white dark:bg-slate-900"
+          className="flex-1 h-10 bg-white dark:bg-slate-900"
         >
           ביטול
         </Button>
       </>
     ) : (
       <div className="flex gap-2 w-full">
-        <Button onClick={onEdit} className="flex-1 rounded-xl h-12 font-black">
+        <Button onClick={onEdit} className="flex-1 h-10">
           <Settings className="w-4 h-4 ml-2" /> עריכת פרופיל
         </Button>
         <Button
           variant="outline"
           onClick={onToggleActive}
           className={cn(
-            "flex-1 rounded-xl h-12 font-black border transition-all active:scale-[0.98]",
+            "flex-1 h-10 border",
             isActive
               ? "bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/20 dark:border-rose-900/50 dark:text-rose-400"
               : "bg-emerald-50 border-emerald-200 text-emerald-600 dark:bg-emerald-950/20 dark:border-emerald-900/50 dark:text-emerald-400",

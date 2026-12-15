@@ -71,6 +71,14 @@ if ($LASTEXITCODE -ne 0) {
         --storage-auto-increase `
         --backup-start-time=02:00
     gcloud sql databases create $DbName --instance=$DbInstance
+
+    # Load the tables (only on a new instance; existing ones use database/migrations)
+    $sqlAccount = (gcloud sql instances describe $DbInstance --format="value(serviceAccountEmailAddress)").Trim()
+    gcloud storage cp docker/postgres.init.sql "gs://$GcsBucket/setup/postgres.init.sql"
+    gcloud storage buckets add-iam-policy-binding "gs://$GcsBucket" `
+        --member="serviceAccount:$sqlAccount" --role=roles/storage.objectViewer
+    gcloud sql import sql $DbInstance "gs://$GcsBucket/setup/postgres.init.sql" `
+        --database=$DbName --user=postgres --quiet
     Write-Host "[✓] Cloud SQL instance and database initialized." -ForegroundColor Green
 } else {
     Write-Host "[i] Cloud SQL instance $DbInstance already exists." -ForegroundColor Gray
@@ -91,6 +99,9 @@ function Ensure-Secret($name, $val) {
 Ensure-Secret "matzevet-flask-secret" ([Guid]::NewGuid().ToString("N") + [Guid]::NewGuid().ToString("N"))
 Ensure-Secret "matzevet-jwt-secret" ([Guid]::NewGuid().ToString("N") + [Guid]::NewGuid().ToString("N"))
 Ensure-Secret "matzevet-db-password" ("MatzDbPass_" + [Guid]::NewGuid().ToString("N").Substring(0,10) + "!")
+# Password of the first 'admin' login. Read it with:
+#   gcloud secrets versions access latest --secret=matzevet-initial-admin-password
+Ensure-Secret "matzevet-initial-admin-password" ([Guid]::NewGuid().ToString("N").Substring(0,16))
 
 # Set DB user password
 $dbPass = (gcloud secrets versions access latest --secret="matzevet-db-password").Trim()
@@ -98,9 +109,10 @@ gcloud sql users set-password postgres --instance=$DbInstance --password=$dbPass
 
 # 7. Cloud Build & Run Deploy
 Write-Host "`n[6/6] Submitting Cloud Build for automated build & Cloud Run deployment..." -ForegroundColor Yellow
+$shortSha = (git rev-parse --short HEAD).Trim()
 gcloud builds submit . `
     --config=cloudbuild.yaml `
-    --substitutions="_REGION=$Region,_REPOSITORY=$RepoName,_INSTANCE_NAME=$DbInstance,_GCS_BUCKET=$GcsBucket"
+    --substitutions="SHORT_SHA=$shortSha,_REGION=$Region,_REPOSITORY=$RepoName,_INSTANCE_NAME=$DbInstance,_GCS_BUCKET=$GcsBucket"
 
 Write-Host "`n================================================================" -ForegroundColor Green
 Write-Host "  Deployment to Google Cloud Platform Completed Successfully!   " -ForegroundColor Green

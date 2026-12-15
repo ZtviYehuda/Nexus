@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -222,7 +223,7 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleReset}
-                className="h-8 px-3 rounded-xl border-border/60 bg-card/60 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-xs font-bold text-muted-foreground gap-1.5 cursor-pointer shadow-2xs transition-all"
+                className="h-8 px-3 border-border/60 bg-card/60 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 text-muted-foreground gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">איפוס רשימה</span>
@@ -237,15 +238,15 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
             <div className="md:col-span-7 flex flex-col space-y-3">
               {/* Tier 1: View Mode Selection (Tabs) */}
               {!targetEmployee ? (
-                <div className="flex p-1 bg-muted/50 dark:bg-muted/30 rounded-2xl gap-1 h-11 items-center">
+                <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full")}>
                   <button
                     type="button"
                     onClick={() => setViewMode("today")}
                     className={cn(
-                      "flex-1 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer select-none flex items-center justify-center gap-1.5",
+                      pageStyles.tab, "justify-center",
                       viewMode === "today"
-                        ? "bg-background text-foreground shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-background/40",
+                        ? pageStyles.tabActive
+                        : pageStyles.tabInactive,
                     )}
                   >
                     <span>חוגגים היום</span>
@@ -264,10 +265,10 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                     type="button"
                     onClick={() => setViewMode("week")}
                     className={cn(
-                      "flex-1 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer select-none flex items-center justify-center gap-1.5",
+                      pageStyles.tab, "justify-center",
                       viewMode === "week"
-                        ? "bg-background text-foreground shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-background/40",
+                        ? pageStyles.tabActive
+                        : pageStyles.tabInactive,
                     )}
                   >
                     <span>חוגגים השבוע</span>
@@ -371,12 +372,12 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                           onClick={() => handleSend(emp)}
                           disabled={!phone}
                           className={cn(
-                            "h-9 px-3.5 rounded-xl gap-2 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs",
+                            "h-9 px-3.5 gap-2 shrink-0",
                             isSent
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
                               : !emp.phone_number
                                 ? "bg-muted/60 text-muted-foreground/60 border border-border/40 cursor-not-allowed"
-                                : "bg-[#25D366] hover:bg-[#20bd5a] text-white active:scale-95",
+                                : "bg-emerald-600 hover:bg-[#20bd5a] text-white",
                           )}
                           variant={
                             isSent || !phone ? "outline" : "default"
@@ -404,17 +405,17 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
             {/* Left Column (in RTL): Presets & Template Editor (5 cols on md) */}
             <div className="md:col-span-5 flex flex-col space-y-3">
               {/* Tier 1: Presets Segmented Control (matches Tier 1 on right) */}
-              <div className="grid grid-cols-3 gap-1 p-1 bg-muted/50 dark:bg-muted/30 rounded-2xl h-11 items-center">
+              <div className={cn(pageStyles.tabs, "grid grid-cols-3 w-full")}>
                 {presets.map((p) => (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectPreset(p)}
                     className={cn(
-                      "h-9 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center select-none",
+                      pageStyles.tab, "justify-center",
                       activePresetId === p.id
-                        ? "bg-background text-foreground shadow-sm font-bold"
-                        : "text-muted-foreground hover:text-foreground hover:bg-background/40",
+                        ? pageStyles.tabActive
+                        : pageStyles.tabInactive,
                     )}
                   >
                     {p.label}
@@ -433,7 +434,7 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                   <Button
                     size="sm"
                     onClick={handleSavePreset}
-                    className="h-6.5 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold gap-1 shadow-xs cursor-pointer"
+                    className="h-7 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
                   >
                     <Save className="w-3 h-3" />
                     <span>שמור</span>
@@ -443,7 +444,7 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsEditing(true)}
-                    className="h-6.5 px-2 text-xs font-bold text-primary hover:bg-primary/10 rounded-lg gap-1 cursor-pointer"
+                    className="h-7 px-2 text-primary hover:bg-primary/10 gap-1"
                   >
                     <Edit2 className="w-3 h-3" />
                     <span>ערוך</span>

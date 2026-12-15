@@ -106,13 +106,13 @@ const StatusCard = ({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col items-center justify-center rounded-2xl border transition-all cursor-pointer select-none text-right overflow-hidden shadow-2xs hover:shadow-md",
+        "group relative flex flex-col items-center justify-center rounded-2xl border transition-all cursor-pointer select-none text-right overflow-hidden",
         large
           ? "col-span-full sm:col-span-2 flex-row gap-3.5 p-3.5 sm:p-4 bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/25 hover:border-emerald-500/40 text-emerald-950 dark:text-emerald-100"
           : isSub
           ? "p-2.5 sm:p-3 bg-muted/30 hover:bg-muted/60 border-border/50 hover:border-primary/40 text-foreground min-h-[70px] sm:min-h-[76px]"
           : "p-2.5 sm:p-3.5 bg-card hover:bg-muted/40 border-border/60 hover:border-primary/40 text-foreground min-h-[78px] sm:min-h-[86px]",
-        active && "ring-2 ring-primary ring-offset-2 border-primary bg-primary/10 dark:bg-primary/20 shadow-sm"
+        active && "ring-2 ring-primary ring-offset-2 border-primary bg-primary/10 dark:bg-primary/20"
       )}
     >
       {active && (
@@ -838,7 +838,7 @@ export default function RosterPage() {
                       variant="outline"
                       onClick={() => setFilterModalOpen(true)}
                       className={cn(
-                        "h-10 w-10 p-0 rounded-xl border-border/40 hover:bg-muted/30 shrink-0 shadow-sm transition-all bg-background",
+                        "h-10 w-10 p-0 border-border/40 hover:bg-muted/30 shrink-0 bg-background",
                         hasActiveFilters
                           ? "text-primary border-primary/30 bg-primary/5"
                           : "",
@@ -855,7 +855,7 @@ export default function RosterPage() {
                           e.stopPropagation();
                           handleResetFilters();
                         }}
-                        className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20 shadow-sm"
+                        className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20"
                         title="נקה הכל"
                       >
                         <RotateCcw className="w-2.5 h-2.5" />
@@ -898,7 +898,7 @@ export default function RosterPage() {
                           e.stopPropagation();
                           handleResetFilters();
                         }}
-                        className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20 shadow-xs"
+                        className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20"
                         title="נקה הכל"
                       >
                         <RotateCcw className="w-2.5 h-2.5" />
@@ -923,7 +923,7 @@ export default function RosterPage() {
                         variant="ghost"
                         size="sm"
                         onClick={handleUndoAll}
-                        className="h-9 w-9 p-0 rounded-xl text-amber-600 hover:text-amber-700 hover:bg-amber-500/20 transition-all"
+                        className="h-9 w-9 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-500/20"
                         title="בטל הכל"
                       >
                         <Undo2 className="w-4 h-4" />
@@ -932,7 +932,7 @@ export default function RosterPage() {
                         size="sm"
                         onClick={handleSaveAll}
                         disabled={saving}
-                        className="h-9 rounded-xl px-4 text-xs font-black bg-amber-500 hover:bg-amber-600 text-white gap-2 transition-all"
+                        className="h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white gap-2"
                       >
                         {saving ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1093,7 +1093,7 @@ export default function RosterPage() {
               <button
                 onClick={() => setStatusFilter("all")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-black text-[11px]",
+                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-semibold text-[11px]",
                   "bg-emerald-500/10 text-emerald-600 border border-emerald-500/10 active:scale-95",
                 )}
               >
@@ -1108,7 +1108,7 @@ export default function RosterPage() {
               <button
                 onClick={() => setStatusFilter("none")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-black text-[11px]",
+                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-semibold text-[11px]",
                   "bg-rose-500/10 text-rose-600 border border-rose-500/10 active:scale-95",
                 )}
               >
@@ -1395,7 +1395,7 @@ export default function RosterPage() {
                       setStatusFilter("all");
                       setSelectedDept("all");
                     }}
-                    className="rounded-full px-8 font-black text-xs h-10 bg-background border-primary/20 text-primary"
+                    className="h-10 px-5"
                   >
                     נקה את כל המסננים
                   </Button>
@@ -1565,7 +1565,7 @@ export default function RosterPage() {
                       setRangeEndDate(format(addDays(selectedCell.date, 1), "yyyy-MM-dd"));
                     }
                   }}
-                  className="h-8.5 px-3.5 text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                  className="h-8 px-3.5 shrink-0"
                 >
                   {rangeMode ? "ביטול טווח (יום בודד)" : "החל על טווח"}
                 </Button>
@@ -1711,7 +1711,7 @@ export default function RosterPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleCloseDialog}
-                className="px-5 h-9 text-xs font-bold rounded-lg cursor-pointer"
+                className="px-5 h-9"
               >
                 ביטול
               </Button>
@@ -1736,7 +1736,7 @@ export default function RosterPage() {
                     (getStatusById(selectedStatusId)?.name === "אחר" && !otherNote.trim())
                   }
                   onClick={handleConfirmStatus}
-                  className="px-6 h-9 text-xs font-black rounded-lg gap-1.5 cursor-pointer bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                  className="px-6 h-9 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   <Check className="w-4 h-4" />
                   אישור שיבוץ

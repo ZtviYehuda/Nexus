@@ -155,7 +155,7 @@ export function NotificationSettings({
                     size="sm"
                     onClick={handleSendTestPush}
                     disabled={isTestingPush}
-                    className="h-9 px-4 rounded-xl font-black text-xs gap-1.5 cursor-pointer"
+                    className="h-9 px-4 gap-1.5"
                   >
                     {isTestingPush ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -170,7 +170,7 @@ export function NotificationSettings({
                     size="sm"
                     onClick={handleEnablePush}
                     disabled={isTestingPush}
-                    className="h-9 px-4 rounded-xl font-black text-xs gap-1.5 cursor-pointer"
+                    className="h-9 px-4 gap-1.5"
                   >
                     {isTestingPush ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -274,7 +274,7 @@ export function NotificationSettings({
                             )
                           }
                           size="sm"
-                          className="h-9 px-4 rounded-xl font-black text-xs gap-1.5 cursor-pointer"
+                          className="h-9 px-4 gap-1.5"
                         >
                           <Save className="w-3.5 h-3.5" />
                           עדכן

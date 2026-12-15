@@ -280,7 +280,7 @@ export function QuickLoginSettings({ user }: { user: any }) {
               type="button"
               variant="outline"
               onClick={handleRemoveBiometric}
-              className="w-full h-11 rounded-xl border-red-500/20 bg-red-500/5 text-red-600 hover:bg-red-500/10 font-black text-sm gap-2"
+              className="w-full h-10 border-red-500/20 bg-red-500/5 text-red-600 hover:bg-red-500/10 gap-2"
             >
               <ShieldOff className="w-4 h-4" />
               בטל כניסה מהירה במכשיר זה
@@ -324,7 +324,7 @@ export function QuickLoginSettings({ user }: { user: any }) {
                     type="button"
                     onClick={handleRegisterBiometricsOnly}
                     disabled={biometricLoading || !biometricPassword}
-                    className="flex-1 h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm gap-2"
+                    className="w-full sm:flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
                   >
                     {biometricLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -338,7 +338,7 @@ export function QuickLoginSettings({ user }: { user: any }) {
                     variant="outline"
                     onClick={handleVerifyPassword}
                     disabled={biometricLoading || !biometricPassword}
-                    className="flex-1 h-11 rounded-xl border-primary/20 hover:bg-primary/5 font-black text-sm gap-2 text-primary"
+                    className="w-full sm:flex-1 h-10 border-primary/20 hover:bg-primary/5 gap-2 text-primary"
                   >
                     {biometricLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -412,7 +412,7 @@ export function QuickLoginSettings({ user }: { user: any }) {
                       setConfirmPin("");
                       setBiometricError("");
                     }}
-                    className="flex-1 h-11 rounded-xl font-black text-sm"
+                    className="flex-1 h-10"
                   >
                     ביטול
                   </Button>
@@ -420,7 +420,7 @@ export function QuickLoginSettings({ user }: { user: any }) {
                     type="button"
                     onClick={handleCreatePin}
                     disabled={biometricLoading || !newPin || !confirmPin}
-                    className="flex-2 h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-black text-sm gap-2"
+                    className="flex-2 h-10 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
                   >
                     {biometricLoading ? (
                       <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full" />

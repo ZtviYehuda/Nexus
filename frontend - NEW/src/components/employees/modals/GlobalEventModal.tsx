@@ -659,7 +659,7 @@ export const GlobalEventModal: React.FC<GlobalEventModalProps> = ({
         {/* ── Footer ── */}
         <AppModalFooter className="flex-col gap-2">
           <Button
-            className="w-full rounded-xl h-11 sm:h-12 font-bold text-xs sm:text-sm transition-all active:scale-[0.98] shadow-xs bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
             onClick={handleSubmit}
             disabled={!canSubmit}
           >

@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,7 +87,7 @@ export function ProfileSettings({
           
           {/* Mobile Tab Selector */}
           <div className="block lg:hidden w-full sticky top-0 z-30 pt-2 pb-3 bg-background/90 backdrop-blur-md mb-6">
-            <div className="flex items-center justify-between gap-1">
+            <div role="tablist" className={cn(pageStyles.tabs, "grid grid-cols-3 w-full")}>
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -94,15 +95,12 @@ export function ProfileSettings({
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      "flex flex-col items-center justify-center py-2 flex-1 rounded-xl transition-all duration-300 gap-1.5 font-bold text-[11px]",
-                      isActive
-                        ? "text-primary bg-primary/10"
-                        : "text-muted-foreground hover:text-foreground hover:bg-slate-500/5"
-                    )}
+                    className={cn(pageStyles.tab, "justify-center", isActive ? pageStyles.tabActive : pageStyles.tabInactive)}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <Icon aria-hidden="true" />
                     <span>{tab.label}</span>
                   </button>
                 );
@@ -350,7 +348,7 @@ export function ProfileSettings({
               <Button
                 onClick={handleSaveProfile}
                 disabled={isSaving}
-                className="w-full sm:w-auto h-12 sm:h-14 px-8 sm:px-12 rounded-xl sm:rounded-2xl font-black text-base sm:text-lg transition-all hover:scale-[1.01] active:scale-[0.99] shadow-md bg-primary text-primary-foreground"
+                className="w-full sm:w-auto h-10 px-8 sm:px-12 bg-primary text-primary-foreground"
               >
                 {isSaving ? (
                   <div className="w-5 h-5 border-3 border-white border-t-transparent animate-spin rounded-full ml-3" />

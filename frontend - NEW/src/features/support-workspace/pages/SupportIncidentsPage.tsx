@@ -132,7 +132,7 @@ export const SupportIncidentsPage: React.FC = () => {
             size="sm"
             onClick={fetchIncidents}
             disabled={loading}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>רענון</span>
@@ -141,7 +141,7 @@ export const SupportIncidentsPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => setCreateOpen(true)}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>דיווח על תקלה חדשה</span>
@@ -203,7 +203,7 @@ export const SupportIncidentsPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 text-xs gap-1 hover:text-primary"
+                      className="h-7 gap-1 hover:text-primary"
                       onClick={() => {
                         setEditIncident(inc);
                         setUpdateStatus(inc.status);
@@ -297,11 +297,11 @@ export const SupportIncidentsPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setCreateOpen(false)}
-                className="h-8 text-xs"
+                className="h-8"
               >
                 ביטול
               </Button>
-              <Button type="submit" size="sm" disabled={creating} className="h-8 text-xs gap-1.5">
+              <Button type="submit" size="sm" disabled={creating} className="h-8 gap-1.5">
                 {creating && <Loader2 className="w-3 h-3 animate-spin" />}
                 <span>פתח אירוע</span>
               </Button>
@@ -340,7 +340,7 @@ export const SupportIncidentsPage: React.FC = () => {
                       onClick={() => setUpdateStatus(st)}
                       className={`py-1.5 rounded-lg border text-[11px] font-mono transition-colors ${
                         updateStatus === st
-                          ? "bg-primary text-primary-foreground border-primary font-bold"
+                          ? "bg-primary text-primary-foreground border-primary font-semibold"
                           : "border-border/60 text-muted-foreground hover:bg-muted/40"
                       }`}
                     >
@@ -367,11 +367,11 @@ export const SupportIncidentsPage: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setEditIncident(null)}
-                  className="h-8 text-xs"
+                  className="h-8"
                 >
                   ביטול
                 </Button>
-                <Button type="submit" size="sm" disabled={updating} className="h-8 text-xs gap-1.5">
+                <Button type="submit" size="sm" disabled={updating} className="h-8 gap-1.5">
                   {updating && <Loader2 className="w-3 h-3 animate-spin" />}
                   <span>שמור עדכון</span>
                 </Button>

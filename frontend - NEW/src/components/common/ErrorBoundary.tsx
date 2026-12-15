@@ -74,7 +74,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <Button
                 size="lg"
                 onClick={() => window.location.reload()}
-                className="bg-blue-600 hover:bg-blue-700 text-white h-11 px-6 rounded-xl font-bold transition-all shadow-md gap-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-6 gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 רענן ונסה שוב
@@ -87,7 +87,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   localStorage.clear();
                   window.location.href = "/login";
                 }}
-                className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 h-11 px-6 rounded-xl font-bold transition-all gap-2"
+                className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 h-10 px-6 gap-2"
               >
                 <Home className="w-4 h-4" />
                 חזרה להתחברות

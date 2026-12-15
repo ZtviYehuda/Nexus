@@ -82,7 +82,7 @@ export const ImpersonationBanner = () => {
         <Button
           onClick={handleReturnToAdmin}
           size="sm"
-          className="h-8 rounded-full px-3.5 text-xs font-black bg-amber-500 hover:bg-amber-600 text-white shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-1.5"
+          className="h-8 px-3.5 bg-amber-500 hover:bg-amber-600 text-white flex items-center gap-1.5"
         >
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>חזור לחשבון אדמין</span>

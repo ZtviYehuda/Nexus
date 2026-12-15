@@ -2,6 +2,7 @@ import logging
 import os
 from functools import lru_cache
 from typing import Optional
+from urllib.parse import quote
 from dotenv import load_dotenv
 
 # Load .env file if it exists
@@ -16,15 +17,18 @@ class Settings:
     DEBUG: bool = ENV == "development"
     TESTING: bool = ENV == "testing"
     # Dev-only fallbacks. ProductionSettings.validate() refuses to start with these.
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-insecure-secret-key-change-me-0001")
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-jwt-secret-change-me-0002")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-insecure-secret-key-change-me-0001").strip()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-jwt-secret-change-me-0002").strip()
     PORT: int = int(os.getenv("PORT", 5000))
     # Password for the first 'admin' account. Only read when no such account exists yet.
     INITIAL_ADMIN_PASSWORD: str = os.getenv("INITIAL_ADMIN_PASSWORD", "").strip()
     
     # PostgreSQL configuration
     DB_USER: str = os.getenv("POSTGRES_USER", "postgres")
-    DB_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "postgres_secure_pass_123")
+    DB_PASSWORD: str = (
+        # Secrets created from PowerShell end with a line break
+        os.getenv("POSTGRES_PASSWORD", "postgres_secure_pass_123").strip()
+    )
     DB_NAME: str = os.getenv("POSTGRES_DB", "matzevet_db")
     DB_HOST: str = os.getenv("POSTGRES_HOST", "localhost")
     DB_PORT: int = int(os.getenv("POSTGRES_PORT", 5432))
@@ -64,11 +68,14 @@ class Settings:
         if explicit_url:
             return explicit_url
             
+        # Generated passwords may contain "/", "+" or "@", which would break the URL
+        user, password = quote(self.DB_USER, safe=""), quote(self.DB_PASSWORD, safe="")
+
         # Support GCP Cloud SQL Unix Sockets (e.g. /cloudsql/project:region:instance)
         if self.DB_HOST.startswith("/"):
-            return f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@/{self.DB_NAME}?host={self.DB_HOST}"
+            return f"postgresql://{user}:{password}@/{self.DB_NAME}?host={self.DB_HOST}"
             
-        return f"postgresql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        return f"postgresql://{user}:{password}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
 class DevelopmentSettings(Settings):
     ENV: str = "development"

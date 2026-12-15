@@ -33,7 +33,7 @@ CREATE TRIGGER tr_roles_timestamp BEFORE UPDATE ON security.roles
 CREATE TRIGGER tr_employees_timestamp BEFORE UPDATE ON workforce.employees
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
-CREATE TRIGGER tr_employee_daily_status_timestamp BEFORE UPDATE ON workforce.employee_daily_statuses
+CREATE TRIGGER tr_employee_daily_status_timestamp BEFORE UPDATE ON workforce.employee_daily_schedule
     FOR EACH ROW EXECUTE FUNCTION core.fn_update_timestamp();
 
 CREATE TRIGGER tr_shift_templates_timestamp BEFORE UPDATE ON shifts.shift_templates

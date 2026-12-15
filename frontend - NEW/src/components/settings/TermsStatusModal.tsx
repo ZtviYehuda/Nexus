@@ -157,7 +157,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
                 size="sm"
                 onClick={fetchStatus}
                 disabled={isLoading}
-                className="h-9 px-3 rounded-xl text-xs font-bold gap-1.5 border-border/60 hover:bg-muted/50 cursor-pointer"
+                className="h-9 px-3 gap-1.5 border-border/60 hover:bg-muted/50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                 <span>רענן</span>
@@ -166,7 +166,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
                 variant="default"
                 size="sm"
                 onClick={handleExportCSV}
-                className="h-9 px-3.5 rounded-xl text-xs font-black gap-1.5 shadow-sm cursor-pointer"
+                className="h-9 px-3.5 gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>ייצוא דוח</span>
@@ -183,7 +183,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
               className={cn(
                 "border rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex items-center justify-between text-right transition-all cursor-pointer select-none",
                 statusFilter === "all"
-                  ? "bg-primary/10 border-primary ring-2 ring-primary/30 shadow-xs"
+                  ? "bg-primary/10 border-primary ring-2 ring-primary/30"
                   : "bg-muted/40 border-border/50 hover:bg-muted/60 hover:border-border"
               )}
             >
@@ -203,7 +203,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
               className={cn(
                 "border rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex items-center justify-between text-right transition-all cursor-pointer select-none",
                 statusFilter === "accepted"
-                  ? "bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500/30 shadow-xs"
+                  ? "bg-emerald-500/20 border-emerald-500 ring-2 ring-emerald-500/30"
                   : "bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/15 hover:border-emerald-500/40"
               )}
             >
@@ -223,7 +223,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
               className={cn(
                 "border rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex items-center justify-between text-right transition-all cursor-pointer select-none",
                 statusFilter === "pending"
-                  ? "bg-rose-500/20 border-rose-500 ring-2 ring-rose-500/30 shadow-xs"
+                  ? "bg-rose-500/20 border-rose-500 ring-2 ring-rose-500/30"
                   : "bg-rose-500/10 border-rose-500/20 hover:bg-rose-500/15 hover:border-rose-500/40"
               )}
             >
@@ -267,7 +267,7 @@ export const TermsStatusModal: React.FC<TermsStatusModalProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => setStatusFilter("all")}
-                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground font-bold gap-1 rounded-lg cursor-pointer"
+                className="h-8 px-2.5 text-muted-foreground hover:text-foreground gap-1"
               >
                 <span>הצג הכל</span>
                 <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
