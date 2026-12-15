@@ -291,16 +291,58 @@ def update_employee(employee_id):
 @workforce_bp.route("/employees/<employee_id>", methods=["DELETE"])
 @require_permission("employees.delete", ScopeType.ORGANIZATION_UNIT)
 def delete_employee(employee_id):
-    """Soft deletes an employee."""
+    """Soft deletes an employee. Only the support team deletes directly; commanders send a deletion request."""
     user_id = get_jwt_identity()
     claims = get_jwt()
     tenant_id = claims.get("tenant_id")
-    
+
+    from app.modules.workforce.deletion_requests import is_support_team
+    if not is_support_team(user_id, claims):
+        return ApiResponse.error(
+            message="מחיקת שוטר דורשת אישור צוות התמיכה. יש לשלוח בקשת מחיקה.",
+            error_code="APPROVAL_REQUIRED",
+            status_code=403,
+        )
+
     success = workforce_service.delete_employee(employee_id, tenant_id, user_id)
     if not success:
         return ApiResponse.error(message="Employee not found or already deleted", error_code="NOT_FOUND", status_code=404)
-        
+
     return ApiResponse.success(message="Employee record successfully soft-deleted.")
+
+
+@workforce_bp.route("/employees/<employee_id>/deletion-request", methods=["POST"])
+@require_permission("employees.delete", ScopeType.ORGANIZATION_UNIT)
+def request_employee_deletion(employee_id):
+    """Sends a request to delete the employee to the support team for approval."""
+    from app.modules.workforce import deletion_requests
+    claims = get_jwt()
+    body = request.get_json(silent=True) or {}
+    created = deletion_requests.create_request(
+        employee_repo, employee_id, claims.get("tenant_id"), get_jwt_identity(), body.get("reason") or ""
+    )
+    return ApiResponse.success(data=created, message="בקשת המחיקה נשלחה לאישור צוות התמיכה", status_code=201)
+
+
+@workforce_bp.route("/employees/<employee_id>/deletion-request", methods=["GET"])
+@require_permission("employees.view", ScopeType.ORGANIZATION_UNIT)
+def get_employee_deletion_request(employee_id):
+    """The employee's deletion request that is waiting for the support team, or null."""
+    from app.modules.workforce import deletion_requests
+    claims = get_jwt()
+    pending = deletion_requests.get_pending(employee_repo, employee_id, claims.get("tenant_id"), get_jwt_identity())
+    return ApiResponse.success(data=pending)
+
+
+@workforce_bp.route("/employees/<employee_id>/deletion-request", methods=["DELETE"])
+@require_permission("employees.delete", ScopeType.ORGANIZATION_UNIT)
+def cancel_employee_deletion_request(employee_id):
+    """Withdraws a deletion request the support team has not decided yet."""
+    from app.modules.workforce import deletion_requests
+    claims = get_jwt()
+    if not deletion_requests.cancel_request(employee_repo, employee_id, claims.get("tenant_id"), get_jwt_identity()):
+        return ApiResponse.error(message="אין בקשת מחיקה פתוחה לשוטר זה", error_code="NOT_FOUND", status_code=404)
+    return ApiResponse.success(message="בקשת המחיקה בוטלה")
 
 
 @workforce_bp.route("/employees/<employee_id>/history", methods=["GET"])

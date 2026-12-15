@@ -28,6 +28,17 @@ def to_uuid(val: Optional[Any] = None) -> str:
 GENERIC_POSITIONS = ("", "שוטר", "עובד")
 
 
+def is_protected_employee(emp) -> bool:
+    """The support team user / primary administrator, who may never be deleted."""
+    return (
+        getattr(emp, 'employee_number', '') in ["ADMIN", "1000", "0000", "SUPPORT"] or
+        getattr(emp, 'personal_email', '') == "admin@matzevet.gov.il" or
+        getattr(emp, 'username', '') == 'admin' or
+        getattr(emp, 'user_id', '') in ['1', 'admin', 'system-admin'] or
+        (getattr(emp, 'first_name', '') == "צוות" and getattr(emp, 'last_name', '') == "תמיכה")
+    )
+
+
 class WorkforceService:
     """Service class encapsulating employee management domains."""
 
@@ -609,14 +620,7 @@ class WorkforceService:
             return False
 
         # Strict System Security Rule: Support Team user / Primary Admin cannot be deleted
-        is_support_team_user = (
-            getattr(before_emp, 'employee_number', '') in ["ADMIN", "1000", "0000", "SUPPORT"] or
-            getattr(before_emp, 'personal_email', '') == "admin@matzevet.gov.il" or
-            getattr(before_emp, 'username', '') == 'admin' or
-            getattr(before_emp, 'user_id', '') in ['1', 'admin', 'system-admin'] or
-            (getattr(before_emp, 'first_name', '') == "צוות" and getattr(before_emp, 'last_name', '') == "תמיכה")
-        )
-        if is_support_team_user:
+        if is_protected_employee(before_emp):
             raise AccessDeniedError("משתמש 'צוות תמיכה' (אדמין ראשי) הינו משתמש מערכת מוגן ואינו ניתן למחיקה.")
 
         # Access Scope Policy Validation: Check if manager can manage unit

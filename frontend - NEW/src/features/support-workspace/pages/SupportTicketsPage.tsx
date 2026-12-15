@@ -28,9 +28,13 @@ import {
   User,
   ArrowRight,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/config/api.client";
+import { supportApi } from "../api";
+import type { EmployeeDeletionRequest } from "../types";
+import { DeletionRequestsPanel } from "../components/DeletionRequestsPanel";
 
 interface Ticket {
   id: string;
@@ -86,6 +90,22 @@ export const SupportTicketsPage: React.FC = () => {
   const [accessDuration, setAccessDuration] = useState<string>("24h");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Commanders' requests to delete an employee
+  const [deletionRequests, setDeletionRequests] = useState<EmployeeDeletionRequest[]>([]);
+  const [deletionLoading, setDeletionLoading] = useState<boolean>(true);
+
+  const fetchDeletionRequests = async () => {
+    setDeletionLoading(true);
+    try {
+      setDeletionRequests(await supportApi.getDeletionRequests("ALL"));
+    } catch (e) {
+      console.error("Failed to load deletion requests", e);
+      toast.error("שגיאה בטעינת בקשות המחיקה");
+    } finally {
+      setDeletionLoading(false);
+    }
+  };
+
   const fetchTickets = async () => {
     setLoading(true);
     try {
@@ -101,7 +121,29 @@ export const SupportTicketsPage: React.FC = () => {
 
   useEffect(() => {
     fetchTickets();
+    fetchDeletionRequests();
   }, []);
+
+  const refreshAll = () => {
+    fetchTickets();
+    fetchDeletionRequests();
+  };
+
+  const pendingDeletionCount = deletionRequests.filter((r) => r.status === "PENDING").length;
+
+  // Waiting requests first, then the newest
+  const filteredDeletionRequests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return deletionRequests
+      .filter(
+        (r) =>
+          !q ||
+          [r.employee_name, r.employee_number, r.requester_name, r.unit_name, r.reason].some((v) =>
+            v?.toLowerCase().includes(q),
+          ),
+      )
+      .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING"));
+  }, [deletionRequests, search]);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
@@ -189,18 +231,18 @@ export const SupportTicketsPage: React.FC = () => {
             <span>ניהול פניות ובקשות מפקדים</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            טיפול בפניות שירות, דיווחי תקלות ואישור בקשות שחזור מארכיון
+            טיפול בפניות שירות, דיווחי תקלות, אישור בקשות שחזור מארכיון ובקשות מחיקת שוטרים
           </p>
         </div>
 
         <Button
           variant="outline"
           size="sm"
-          onClick={fetchTickets}
-          disabled={loading}
+          onClick={refreshAll}
+          disabled={loading || deletionLoading}
           className="h-8 gap-1.5"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading || deletionLoading ? "animate-spin" : ""}`} />
           <span>רענון נתונים</span>
         </Button>
       </div>
@@ -240,6 +282,25 @@ export const SupportTicketsPage: React.FC = () => {
           {restoreCount > 0 && (
             <Badge variant="destructive" className="px-1.5 py-0 text-[10px] font-bold">
               {restoreCount}
+            </Badge>
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "deletion"}
+          onClick={() => setStatusFilter("deletion")}
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "deletion" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>בקשות מחיקה</span>
+          {pendingDeletionCount > 0 && (
+            <Badge variant="destructive" className="px-1.5 py-0 text-[10px] font-bold">
+              {pendingDeletionCount}
             </Badge>
           )}
         </button>
@@ -288,7 +349,11 @@ export const SupportTicketsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Input
-            placeholder="חיפוש לפי כותרת, תיאור, שם מפקד או מחלקה..."
+            placeholder={
+              statusFilter === "deletion"
+                ? "חיפוש לפי שם שוטר, מספר אישי, מפקד או יחידה..."
+                : "חיפוש לפי כותרת, תיאור, שם מפקד או מחלקה..."
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 text-xs pr-9 bg-card"
@@ -296,7 +361,7 @@ export const SupportTicketsPage: React.FC = () => {
           <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-2.5" />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className={cn("flex items-center gap-2 w-full sm:w-auto", statusFilter === "deletion" && "hidden")}>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -313,7 +378,13 @@ export const SupportTicketsPage: React.FC = () => {
 
       {/* Tickets List */}
       <div className="space-y-3">
-        {loading ? (
+        {statusFilter === "deletion" ? (
+          <DeletionRequestsPanel
+            requests={filteredDeletionRequests}
+            loading={deletionLoading}
+            onChanged={fetchDeletionRequests}
+          />
+        ) : loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-20 rounded-xl bg-card border border-border/40 animate-pulse p-4" />

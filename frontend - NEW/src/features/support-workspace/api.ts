@@ -11,6 +11,7 @@ import type {
   AnnouncementPriority,
   SupportActivityItem,
   SystemUpdateItem,
+  EmployeeDeletionRequest,
 } from "./types";
 
 export const supportApi = {
@@ -131,6 +132,19 @@ export const supportApi = {
   getUpdates: async (): Promise<SystemUpdateItem[]> => {
     const res = await apiClient.get<{ success: boolean; updates: SystemUpdateItem[] }>("/support/updates");
     return res.data.updates;
+  },
+
+  // Commanders' requests to delete an employee
+  getDeletionRequests: async (status: "PENDING" | "ALL" = "ALL"): Promise<EmployeeDeletionRequest[]> => {
+    const res = await apiClient.get<{ success: boolean; requests: EmployeeDeletionRequest[] }>(
+      "/support/deletion-requests",
+      { params: { status } }
+    );
+    return res.data.requests;
+  },
+
+  decideDeletionRequest: async (id: string, decision: "approve" | "reject", note?: string): Promise<void> => {
+    await apiClient.post(`/support/deletion-requests/${id}/${decision}`, { note: note || "" });
   },
 
   // Activity Audit Log

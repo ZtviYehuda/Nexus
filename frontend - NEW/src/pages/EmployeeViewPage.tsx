@@ -4,7 +4,7 @@ import { useParams, useNavigate, useLocation, useBlocker } from "react-router-do
 import apiClient from "@/config/api.client";
 import type { Employee } from "@/types/employee.types";
 import { generateUniqueUsername } from "@/utils/usernameGenerator";
-import { Loader2, User as UserIcon, Phone, Calendar, BadgeCheck, MapPin, Mail, Cake, ArrowRight, Save, Shield, Settings, Briefcase, Star, Trash2, ShieldCheck, UserX, AlertTriangle, CheckCircle2, RotateCcw, LogIn, MessageCircle, Building2, HeartHandshake } from "lucide-react";
+import { Loader2, User as UserIcon, Phone, Calendar, BadgeCheck, MapPin, Mail, Cake, ArrowRight, Save, Shield, Settings, Briefcase, Star, Trash2, ShieldCheck, UserX, AlertTriangle, CheckCircle2, RotateCcw, LogIn, MessageCircle, Building2, HeartHandshake, Clock } from "lucide-react";
 import { useAuthContext } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Copy, Check } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { isAxiosError } from "axios";
 import { cn, cleanUnitName, isValidIsraeliPhone, extractErrorMessage } from "@/lib/utils";
 import * as endpoints from "@/config/employees.endpoints";
 import { format } from "date-fns";
@@ -23,6 +24,7 @@ import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import { LoadingScreen } from "@/components/layout/LoadingScreen";
 import { UnitPicker, Field, EditField, Section, DeactivateConfirmModal, MobileProfileHeader, ActionFooter } from "@/components/employees/profile/EmployeeProfileParts";
+import { DeletionRequestDialog, type DeletionRequest } from "@/components/employees/profile/DeletionRequestDialog";
 
 export default function EmployeeViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,6 +52,15 @@ export default function EmployeeViewPage() {
   const [showBirthdayModal, setShowBirthdayModal] = useState(false);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [deactivatingLoading, setDeactivatingLoading] = useState(false);
+  // Commanders ask the support team to delete; the support team deletes directly
+  const [deletionRequest, setDeletionRequest] = useState<DeletionRequest | null>(null);
+  const [showDeletionDialog, setShowDeletionDialog] = useState(false);
+  const [deletionLoading, setDeletionLoading] = useState(false);
+  const [deletionDialogKey, setDeletionDialogKey] = useState(0);
+  const openDeletionDialog = () => {
+    setDeletionDialogKey((k) => k + 1); // a fresh form each time it opens
+    setShowDeletionDialog(true);
+  };
   const [saving, setSaving] = useState(false);
 
   // Unsaved changes & Draft state
@@ -622,6 +633,22 @@ export default function EmployeeViewPage() {
     }
   };
 
+  const loadDeletionRequest = async () => {
+    if (!id || id === "NaN" || id === "undefined" || id === "null") return;
+    try {
+      const { data } = await apiClient.get<{ data: DeletionRequest | null }>(endpoints.employeeDeletionRequestEndpoint(id));
+      setDeletionRequest(data?.data ?? null);
+    } catch {
+      setDeletionRequest(null);
+    }
+  };
+
+  useEffect(() => {
+    if (isSupportAdmin) return;
+    loadDeletionRequest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isSupportAdmin]);
+
   const handleActiveToggleRequest = () => {
     if (!employee) return;
     const currentActive =
@@ -687,30 +714,57 @@ export default function EmployeeViewPage() {
     (employee.first_name === "צוות" && employee.last_name === "תמיכה") ||
     employee.team_name === "צוות תמיכה";
 
-  const handleDeleteEmployee = async () => {
+  const canDelete =
+    !user?.is_temp_commander &&
+    !isSupportUser &&
+    String(employee.id) !== String(user?.id) &&
+    (!employee.user_id || String(employee.user_id) !== String(user?.id)) &&
+    Boolean(user?.is_commander || user?.is_admin);
+  const deletionMode: "request" | "pending" | "direct" = isSupportAdmin
+    ? "direct"
+    : deletionRequest
+      ? "pending"
+      : "request";
+
+  const handleDeletionSubmit = async (reason: string) => {
     if (!employee) return;
-
-    if (isSupportUser) {
-      toast.error(
-        "משתמש 'צוות תמיכה' (אדמין ראשי) הינו משתמש מערכת מוגן ואינו ניתן למחיקה",
-      );
-      return;
-    }
-
-    if (
-      !confirm(
-        `האם אתה בטוח שברצונך למחוק את המשתמש ${employee.first_name} ${employee.last_name}?`,
-      )
-    ) {
-      return;
-    }
-
+    setDeletionLoading(true);
     try {
-      await apiClient.delete(endpoints.deleteEmployeeEndpoint(employee.id));
-      toast.success("המשתמש נמחק בהצלחה מהמערכת");
-      navigate("/employees");
-    } catch (err: any) {
-      toast.error(extractErrorMessage(err, "שגיאה במחיקת המשתמש"));
+      if (deletionMode === "direct") {
+        await apiClient.delete(endpoints.deleteEmployeeEndpoint(employee.id));
+        toast.success("השוטר נמחק מהמערכת");
+        setShowDeletionDialog(false);
+        navigate("/employees");
+        return;
+      }
+      const { data } = await apiClient.post<{ data: DeletionRequest | null }>(
+        endpoints.employeeDeletionRequestEndpoint(employee.id),
+        { reason },
+      );
+      setDeletionRequest(data?.data ?? null);
+      setShowDeletionDialog(false);
+      toast.success("בקשת המחיקה נשלחה לאישור צוות התמיכה");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "שליחת הבקשה נכשלה"));
+      if (isAxiosError(err) && err.response?.status === 409) loadDeletionRequest();
+    } finally {
+      setDeletionLoading(false);
+    }
+  };
+
+  const handleDeletionWithdraw = async () => {
+    if (!employee) return;
+    setDeletionLoading(true);
+    try {
+      await apiClient.delete(endpoints.employeeDeletionRequestEndpoint(employee.id));
+      setDeletionRequest(null);
+      setShowDeletionDialog(false);
+      toast.success("בקשת המחיקה בוטלה");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "ביטול הבקשה נכשל"));
+      loadDeletionRequest();
+    } finally {
+      setDeletionLoading(false);
     }
   };
 
@@ -1143,6 +1197,30 @@ export default function EmployeeViewPage() {
                     <span>החזר לפעיל</span>
                   </Button>
                 ) : null}
+
+                {canDelete && (
+                  deletionMode === "pending" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={openDeletionDialog}
+                      className="h-9 px-3.5 gap-1.5 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/50 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>ממתין לאישור מחיקה</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={openDeletionDialog}
+                      className="h-9 px-3.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{deletionMode === "direct" ? "מחיקה" : "בקשת מחיקה"}</span>
+                    </Button>
+                  )
+                )}
               </>
             )}
           </div>
@@ -2013,6 +2091,18 @@ export default function EmployeeViewPage() {
         loading={deactivatingLoading}
       />
 
+      <DeletionRequestDialog
+        key={deletionDialogKey}
+        open={showDeletionDialog}
+        onOpenChange={setShowDeletionDialog}
+        employeeName={displayName}
+        mode={deletionMode}
+        pending={deletionRequest}
+        loading={deletionLoading}
+        onSubmit={handleDeletionSubmit}
+        onWithdraw={handleDeletionWithdraw}
+      />
+
       {/* Sticky Bottom Bar for Mobile Actions */}
       <ActionFooter
         editMode={editMode}
@@ -2022,6 +2112,8 @@ export default function EmployeeViewPage() {
         saving={saving}
         isActive={employee.is_active}
         onToggleActive={handleActiveToggleRequest}
+        onDelete={canDelete ? openDeletionDialog : undefined}
+        deletionPending={deletionMode === "pending"}
       />
     </div>
   );

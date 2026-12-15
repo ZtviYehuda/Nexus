@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Employee } from "@/types/employee.types";
-import { Loader2, Save, Settings, ShieldCheck, UserX, AlertTriangle, CheckCircle2, Pencil, X as XIcon } from "lucide-react";
+import { Loader2, Save, Settings, ShieldCheck, UserX, AlertTriangle, CheckCircle2, Pencil, X as XIcon, Clock, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -585,6 +585,8 @@ export const ActionFooter = ({
   saving,
   isActive,
   onToggleActive,
+  onDelete,
+  deletionPending,
 }: any) => (
   <div className="lg:hidden fixed bottom-0 left-0 right-0 p-4 bg-background border-t border-border z-50 flex gap-3">
     {editMode ? (
@@ -626,6 +628,23 @@ export const ActionFooter = ({
         >
           {isActive ? "העבר ללא פעיל" : "החזר לפעיל"}
         </Button>
+        {onDelete && (
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onDelete}
+            aria-label={deletionPending ? "בקשת מחיקה ממתינה לאישור" : "מחיקת שוטר"}
+            title={deletionPending ? "בקשת מחיקה ממתינה לאישור" : "מחיקת שוטר"}
+            className={cn(
+              "h-10 w-10 shrink-0 border",
+              deletionPending
+                ? "border-amber-200 text-amber-700 dark:border-amber-900/50 dark:text-amber-400"
+                : "border-rose-200 text-rose-600 dark:border-rose-900/50 dark:text-rose-400",
+            )}
+          >
+            {deletionPending ? <Clock className="w-4 h-4" /> : <Trash2 className="w-4 h-4" />}
+          </Button>
+        )}
       </div>
     )}
   </div>

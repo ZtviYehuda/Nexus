@@ -46,6 +46,7 @@ export interface SupportDashboardStats {
   };
   open_incidents_count: number;
   open_tickets_count: number;
+  pending_deletion_requests_count?: number;
   failed_logins_24h: number;
   active_sessions_count: number;
   active_announcements_count: number;
@@ -147,4 +148,26 @@ export interface SystemUpdateItem {
     type: "feature" | "fix" | "improvement" | "security";
     text: string;
   }[];
+}
+
+// A commander's request to delete an employee, decided by the support team
+export type DeletionRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+
+export interface EmployeeDeletionRequest {
+  id: string;
+  employee_id: string;
+  requested_by: string;
+  reason: string;
+  status: DeletionRequestStatus;
+  decided_by: string | null;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string | null;
+  employee_name: string;
+  employee_number: string;
+  employee_rank: string;
+  employee_position: string;
+  unit_name: string;
+  employee_deleted: boolean;
+  requester_name: string;
 }
