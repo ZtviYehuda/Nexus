@@ -219,6 +219,25 @@ def command_unit(hierarchy: Dict[str, Any], position: Optional[str]):
 
 
 def get_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = None) -> Dict[str, Any]:
+    """Per-request memoised wrapper around _compute_user_effective_scope.
+
+    Several hooks and helpers ask for the same scope during one request; the answer cannot
+    change inside a request, so it is computed once and each caller gets its own copy.
+    """
+    import copy
+    import json
+    from flask import g, has_request_context
+
+    if not has_request_context():
+        return _compute_user_effective_scope(user_id, claims)
+    key = (str(user_id), json.dumps(claims or {}, sort_keys=True, default=str))
+    cache = g.setdefault("_effective_scope_cache", {})
+    if key not in cache:
+        cache[key] = _compute_user_effective_scope(user_id, claims)
+    return copy.deepcopy(cache[key])
+
+
+def _compute_user_effective_scope(user_id: Optional[str], claims: Optional[dict] = None) -> Dict[str, Any]:
     """
     CRITICAL SERVER-SIDE AUTHORIZATION:
     Independently determines the authenticated user's effective organization scope.
