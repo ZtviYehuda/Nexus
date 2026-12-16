@@ -7,7 +7,7 @@ from flask_jwt_extended import (
     get_jwt,
     decode_token
 )
-from datetime import timedelta
+from datetime import datetime, timedelta
 import uuid
 import logging
 import os

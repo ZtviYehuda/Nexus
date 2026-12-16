@@ -12,7 +12,7 @@ from app.modules.workforce.services import WorkforceService
 
 TEAM, OTHER_TEAM, SECTION, DEPARTMENT = (
     f"00000000-0000-0000-0000-{n:012d}" for n in (3006, 3007, 302, 3))
-ACCOUNT = {"user_id": "11111111-1111-1111-1111-111111111111", "username": "dana.levi2", "temporary_password": "Abc123xyz789"}
+ACCOUNT = {"user_id": "11111111-1111-1111-1111-111111111111", "username": "dana.levi2", "temporary_password": "Abc123xyz789"}  # gitleaks:allow (fake test password)
 
 
 def scope_of(level, unit_id=None):

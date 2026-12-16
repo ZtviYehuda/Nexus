@@ -1,31 +1,43 @@
 import type { DepartmentNode } from "@/types/employee.types";
+import { authFetch } from "@/config/api.client";
 
-export const getGatewayUrl = () => {
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    return "http://localhost:3001";
-  }
-  return "/api/messaging";
-};
-
+/**
+ * WhatsApp calls always go through the Nexus server: it knows who is signed in and uses
+ * that user's own WhatsApp session, so nobody can send from someone else's WhatsApp.
+ */
 export const getEndpoint = (path: string) => {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    const target = cleanPath.startsWith("/api") ? cleanPath : `/api${cleanPath}`;
-    return `http://localhost:3001${target.replace("/api/messaging", "/api")}`;
-  }
-  if (cleanPath.startsWith("/api/messaging")) {
-    return cleanPath;
-  }
-  return cleanPath.replace("/api/whatsapp", "/api/messaging/whatsapp");
+  if (cleanPath.startsWith("/api/messaging")) return cleanPath;
+  return cleanPath.replace(/^\/api\/whatsapp/, "/api/messaging/whatsapp");
 };
 
+export const DISCONNECTED: GatewayStatus = { status: "disconnected", qr: null, user: null, persist: false };
 
+export const whatsappApi = {
+  status: async (): Promise<GatewayStatus> => {
+    const res = await authFetch(getEndpoint("/api/whatsapp/status"));
+    return res.ok ? ((await res.json()) as GatewayStatus) : DISCONNECTED;
+  },
+  /** Starts pairing; persist=true keeps the connection for next time. */
+  connect: async (persist: boolean): Promise<{ ok: boolean; error?: string }> => {
+    const res = await authFetch(getEndpoint("/api/whatsapp/connect"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ persist }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok && data.success !== false, error: data.error };
+  },
+  logout: async (): Promise<void> => {
+    await authFetch(getEndpoint("/api/whatsapp/logout"), { method: "POST" });
+  },
+  /** A one-time connection ends when the commander is done; a saved one stays. */
+  endIfTemporary: async (status: GatewayStatus | null) => {
+    if (status && !status.persist && status.status !== "disconnected") {
+      await authFetch(getEndpoint("/api/whatsapp/logout"), { method: "POST", keepalive: true }).catch(() => {});
+    }
+  },
+};
 
 export type OrgLevel = "department" | "section" | "team";
 
@@ -39,6 +51,10 @@ export interface GatewayStatus {
   status: "connected" | "connecting" | "disconnected";
   qr: string | null;
   user: { id: string; name: string } | null;
+  /** true when the connection is saved for next time */
+  persist?: boolean;
+  /** the WhatsApp service itself is not running */
+  gateway_offline?: boolean;
 }
 
 export interface CustomWhatsAppGroup {

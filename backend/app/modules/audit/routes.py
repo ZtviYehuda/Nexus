@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 import logging
 import datetime
+import json
 
 from app.database import get_db_connection
 from app.core.responses import ApiResponse

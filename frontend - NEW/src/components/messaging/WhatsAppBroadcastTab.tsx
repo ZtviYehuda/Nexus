@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Users, Copy, Check, Building2, ChevronDown, ChevronRight, Search, Link2, AlertCircle, X, QrCode, LogOut, Loader2, Bell, Plus, Save, Trash2, Edit2, RotateCcw, Sparkles } from "lucide-react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { Users, Copy, Check, Building2, ChevronDown, ChevronRight, Search, Link2, X, QrCode, LogOut, Loader2, Bell, Plus, Save, Trash2, Edit2, RotateCcw, Sparkles } from "lucide-react";
 import { AiMessageGeneratorModal } from "./AiMessageGeneratorModal";
 import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,8 @@ import apiClient, { authFetch } from "@/config/api.client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Employee } from "@/types/employee.types";
-import { getEndpoint, type OrgLevel, type OrgTarget, type GatewayStatus, type CustomWhatsAppGroup, type MessageTemplate, DEFAULT_TEMPLATES, cleanUnitName, canCommanderEditUnit } from "@/features/whatsapp/whatsappShared";
+import { getEndpoint, whatsappApi, type OrgLevel, type OrgTarget, type GatewayStatus, type CustomWhatsAppGroup, type MessageTemplate, DEFAULT_TEMPLATES, cleanUnitName, canCommanderEditUnit } from "@/features/whatsapp/whatsappShared";
+import { WhatsAppConnectDialog } from "@/features/whatsapp/WhatsAppConnectDialog";
 
 export const WhatsAppBroadcastTab: React.FC = () => {
   const { structure: rawStructure, employees: rawEmployees, refreshReferenceData } = useEmployeeContext();
@@ -179,13 +180,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
       const res = await authFetch(getEndpoint("/api/whatsapp/status"));
       if (res.ok) {
         const data = await res.json();
-        setGatewayStatus((prev) => {
-          if (prev.status !== "connected" && data.status === "connected") {
-            toast.success(`וואטסאפ חובר בהצלחה (${data.user?.id || ""})`);
-            setShowQrModal(false);
-          }
-          return data;
-        });
+        setGatewayStatus(data);
       }
     } catch {
       setGatewayStatus({ status: "disconnected", qr: null, user: null });
@@ -197,6 +192,13 @@ export const WhatsAppBroadcastTab: React.FC = () => {
     const interval = setInterval(fetchGatewayStatus, 3000);
     return () => clearInterval(interval);
   }, [fetchGatewayStatus]);
+
+  // A one-time connection ends when the commander leaves this page
+  const gatewayRef = useRef(gatewayStatus);
+  useEffect(() => {
+    gatewayRef.current = gatewayStatus;
+  }, [gatewayStatus]);
+  useEffect(() => () => void whatsappApi.endIfTemporary(gatewayRef.current), []);
 
   const handleGatewayLogout = async () => {
     try {
@@ -2420,61 +2422,12 @@ export const WhatsAppBroadcastTab: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Minimal QR Modal ── */}
-      <Dialog open={showQrModal} onOpenChange={setShowQrModal}>
-        <DialogContent
-          className="sm:max-w-md text-right rounded-2xl p-6 space-y-3"
-          dir="rtl"
-        >
-          <DialogHeader className="text-right space-y-1 pb-2 border-b">
-            <DialogTitle className="text-base font-semibold">
-              חיבור וואטסאפ לשליחה ישירה
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              סרוק את קוד ה-QR מוואטסאפ בטלפון
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-col items-center justify-center p-6 bg-muted/20 border rounded-xl my-2 space-y-3">
-            {gatewayStatus.qr ? (
-              <div className="p-3 bg-white rounded-xl shadow-sm border">
-                <img
-                  src={gatewayStatus.qr}
-                  alt="WhatsApp QR Code"
-                  className="w-48 sm:w-52 h-48 sm:h-52 object-contain"
-                />
-              </div>
-            ) : gatewayStatus.status === "connecting" ? (
-              <div className="w-48 sm:w-52 h-48 sm:h-52 flex flex-col items-center justify-center space-y-2 bg-muted/30 rounded-xl border border-dashed text-center p-4">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                <span className="text-xs font-medium text-muted-foreground">
-                  מייצר קוד QR...
-                </span>
-              </div>
-            ) : (
-              <div className="w-48 sm:w-52 h-48 sm:h-52 flex flex-col items-center justify-center space-y-2 bg-primary/5 text-primary rounded-xl border border-primary/20 text-center p-4">
-                <AlertCircle className="w-8 h-8 text-primary mb-1" />
-                <span className="text-xs font-bold">
-                  שרת הוואטסאפ מנותק
-                </span>
-                <span className="text-[10px] text-muted-foreground leading-tight">
-                  להתחברות וסריקת QR יש לוודא שבוט ה-Gateway מופעל במחשב/שרת היחידה
-                </span>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter className="flex flex-row justify-end pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowQrModal(false)}
-            >
-              סגור
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* ── Connect the commander's own WhatsApp ── */}
+      <WhatsAppConnectDialog
+        open={showQrModal}
+        onOpenChange={setShowQrModal}
+        onConnected={setGatewayStatus}
+      />
 
       {/* ── Custom WhatsApp Group Modal ── */}
       <Dialog
