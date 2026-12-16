@@ -51,6 +51,22 @@ def create_app() -> Flask:
         DatabaseConnectionManager.initialize()
     except Exception as e:
         logger.error(f"Could not initialize database on startup: {e}. App will start, but db-dependent features will fail.")
+
+    # 6b. Load the schema into an empty database (GCP: DB_AUTO_INIT=true).
+    # Fails the start on purpose: a revision must not serve on a half-built database.
+    from app.database.bootstrap import auto_init_enabled, init_schema_if_empty
+    if auto_init_enabled():
+        conn = DatabaseConnectionManager.get_connection()
+        try:
+            loaded = init_schema_if_empty(conn)
+        finally:
+            DatabaseConnectionManager.release_connection(conn)
+        if loaded:
+            # These ran at import time, before the schema existed; run them again now.
+            from app.modules.feedback.routes import _ensure_tables_schema
+            from app.modules.security.repositories import UserPreferenceRepository
+            _ensure_tables_schema()
+            UserPreferenceRepository()
         
     if not settings.TESTING:
         from app.modules.notifications.chat_service import ensure_chat_schema

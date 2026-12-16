@@ -1,0 +1,45 @@
+# Cloud Run service unit-frontend in il-pol-dev-unit.
+# Applied by the pipeline with `gcloud run services replace` (ci-templates
+# deploy-cloud-run): this file is the source of truth, console changes are overwritten.
+# __IMAGE__ is replaced with the digest the pipeline just built.
+#
+# Static nginx only. lb-unit sends / here and /api/* straight to unit-backend,
+# so nginx does not proxy the API (docker/nginx.conf).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: unit-frontend
+  annotations:
+    run.googleapis.com/ingress: internal
+    run.googleapis.com/invoker-iam-disabled: 'true'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '5'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/vpc-access-connector: projects/il-pol-dev-unit/locations/me-west1/connectors/cr-unit-conn
+        run.googleapis.com/vpc-access-egress: all-traffic
+    spec:
+      serviceAccountName: cr-unit-app@il-pol-dev-unit.iam.gserviceaccount.com
+      containerConcurrency: 80
+      timeoutSeconds: 60
+      containers:
+        - name: unit-frontend-1
+          image: __IMAGE__
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 256Mi
+          startupProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 240
+            timeoutSeconds: 240
+            failureThreshold: 1
+  traffic:
+    - latestRevision: true
+      percent: 100

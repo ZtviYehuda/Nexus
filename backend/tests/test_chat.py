@@ -138,4 +138,4 @@ def test_chat_tables_are_part_of_the_schema():
 
 def test_site_forwards_the_api():
     assert "location ^~ /api/" in (ROOT / "docker" / "nginx.conf").read_text(encoding="utf-8")
-    assert "BACKEND_URL=" in (ROOT / "cloudbuild.yaml").read_text(encoding="utf-8")
+    assert "BACKEND_URL=" in (ROOT / "docker" / "frontend.Dockerfile").read_text(encoding="utf-8")

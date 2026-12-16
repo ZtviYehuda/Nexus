@@ -48,7 +48,7 @@ Thumbs.db
 backend/app/uploads/
 
 # Frontend build output
-frontend - NEW/dist/
+frontend/dist/
 
 # WhatsApp logins (one folder per user) - never commit
 whatsapp-service/whatsapp_auth/

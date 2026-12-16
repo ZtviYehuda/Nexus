@@ -32,6 +32,8 @@ class Settings:
     DB_NAME: str = os.getenv("POSTGRES_DB", "matzevet_db")
     DB_HOST: str = os.getenv("POSTGRES_HOST", "localhost")
     DB_PORT: int = int(os.getenv("POSTGRES_PORT", 5432))
+    # libpq sslmode. Cloud SQL requires TLS: set POSTGRES_SSLMODE=require there.
+    DB_SSLMODE: str = os.getenv("POSTGRES_SSLMODE", "")
     
     # DB connection pool configurations
     DB_MIN_CONNECTIONS: int = int(os.getenv("DB_MIN_CONNECTIONS", 1))
@@ -63,19 +65,31 @@ class Settings:
 
     @property
     def database_url(self) -> str:
-        """Returns the PostgreSQL connection string with Cloud SQL & Unix socket support."""
+        """Returns the PostgreSQL connection string.
+
+        User and password are percent-encoded: generated passwords may contain
+        characters such as '/', '+', '=' or '@' that would otherwise break the URL.
+        """
         explicit_url = os.getenv("DATABASE_URL")
         if explicit_url:
             return explicit_url
-            
-        # Generated passwords may contain "/", "+" or "@", which would break the URL
-        user, password = quote(self.DB_USER, safe=""), quote(self.DB_PASSWORD, safe="")
 
-        # Support GCP Cloud SQL Unix Sockets (e.g. /cloudsql/project:region:instance)
+        user = quote(self.DB_USER, safe="")
+        password = quote(self.DB_PASSWORD, safe="")
+        name = quote(self.DB_NAME, safe="")
+        params = []
+
+        # Unix socket host (local development only; not used on GCP)
         if self.DB_HOST.startswith("/"):
-            return f"postgresql://{user}:{password}@/{self.DB_NAME}?host={self.DB_HOST}"
-            
-        return f"postgresql://{user}:{password}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+            params.append(f"host={quote(self.DB_HOST, safe='/:')}")
+            base = f"postgresql://{user}:{password}@/{name}"
+        else:
+            base = f"postgresql://{user}:{password}@{self.DB_HOST}:{self.DB_PORT}/{name}"
+
+        if self.DB_SSLMODE:
+            params.append(f"sslmode={quote(self.DB_SSLMODE, safe='')}")
+
+        return f"{base}?{'&'.join(params)}" if params else base
 
 class DevelopmentSettings(Settings):
     ENV: str = "development"
@@ -87,7 +101,7 @@ class TestingSettings(Settings):
     DEBUG: bool = True
     DB_NAME: str = f"{os.getenv('POSTGRES_DB', 'matzevet_db')}_test"
 
-_INSECURE_SECRET_MARKERS = ("dev-only-insecure", "dev_secret_key", "dev_jwt_secret_key", "change_this")
+_INSECURE_SECRET_MARKERS = ("dev-only-insecure", "dev-matzevet-default", "dev_secret_key", "dev_jwt_secret_key", "change_this")
 
 
 class ProductionSettings(Settings):
@@ -97,7 +111,7 @@ class ProductionSettings(Settings):
 
     def validate(self) -> None:
         """Fail fast if production is about to run with missing / placeholder secrets."""
-        for name in ("SECRET_KEY", "JWT_SECRET_KEY"):
+        for name in ("SECRET_KEY", "JWT_SECRET_KEY", "ENCRYPTION_KEY", "HMAC_KEY"):
             value = os.getenv(name, "")
             if not value or any(marker in value for marker in _INSECURE_SECRET_MARKERS):
                 raise RuntimeError(

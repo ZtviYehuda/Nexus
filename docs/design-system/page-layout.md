@@ -1,6 +1,6 @@
 # Page Layout
 
-Source: `frontend - NEW/src/components/layout/PageLayout.tsx`
+Source: `frontend/src/components/layout/PageLayout.tsx`
 
 Every page rendered inside `MainLayout` uses the same skeleton so that navigating between
 pages never shifts the content.

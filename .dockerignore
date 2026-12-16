@@ -1,19 +1,43 @@
-# Keeps local dependencies, secrets and data out of the images
+# Build context is the repository root (docker/backend.Dockerfile, docker/frontend.Dockerfile).
+# Keep secrets, local state and heavy folders out of the images.
+
+# Secrets and local environment files, at any depth
+**/.env
+**/.env.*
+!**/.env.example
+**/*.key
+**/*.pem
+**/*.crt
+
+# VCS and editor state
 .git
-.vercel
-.kiro
+.gitignore
+.vscode
+.idea
 .agents
+.kiro
+
+# Dependencies and build output (rebuilt inside the image)
+.vercel
 **/node_modules
 **/dist
 **/venv
 **/.venv
 **/__pycache__
+**/*.pyc
 **/.pytest_cache
-**/.env
-**/.env.local
-**/*.key
-**/*.crt
-**/*.pem
-**/*.log
-**/whatsapp_auth
+**/.coverage
+**/htmlcov
+
+# Local data and uploads
+**/*.db
+**/*.sqlite3
 backend/app/uploads
+**/*.log
+
+# Not part of phase one images
+whatsapp-service
+docs
+logo_unit.png
+**/.env.local
+**/whatsapp_auth
