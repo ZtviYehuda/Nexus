@@ -96,6 +96,7 @@ def create_request(employee_repo, employee_id: str, tenant_id: str, user_id: str
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- only the fixed column list / WHERE string is interpolated; values are bound parameters
                 cur.execute(
                     f"""INSERT INTO support.employee_deletion_requests (tenant_id, employee_id, requested_by, reason)
                         VALUES (%s, %s, %s, %s) RETURNING {_COLUMNS};""",
@@ -116,6 +117,7 @@ def get_pending(employee_repo, employee_id: str, tenant_id: str, user_id: str) -
         raise AccessDeniedError("אין לך הרשאה לצפות בשוטר זה")
     with get_db_connection() as conn:
         with conn.cursor() as cur:
+            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- only the fixed column list / WHERE string is interpolated; values are bound parameters
             cur.execute(
                 f"""SELECT {_COLUMNS} FROM support.employee_deletion_requests
                     WHERE employee_id = %s AND status = 'PENDING';""",
@@ -165,6 +167,7 @@ def list_requests(status: Optional[str] = "PENDING") -> list:
     """
     with get_db_connection() as conn:
         with conn.cursor() as cur:
+            # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- only the fixed column list / WHERE string is interpolated; values are bound parameters
             cur.execute(query, params)
             rows = cur.fetchall()
     result = []
