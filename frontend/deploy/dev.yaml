@@ -1,7 +1,7 @@
 # Cloud Run service unit-frontend in il-pol-dev-unit.
 # Applied by the pipeline with `gcloud run services replace` (ci-templates
 # deploy-cloud-run): this file is the source of truth, console changes are overwritten.
-# __IMAGE__ is replaced with the digest the pipeline just built.
+# The pipeline puts the image digest it just built in place of the image placeholder below.
 #
 # Static nginx only. lb-unit sends / here and /api/* straight to unit-backend,
 # so nginx does not proxy the API (docker/nginx.conf).
