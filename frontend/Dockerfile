@@ -19,6 +19,12 @@ FROM nginx:alpine-slim
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY ../docker/nginx.conf /etc/nginx/conf.d/default.conf
 
+# Run nginx as its own unprivileged user (it listens on 8080, no root needed).
+# It must be able to write its cache, the pid file and the config rendered at start.
+RUN chown -R nginx:nginx /var/cache/nginx /etc/nginx \
+    && sed -i -e '/^user /d' -e 's,^pid .*;,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf
+USER nginx
+
 EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]

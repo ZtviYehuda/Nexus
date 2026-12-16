@@ -29,6 +29,13 @@ COPY backend/ /app/
 # Schema loaded into an empty database on first start (DB_AUTO_INIT=true)
 COPY docker/postgres.init.sql /app/schema/init.sql
 
+# Run as an unprivileged user. It owns only the folders the app writes to:
+# feedback screenshots (app/uploads), the terms log (data) and local reports (/storage).
+RUN useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /app/app/uploads/screenshots /app/data /storage \
+    && chown -R app:app /app/app/uploads /app/data /storage
+USER 10001
+
 # Expose default container port
 EXPOSE 8080
 
