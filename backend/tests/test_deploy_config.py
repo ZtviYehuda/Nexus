@@ -59,3 +59,16 @@ def test_scheduler_reads_settings_from_database():
         get_conn.return_value.__enter__.return_value = conn
         engine = scheduler.SchedulerEngine.__new__(scheduler.SchedulerEngine)
         assert engine._get_setting_value("scheduler_snapshot_interval", "60") == "17"
+
+
+def test_cloud_run_configs_have_the_image_placeholder_once():
+    """deploy-cloud-run (ci-templates@2) fails unless exactly one line holds __IMAGE__."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    configs = sorted(root.glob("*/deploy/*.yaml"))
+    assert configs
+    for config in configs:
+        lines = [l for l in config.read_text(encoding="utf-8").splitlines() if "__IMAGE__" in l]
+        assert len(lines) == 1, f"{config}: {len(lines)} lines with __IMAGE__"
+        assert lines[0].strip() == "image: __IMAGE__", config
