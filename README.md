@@ -11,7 +11,7 @@ support workspace for administrators. Installable as a PWA with Web Push notific
 | `backend/` | Flask API (Python 3.11, psycopg2 + raw SQL, JWT auth). Entry point: `backend/run.py` → `app/__init__.py:create_app` |
 | `backend/app/modules/` | Domain modules: `security`, `workforce`, `organization`, `workforce_schedule`, `transfers`, `notifications`, `messaging`, `admin`, `analytics`, `reports`, `audit`, `feedback`, `support`, `intelligence` |
 | `backend/tests/` | Pytest suite (DB pool is mocked; no live database needed) |
-| `backend/scripts/` | Seed / maintenance scripts. `scripts/dev/` holds ad-hoc scripts that hit the real DB |
+| `backend/scripts/` | Scripts that fill a development database with sample data |
 | `frontend - NEW/` | React 19 + Vite 7 + Tailwind v4 + shadcn/Radix SPA (PWA) |
 | `whatsapp-service/` | Node service that bridges WhatsApp messaging |
 | `database/schema/` | PostgreSQL schema, indexes, triggers, RLS policies and seed data |
