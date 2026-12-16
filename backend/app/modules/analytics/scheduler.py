@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, date, timedelta
 from typing import Callable, List, Dict, Any, Optional, Set
 
+from app.database.connection import get_db_connection
 from app.modules.analytics.repositories import AnalyticsRepository, SnapshotRepository, AlertRepository, JobRepository
 from app.modules.analytics.services import SnapshotGenerator, SummaryCalculator, AlertEvaluator
 from app.modules.reports.models import ReportStatus

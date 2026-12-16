@@ -26,6 +26,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source code
 COPY backend/ /app/
 
+# Schema loaded into an empty database on first start (DB_AUTO_INIT=true)
+COPY docker/postgres.init.sql /app/schema/init.sql
+
 # Expose default container port
 EXPOSE 8080
 

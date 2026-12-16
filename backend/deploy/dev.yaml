@@ -1,0 +1,109 @@
+# Cloud Run service unit-backend in il-pol-dev-unit.
+# Applied by the pipeline with `gcloud run services replace` (ci-templates
+# deploy-cloud-run): this file is the source of truth, console changes are overwritten.
+# __IMAGE__ is replaced with the digest the pipeline just built.
+#
+# Reached only through lb-unit (/api/* → this service). ingress internal + the VPC
+# connector with all-traffic egress, as the platform requires. The load balancer
+# sends no ID token, so IAM invoker checks are off (invoker-iam-disabled).
+# Secrets are created by infra/setup-env.sh and never stored here.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: unit-backend
+  annotations:
+    run.googleapis.com/ingress: internal
+    run.googleapis.com/invoker-iam-disabled: 'true'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '1'
+        autoscaling.knative.dev/maxScale: '5'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/vpc-access-connector: projects/il-pol-dev-unit/locations/me-west1/connectors/cr-unit-conn
+        run.googleapis.com/vpc-access-egress: all-traffic
+    spec:
+      serviceAccountName: cr-unit-app@il-pol-dev-unit.iam.gserviceaccount.com
+      containerConcurrency: 16   # 2 gunicorn workers x 8 threads
+      timeoutSeconds: 300
+      containers:
+        - name: unit-backend-1
+          image: __IMAGE__
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+          startupProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 240
+            timeoutSeconds: 240
+            failureThreshold: 1
+          env:
+            - name: FLASK_ENV
+              value: production
+            # Cloud SQL through its Private Service Connect endpoint (unit-sql-psc).
+            # = IP of unit-ipv4-sql-psc (reserved by hand); `infra/setup-env.sh dev check` verifies it.
+            - name: POSTGRES_HOST
+              value: 172.27.14.5
+            - name: POSTGRES_PORT
+              value: '5432'
+            - name: POSTGRES_DB
+              value: unit_db
+            - name: POSTGRES_USER
+              value: unit_app
+            - name: POSTGRES_SSLMODE
+              value: require
+            # 2 workers x 4 = at most 8 connections per instance
+            - name: DB_MAX_CONNECTIONS
+              value: '4'
+            # Load docker/postgres.init.sql into the database if it is empty (first start).
+            - name: DB_AUTO_INIT
+              value: 'true'
+            - name: USE_GCS
+              value: 'true'
+            - name: GCS_BUCKET_NAME
+              value: il-pol-dev-unit-media
+            # Same origin behind lb-unit: no cross-origin callers, so allow none.
+            - name: CORS_ORIGINS
+              value: ''
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: POSTGRES_PASSWORD
+                  key: latest
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: SECRET_KEY
+                  key: latest
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: JWT_SECRET_KEY
+                  key: latest
+            # Encrypt personal data / blind search index. Never rotate without a
+            # re-encryption plan: existing rows become unreadable.
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ENCRYPTION_KEY
+                  key: latest
+            - name: HMAC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: HMAC_KEY
+                  key: latest
+            # Creates the first admin on an empty database. Read it from Secret Manager.
+            - name: BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: BOOTSTRAP_ADMIN_PASSWORD
+                  key: latest
+  traffic:
+    - latestRevision: true
+      percent: 100

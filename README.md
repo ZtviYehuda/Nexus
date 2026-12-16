@@ -16,7 +16,7 @@ support workspace for administrators. Installable as a PWA with Web Push notific
 | `whatsapp-service/` | Node service that bridges WhatsApp messaging |
 | `database/schema/` | PostgreSQL schema, indexes, triggers, RLS policies and seed data |
 | `docker/`, `docker-compose.yml` | Local container stack (Postgres, backend, WhatsApp service, frontend) |
-| `cloudbuild.yaml`, `scripts/deploy-gcp.*` | Google Cloud Run deployment |
+| `infra/setup-env.sh`, `backend/deploy/`, `frontend/deploy/` | GCP infrastructure (run once, Cloud Shell) and Cloud Run service definitions; see `infra/README.md` |
 | `vercel.json` | Vercel deployment of the frontend; `/api/*` is proxied to the backend |
 | `docs/` | Domain, API, UI and design-system documentation |
 | `.agents/AGENTS.md` | UI rules every frontend change must follow |

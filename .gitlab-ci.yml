@@ -1,0 +1,163 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  Nexus (UNIT): GitLab CI/CD on the org CI/CD Standard
+#  Components: http://gitlab.tapuzi/dev-ops/ci-cd/ci-templates (@2)
+#
+#  merge request      → checks + image builds, nothing pushed
+#  main               → checks only, deploys nothing
+#  tag dev-vX.Y.Z     → checks, build, push, deploy to dev   (il-pol-dev-unit)
+#  tag prod-vX.Y.Z    → rebuild, push, deploy to prod        (il-pol-prod-unit, not set up yet)
+#
+#  Runtime configuration of each service: backend/deploy/, frontend/deploy/.
+#  Infrastructure (registry, SAs, WIF, connector, DB, secrets, LB): infra/setup-env.sh.
+#  Phase one: backend + frontend. whatsapp-service is not built or deployed.
+# ──────────────────────────────────────────────────────────────────────────────
+
+include:
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/workflow@2
+
+  # ── Quality checks ─────────────────────────────────────────────────────────
+  # Deviations (need DevOps agreement, see infra/README.md):
+  #   lint_script ""  : eslint reports ~950 errors today (mostly no-explicit-any /
+  #                     no-unused-vars). Turn it on once they are cleaned up.
+  #   test_script ""  : the frontend has no test files (vitest exits 1).
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/node@2
+    inputs:
+      job_prefix: frontend
+      working_dir: frontend
+      package_manager: npm
+      lint_script: ""
+      typecheck_command: npx tsc -b
+      test_script: ""
+
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/security@2
+    inputs:
+      dockerfiles: docker/backend.Dockerfile docker/frontend.Dockerfile
+
+  # ── Images (build context: repository root, see .dockerignore) ────────────
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/container@2
+    inputs:
+      job_prefix: backend-image
+      image_name: unit-backend
+      context: "."
+      dockerfile: docker/backend.Dockerfile
+      registry_dev: me-west1-docker.pkg.dev/il-pol-dev-unit/unit-repo
+      registry_prod: me-west1-docker.pkg.dev/il-pol-prod-unit/unit-repo
+      deployer_sa_dev: gitlab-deployer@il-pol-dev-unit.iam.gserviceaccount.com
+      deployer_sa_prod: gitlab-deployer@il-pol-prod-unit.iam.gserviceaccount.com
+
+  # Same origin behind lb-unit: the bundle calls /api.
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/container@2
+    inputs:
+      job_prefix: frontend-image
+      image_name: unit-frontend
+      context: "."
+      dockerfile: docker/frontend.Dockerfile
+      build_args: VITE_API_URL=/api
+      registry_dev: me-west1-docker.pkg.dev/il-pol-dev-unit/unit-repo
+      registry_prod: me-west1-docker.pkg.dev/il-pol-prod-unit/unit-repo
+      deployer_sa_dev: gitlab-deployer@il-pol-dev-unit.iam.gserviceaccount.com
+      deployer_sa_prod: gitlab-deployer@il-pol-prod-unit.iam.gserviceaccount.com
+
+  # ── Deploy to Cloud Run ────────────────────────────────────────────────────
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/deploy-cloud-run@2
+    inputs:
+      job_prefix: backend-deploy
+      service: unit-backend
+      image_job: backend-image
+      config_dev: backend/deploy/dev.yaml
+      config_prod: backend/deploy/prod.yaml
+      gcp_project_dev: il-pol-dev-unit
+      gcp_project_prod: il-pol-prod-unit
+      deployer_sa_dev: gitlab-deployer@il-pol-dev-unit.iam.gserviceaccount.com
+      deployer_sa_prod: gitlab-deployer@il-pol-prod-unit.iam.gserviceaccount.com
+
+  - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/deploy-cloud-run@2
+    inputs:
+      job_prefix: frontend-deploy
+      service: unit-frontend
+      image_job: frontend-image
+      config_dev: frontend/deploy/dev.yaml
+      config_prod: frontend/deploy/prod.yaml
+      gcp_project_dev: il-pol-dev-unit
+      gcp_project_prod: il-pol-prod-unit
+      deployer_sa_dev: gitlab-deployer@il-pol-dev-unit.iam.gserviceaccount.com
+      deployer_sa_prod: gitlab-deployer@il-pol-prod-unit.iam.gserviceaccount.com
+
+# ── Project jobs (STANDARD.md §2) ────────────────────────────────────────────
+# There is no Python component. Rules cover dev-v tags too, so a failure here
+# stops the dev deploy (ci-templates README: "A project's own extra jobs need
+# rules for dev-v tags too").
+.project-checks-rules: &project_checks_rules
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^dev-v\d+\.\d+\.\d+$/
+
+backend-test:
+  stage: test
+  tags: [ci]
+  image: python:3.11-slim   # same as docker/backend.Dockerfile
+  <<: *project_checks_rules
+  variables:
+    PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  cache:
+    key: nexus-python-3.11
+    paths:
+      - .cache/pip/
+  before_script:
+    - python3 -m pip install --disable-pip-version-check -q -r backend/requirements.txt
+  script:
+    - cd backend
+    - python3 -m compileall -q app
+    - python3 -m pytest -q -p no:cacheprovider --junitxml=junit.xml
+  artifacts:
+    when: always
+    expire_in: 7 days
+    reports:
+      junit: backend/junit.xml
+
+# The backend loads docker/postgres.init.sql into an empty Cloud SQL database on
+# first start (DB_AUTO_INIT). Prove the file applies cleanly, in one transaction,
+# on the same Postgres major version, before an image with it is deployed.
+backend-schema:
+  stage: test
+  tags: [ci]
+  image: postgres:16-alpine
+  <<: *project_checks_rules
+  services:
+    - name: postgres:16-alpine
+      alias: db
+  variables:
+    POSTGRES_USER: unit_app
+    POSTGRES_DB: unit_db
+    POSTGRES_PASSWORD: ci-test-$CI_JOB_ID
+    PGPASSWORD: ci-test-$CI_JOB_ID
+  script:
+    - for i in $(seq 1 30); do pg_isready -h db -U unit_app && break; sleep 1; done
+    - psql -h db -U unit_app -d unit_db -X -q -v ON_ERROR_STOP=1 --single-transaction -f docker/postgres.init.sql
+    - psql -h db -U unit_app -d unit_db -X -tA -c "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema');"
+
+# A release must not start while the target environment's configuration is
+# missing or still holds a SET_* placeholder (e.g. POSTGRES_HOST before the PSC
+# IP is filled in). Runs in .pre, before any image is built or deployed.
+release:verify-config:
+  stage: .pre
+  tags: [ci]
+  image:
+    name: alpine/git:2.54.0
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^(dev|prod)-v\d+\.\d+\.\d+$/
+  script:
+    - |
+      ENV_NAME="${CI_COMMIT_TAG%%-v*}"
+      FILES="backend/deploy/${ENV_NAME}.yaml frontend/deploy/${ENV_NAME}.yaml"
+      for f in $FILES; do
+        [ -f "$f" ] || { echo "FAIL: $f does not exist; ${ENV_NAME} is not set up yet."; exit 1; }
+      done
+      # A placeholder is a value (after `=` or `: `) starting with SET_, outside comments.
+      if grep -nE '^[^#]*(=|:[[:space:]]+)SET_' $FILES; then
+        echo "FAIL: ${ENV_NAME} configuration still has the placeholders above."
+        exit 1
+      fi
+      echo "OK: ${ENV_NAME} configuration is complete."
