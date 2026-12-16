@@ -52,7 +52,7 @@ export const LoadingScreen = () => {
 
       {/* Main content box */}
       <div className="relative z-10 flex flex-col items-center gap-8 px-6 text-center max-w-sm">
-        {/* Clean Matzevet Shield Emblem (No spinning lights or artifacts) */}
+        {/* Clean Nexus Shield Emblem (No spinning lights or artifacts) */}
         <motion.div
           initial={{ opacity: 0, scale: 0.85, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }}

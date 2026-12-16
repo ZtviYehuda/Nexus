@@ -66,7 +66,7 @@ export default function StatusHistoryModal({
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-10 px-4 rounded-xl text-xs font-bold border border-border/60 hover:bg-muted/50 transition-all gap-2"
+            className="h-10 px-4 border border-border/60 hover:bg-muted/50 gap-2"
           >
             <ArrowLeft className="w-4 h-4 ml-1" />
             סגור חלון

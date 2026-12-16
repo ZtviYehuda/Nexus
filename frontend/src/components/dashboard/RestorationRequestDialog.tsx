@@ -101,7 +101,7 @@ export function RestorationRequestDialog({
         <div className="p-6 border-t border-border/40 bg-muted/10 shrink-0 flex gap-3">
           <Button
             variant="ghost"
-            className="flex-1 rounded-2xl h-12 font-bold text-muted-foreground hover:bg-muted transition-all"
+            className="flex-1 h-10 text-muted-foreground hover:bg-muted"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
@@ -110,7 +110,7 @@ export function RestorationRequestDialog({
           <Button
             onClick={handleSubmit}
             disabled={loading}
-            className="flex-[2] rounded-2xl h-12 font-black text-base hover: hover:-translate-y-0.5 transition-all"
+            className="flex-[2] h-10"
           >
             {loading ? (
               <span className="flex items-center gap-3">

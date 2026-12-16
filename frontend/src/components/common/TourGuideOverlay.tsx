@@ -314,7 +314,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
                 >
                   <Button
                     onClick={onCloseCompletion}
-                    className="w-full rounded-2xl font-black text-[12px] h-12 gap-2 shadow-lg shadow-primary/20 active:scale-[0.97] transition-all"
+                    className="w-full h-10 gap-2"
                   >
                     <Heart className="w-4 h-4" />
                     מעולה, בואו נתחיל!
@@ -511,7 +511,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
                 {isSingleStep ? (
                   <Button 
                     onClick={onClose}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-[11px] h-10 shadow-lg shadow-emerald-600/20 active:scale-95 transition-all"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white h-10"
                   >
                     הבנתי, תודה
                   </Button>
@@ -520,7 +520,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
                     <Button 
                       onClick={onNext}
                       variant="default"
-                      className="flex-1 rounded-xl font-black text-[11px] h-10 gap-2 active:scale-95 transition-all"
+                      className="flex-1 h-10 gap-2"
                     >
                       הבנתי, המשך
                       <ChevronRight className="w-4 h-4" />
@@ -529,7 +529,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
                       <Button 
                         variant="ghost"
                         onClick={onPrev}
-                        className="text-slate-500 font-black text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                        className="text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                       >
                         חזור
                       </Button>
@@ -608,7 +608,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
             <Button
               variant="ghost"
               onClick={onClose}
-              className="text-[11px] font-bold text-white/40 hover:text-white/70 hover:bg-white/10 rounded-xl h-8"
+              className="text-white/40 hover:text-white/70 hover:bg-white/10 h-8"
             >
               בטל סיור
             </Button>

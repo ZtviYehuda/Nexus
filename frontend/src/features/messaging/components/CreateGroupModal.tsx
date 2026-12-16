@@ -139,7 +139,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                       key={uid}
                       onClick={() => toggleUser(uid)}
                       className={`w-full flex items-center justify-between p-2 rounded-lg text-xs transition-colors text-right ${
-                        isChecked ? "bg-primary/10 text-primary font-bold" : "hover:bg-muted"
+                        isChecked ? "bg-primary/10 text-primary font-semibold" : "hover:bg-muted"
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -163,13 +163,12 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={onClose} className="rounded-xl">
+          <Button variant="outline" onClick={onClose}>
             ביטול
           </Button>
           <Button
             onClick={handleCreate}
             disabled={!title.trim() || isSubmitting}
-            className="rounded-xl font-bold"
           >
             צור קבוצה
           </Button>

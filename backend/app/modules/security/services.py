@@ -3,9 +3,8 @@ import bcrypt
 import hashlib
 import logging
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
-from app.config import get_settings
 from app.modules.security.models import User, UserSession, UserLoginHistory
 from app.modules.security.repositories import (
     UserRepository, 
@@ -15,7 +14,31 @@ from app.modules.security.repositories import (
     AuditLogRepository
 )
 
-logger = logging.getLogger("matzevet.security.services")
+logger = logging.getLogger("nexus.security.services")
+
+MAX_FAILED_ATTEMPTS = 5
+LOCKOUT_DURATION = timedelta(minutes=15)
+RESET_CODE_LIFETIME = timedelta(minutes=15)
+MAX_RESET_REQUESTS = 3  # codes per user within RESET_CODE_LIFETIME
+MAX_RESET_ATTEMPTS = 5  # wrong guesses per code
+
+# No look-alike characters (0/O, 1/l/I): temporary passwords are read out or typed by hand
+_TEMP_PASSWORD_LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ"
+_TEMP_PASSWORD_DIGITS = "23456789"
+
+
+def _utc_now() -> datetime:
+    """Timezone-aware now. PostgreSQL reads naive values in its own session timezone."""
+    return datetime.now(timezone.utc)
+
+
+def generate_temporary_password(length: int = 12) -> str:
+    """Random one-time password containing both letters and digits."""
+    alphabet = _TEMP_PASSWORD_LETTERS + _TEMP_PASSWORD_DIGITS
+    while True:
+        candidate = "".join(secrets.choice(alphabet) for _ in range(length))
+        if any(c.isdigit() for c in candidate) and any(c.isalpha() for c in candidate):
+            return candidate
 
 class SecurityService:
     """Authentication and session management controller layer."""
@@ -51,9 +74,24 @@ class SecurityService:
 
     def is_rate_limited(self, username: str, ip_address: str) -> bool:
         """Rate limit: blocks if more than 10 failed login attempts occurred in 15 minutes."""
-        since = datetime.utcnow() - timedelta(minutes=15)
+        since = _utc_now() - timedelta(minutes=15)
         failed_count = self._login_history_repo.count_failed_attempts(username, ip_address, since)
         return failed_count >= 10
+
+    def is_account_locked(self, user: User) -> bool:
+        """True while a lockout is active. An expired lockout is cleared, so the count restarts."""
+        locked_until = user.locked_until
+        if not locked_until:
+            return False
+        if locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        if locked_until > _utc_now():
+            return True
+
+        self._user_repo.reset_failed_attempts(user.id)
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        return False
 
     def resolve_tenant(self, tenant_code: str) -> Optional[dict]:
         """Resolves tenant ID and metadata from core catalogs."""
@@ -80,21 +118,8 @@ class SecurityService:
             return None, "User account is deactivated"
 
         # Check account lockout
-        if user.locked_until:
-            # Ensure proper timezone aware comparison if DB has timezone
-            locked_until = user.locked_until
-            if locked_until.tzinfo is not None:
-                now = datetime.now(locked_until.tzinfo)
-            else:
-                now = datetime.utcnow()
-
-            if locked_until > now:
-                return None, "Account is temporarily locked due to multiple failed attempts"
-            else:
-                # Lockout duration passed, reset counter
-                self._user_repo.reset_failed_attempts(user.id)
-                user.failed_login_attempts = 0
-                user.locked_until = None
+        if self.is_account_locked(user):
+            return None, "Account is temporarily locked due to multiple failed attempts"
 
         if self.verify_password(password, user.password_hash):
             return user, None
@@ -111,7 +136,7 @@ class SecurityService:
     ) -> UserSession:
         """Registers a refresh session token in the database."""
         token_hash = self.hash_token(refresh_token)
-        expires_at = datetime.utcnow() + timedelta(seconds=expires_in_seconds)
+        expires_at = _utc_now() + timedelta(seconds=expires_in_seconds)
 
         session = UserSession(
             id=str(uuid.uuid4()),
@@ -223,9 +248,8 @@ class SecurityService:
 
     def increment_failed_attempts(self, user: User) -> int:
         count = self._user_repo.increment_failed_attempts(user.id)
-        if count >= 5:
-            # Lockout account for 15 minutes
-            lock_until = datetime.utcnow() + timedelta(minutes=15)
+        if count >= MAX_FAILED_ATTEMPTS:
+            lock_until = _utc_now() + LOCKOUT_DURATION
             self._user_repo.lock_account(user.id, lock_until)
             logger.warning(f"User account locked: user_id={user.id} until={lock_until}")
         return count
@@ -315,86 +339,78 @@ class SecurityService:
         )
         return True, "הסיסמה שונתה בהצלחה. כל החיבורים הקודמים נותקו."
 
-    # In-memory store for verification codes: email -> {code, expires_at}
+    # Verification codes by user id: {code, expires_at, attempts, requests}.
+    # Held in process memory, so codes are not shared between several server workers.
     _reset_codes = {}
-    _MAX_RESET_ATTEMPTS = 5
 
-    def request_password_reset(self, email: str) -> Tuple[bool, str, Optional[str]]:
-        """Validates email existence and issues a 6-digit verification code."""
-        clean_email = (email or "").strip().lower()
-        if not clean_email:
-            return False, "נא להזין כתובת אימייל תקינה", None
+    def _find_reset_user(self, identifier: str) -> Optional[User]:
+        clean = (identifier or "").strip().lower()
+        if not clean:
+            return None
+        return self._user_repo.get_by_email(clean) or self._user_repo.get_by_username(clean)
 
-        # Look up user by email or username
-        user = self._user_repo.get_by_email(clean_email) or self._user_repo.get_by_username(clean_email)
+    def request_password_reset(self, email: str) -> Tuple[bool, str, int]:
+        """Emails a 6-digit code. Returns (success, message, HTTP status); never exposes the code."""
+        from app.config import get_settings
+        from app.core.email_service import is_email_configured, send_password_reset_email
+
+        # Without email the code can't reach its owner. In development it is written to the server log.
+        email_configured = is_email_configured()
+        if not email_configured and not get_settings().DEBUG:
+            return False, "איפוס סיסמה במייל אינו זמין כרגע. פנה למנהל המערכת לאיפוס הסיסמה.", 503
+
+        user = self._find_reset_user(email)
         if not user:
-            return False, "כתובת האימייל אינה קיימת במערכת", None
+            return False, "כתובת האימייל אינה קיימת במערכת", 404
 
-        code = str(secrets.randbelow(900000) + 100000)
-        expires_at = datetime.utcnow() + timedelta(minutes=15)
-        self._reset_codes[clean_email] = {
+        now = _utc_now()
+        previous = self._reset_codes.get(str(user.id), {})
+        requests = [t for t in previous.get("requests", []) if t > now - RESET_CODE_LIFETIME]
+        if len(requests) >= MAX_RESET_REQUESTS:
+            return False, "יותר מדי בקשות לאיפוס סיסמה. אנא נסה שוב בעוד 15 דקות.", 429
+
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self._reset_codes[str(user.id)] = {
             "code": code,
-            "expires_at": expires_at,
-            "user_id": user.id,
-            "failed_attempts": 0
+            "expires_at": now + RESET_CODE_LIFETIME,
+            "attempts": 0,
+            "requests": requests + [now],
         }
 
-        # Safe logging without emojis to prevent cp1255 encoding issues on Windows.
-        # The code itself is never logged outside local development.
-        logger.info(f"[Password Reset] Verification code generated for '{clean_email}' (expires: {expires_at})")
-        
-        # Dispatch email via SMTP if configured
-        from app.core.email_service import send_password_reset_email
-        email_sent = send_password_reset_email(clean_email, code)
-        if email_sent:
-            logger.info(f"[Password Reset] Verification email successfully sent to '{clean_email}'")
-        elif get_settings().ENV == "development":
-            logger.info(f"[Password Reset] Dev mode - Verification code is: {code}")
-        else:
-            logger.warning("[Password Reset] Verification email was not sent; SMTP is missing or failing.")
+        if not send_password_reset_email(user.email, code) and email_configured:
+            return False, "שליחת המייל נכשלה. נסה שוב מאוחר יותר או פנה למנהל המערכת.", 502
+        return True, "קוד אימות נשלח בהצלחה", 200
 
-        return True, "קוד אימות נשלח בהצלחה", code
+    def _check_reset_code(self, email: str, code: str) -> Tuple[Optional[User], str]:
+        """Returns the user when the code is right. A code dies after MAX_RESET_ATTEMPTS wrong guesses."""
+        user = self._find_reset_user(email)
+        stored = self._reset_codes.get(str(user.id)) if user else None
+        if not stored or not stored["code"]:
+            return None, "לא נמצאה בקשת איפוס פעילה. נא לבקש קוד חדש."
+
+        if _utc_now() > stored["expires_at"]:
+            stored["code"] = None
+            return None, "קוד האימות פג תוקף. נא לבקש קוד חדש."
+
+        if not secrets.compare_digest(stored["code"].encode(), (code or "").strip().encode()):
+            stored["attempts"] += 1
+            if stored["attempts"] >= MAX_RESET_ATTEMPTS:
+                stored["code"] = None
+                return None, "יותר מדי ניסיונות שגויים. נא לבקש קוד חדש."
+            return None, "קוד אימות שגוי"
+
+        return user, "הקוד אומת בהצלחה"
 
     def verify_reset_code(self, email: str, code: str) -> Tuple[bool, str]:
         """Validates submitted verification code against stored active code."""
-        clean_email = (email or "").strip().lower()
-        clean_code = (code or "").strip()
-        
-        stored = self._reset_codes.get(clean_email)
-        if not stored:
-            return False, "לא נמצאה בקשת איפוס פעילה עבור אימייל זה"
-
-        if datetime.utcnow() > stored["expires_at"]:
-            self._reset_codes.pop(clean_email, None)
-            return False, "קוד האימות פג תוקף. נא לבקש קוד חדש."
-
-        if not secrets.compare_digest(stored["code"].encode("utf-8"), clean_code.encode("utf-8")):
-            stored["failed_attempts"] += 1
-            if stored["failed_attempts"] >= self._MAX_RESET_ATTEMPTS:
-                self._reset_codes.pop(clean_email, None)
-                return False, "יותר מדי ניסיונות שגויים. נא לבקש קוד חדש."
-            return False, "קוד אימות שגוי"
-
-        return True, "הקוד אומת בהצלחה"
+        user, msg = self._check_reset_code(email, code)
+        return user is not None, msg
 
     def reset_password_with_code(self, email: str, code: str, new_password: str) -> Tuple[bool, str]:
         """Resets user password after verifying code."""
-        is_valid, msg = self.verify_reset_code(email, code)
-        if not is_valid:
+        user, msg = self._check_reset_code(email, code)
+        if not user:
             return False, msg
-
-        clean_email = (email or "").strip().lower()
-        stored = self._reset_codes.get(clean_email)
-        user_id = stored.get("user_id") if stored else None
-
-        user = None
-        if user_id:
-            user = self._user_repo.get_by_id(user_id)
-        if not user:
-            user = self._user_repo.get_by_email(clean_email) or self._user_repo.get_by_username(clean_email)
-
-        if not user:
-            return False, "משתמש לא נמצא"
 
         if len(new_password) < 6:
             return False, "הסיסמה חייבת להכיל לפחות 6 תווים"
@@ -405,9 +421,11 @@ class SecurityService:
 
         new_hash = self.hash_password(new_password)
         self._user_repo.update_password_hash(user.id, new_hash)
+        # The owner proved their identity, so lift any lockout
+        self._user_repo.reset_failed_attempts(user.id)
 
         # Clear reset code
-        self._reset_codes.pop(clean_email, None)
+        self._reset_codes.pop(str(user.id), None)
 
         # Audit log
         self.create_audit_log(

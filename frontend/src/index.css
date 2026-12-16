@@ -547,6 +547,13 @@ body[data-scroll-locked] .global-ai-support-btn {
   filter: none !important;
 }
 
+/* Buttons and tabs are always flat. Only the shadow is cleared, so focus rings (also drawn with box-shadow) stay. */
+button,
+[role="tab"],
+[data-slot="button"] {
+  --tw-shadow: 0 0 #0000 !important;
+}
+
 /* Make all borders across components extremely delicate and premium */
 .border,
 .border-border,

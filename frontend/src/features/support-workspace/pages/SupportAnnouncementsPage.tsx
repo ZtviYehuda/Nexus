@@ -117,7 +117,7 @@ export const SupportAnnouncementsPage: React.FC = () => {
             size="sm"
             onClick={fetchAnnouncements}
             disabled={loading}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>רענון</span>
@@ -126,7 +126,7 @@ export const SupportAnnouncementsPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => setCreateOpen(true)}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>פרסם הודעה חדשה</span>
@@ -278,11 +278,11 @@ export const SupportAnnouncementsPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setCreateOpen(false)}
-                className="h-8 text-xs"
+                className="h-8"
               >
                 ביטול
               </Button>
-              <Button type="submit" size="sm" disabled={creating} className="h-8 text-xs gap-1.5">
+              <Button type="submit" size="sm" disabled={creating} className="h-8 gap-1.5">
                 {creating && <Loader2 className="w-3 h-3 animate-spin" />}
                 <span>פרסם לכולם</span>
               </Button>

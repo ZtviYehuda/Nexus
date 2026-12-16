@@ -1,8 +1,8 @@
-# Matzevet UI Foundation — Toolbar System Spec
+# Nexus UI Foundation — Toolbar System Spec
 
 **Domain:** UI Component Specifications  
 **Phase:** Sprint 17 — Toolbar System  
-**Target Path:** [toolbar-system.md](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/docs/ui/toolbar-system.md)
+**Target Path:** [toolbar-system.md](toolbar-system.md)
 
 ---
 
@@ -14,7 +14,7 @@ The Unified Toolbar System standardizes filters, search inputs, data export oper
 
 ## 2. Reusable Toolbar Controls
 
-The [toolbar-system.tsx](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/frontend/src/components/ui/toolbar-system.tsx) component implements:
+The [toolbar-system.tsx](../../frontend/src/components/ui/toolbar-system.tsx) component implements:
 
 - **Debounced Search Input:** Focus rings border input boxes with Search magnifying icons.
 - **Import/Export Button groups:** Standardizes file download triggers.

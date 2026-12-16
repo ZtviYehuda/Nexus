@@ -1,4 +1,4 @@
-from flask import jsonify
+from flask import g, jsonify
 from flask_jwt_extended import JWTManager
 from app.modules.security.repositories import UserRepository
 
@@ -8,6 +8,15 @@ jwt = JWTManager()
 def user_lookup_callback(_jwt_header, jwt_data):
     """Maps token sub identifier to database User entity."""
     user_id = jwt_data["sub"]
+    # Every before_request hook re-verifies the token, which re-runs this loader;
+    # load the user once per request.
+    cache = g.setdefault("_jwt_user_cache", {})
+    if str(user_id) not in cache:
+        cache[str(user_id)] = _load_user(user_id)
+    return cache[str(user_id)]
+
+
+def _load_user(user_id):
     user_repo = UserRepository()
     try:
         user = user_repo.get_by_id(user_id)

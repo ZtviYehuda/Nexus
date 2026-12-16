@@ -103,7 +103,7 @@ export default function PrivacyPage() {
               <Button
                 variant="ghost"
                 onClick={() => navigate("/")}
-                className="h-14 px-10 rounded-2xl font-black gap-3 text-primary hover:bg-primary/5 group"
+                className="h-10 px-10 gap-3 text-primary hover:bg-primary/5 group"
               >
                 <ArrowRight className="w-5 h-5 group-hover:-translate-x-2 transition-transform" />
                 חזרה למרחב העבודה

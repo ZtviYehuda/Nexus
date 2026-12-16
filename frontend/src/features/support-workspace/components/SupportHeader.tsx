@@ -84,7 +84,7 @@ export const SupportHeader: React.FC<SupportHeaderProps> = ({
           variant="outline"
           size="sm"
           onClick={switchToCommander}
-          className="h-8 gap-1.5 px-2.5 text-xs font-semibold border-primary/30 text-primary hover:bg-primary/10"
+          className="h-8 gap-1.5 px-2.5 border-primary/30 text-primary hover:bg-primary/10"
         >
           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">תצוגת מפקד (מבט על)</span>

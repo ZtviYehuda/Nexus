@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.webpush")
+logger = logging.getLogger("nexus.webpush")
 
 
 def _b64u_encode(data: bytes) -> str:

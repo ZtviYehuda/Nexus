@@ -232,7 +232,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                     <Button
                       size="sm"
                       variant="secondary"
-                      className="h-8.5 text-xs font-semibold gap-1.5 rounded-xl border border-border/60 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer"
+                      className="h-8 gap-1.5 border border-border/60 hover:border-primary/40 hover:bg-primary/5"
                       onClick={() =>
                         setConfirmAction({
                           type: "impersonate",
@@ -248,7 +248,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8.5 text-xs font-semibold gap-1.5 rounded-xl border-border/60 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-500/30 transition-all cursor-pointer"
+                      className="h-8 gap-1.5 border-border/60 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-500/30"
                       onClick={() =>
                         setConfirmAction({
                           type: "reset_password_flag",
@@ -264,7 +264,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8.5 text-xs font-semibold gap-1.5 rounded-xl border-border/60 hover:bg-muted transition-all cursor-pointer"
+                      className="h-8 gap-1.5 border-border/60 hover:bg-muted"
                       onClick={() =>
                         setConfirmAction({
                           type: "clear_sessions",
@@ -281,7 +281,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                       size="sm"
                       variant={user.is_active ? "outline" : "default"}
                       className={cn(
-                        "h-8.5 text-xs font-semibold gap-1.5 rounded-xl transition-all cursor-pointer ms-auto",
+                        "h-8 gap-1.5 ms-auto",
                         user.is_active
                           ? "border-border/60 text-destructive hover:bg-destructive/10 hover:border-destructive/30"
                           : "bg-emerald-600 hover:bg-emerald-700 text-white"
@@ -306,31 +306,31 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
               {/* Main Content Body */}
               <AppModalBody className="p-5 sm:p-6 space-y-5">
                 <Tabs defaultValue="overview" className="w-full" dir="rtl">
-                  <TabsList className="w-full grid grid-cols-4 p-1 bg-muted/60 rounded-xl mb-5">
+                  <TabsList className="w-full grid grid-cols-4 mb-5">
                     <TabsTrigger
                       value="overview"
-                      className="text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-xs"
+                      
                     >
                       <User className="w-3.5 h-3.5" />
                       <span>פרטים</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="permissions"
-                      className="text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-xs"
+                      
                     >
                       <Shield className="w-3.5 h-3.5" />
                       <span>הרשאות ({dossier.permissions.length})</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="logins"
-                      className="text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-xs"
+                      
                     >
                       <History className="w-3.5 h-3.5" />
                       <span>התחברויות</span>
                     </TabsTrigger>
                     <TabsTrigger
                       value="tickets"
-                      className="text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-xs"
+                      
                     >
                       <Ticket className="w-3.5 h-3.5" />
                       <span>קריאות ({dossier.tickets.length})</span>
@@ -355,7 +355,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary cursor-pointer"
+                              className="h-7 w-7 text-muted-foreground hover:text-primary"
                               onClick={() => handleCopyEmail(user.email!)}
                               title="העתק אימייל"
                             >
@@ -630,7 +630,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8.5 px-5 text-xs font-semibold rounded-xl cursor-pointer"
+                  className="h-8 px-5"
                   onClick={onClose}
                 >
                   סגור
@@ -659,7 +659,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs font-bold rounded-xl cursor-pointer"
+                className="h-8"
                 onClick={() => setConfirmAction(null)}
                 disabled={Boolean(actionLoading)}
               >
@@ -668,7 +668,7 @@ export const SupportUserDrawer: React.FC<SupportUserDrawerProps> = ({
               <Button
                 variant={confirmAction.type === "impersonate" ? "default" : "destructive"}
                 size="sm"
-                className="h-8 text-xs font-bold gap-1.5 rounded-xl cursor-pointer"
+                className="h-8 gap-1.5"
                 onClick={handleExecuteAction}
                 disabled={Boolean(actionLoading)}
               >

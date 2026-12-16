@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Schema - Row-Level Security (RLS) Policies
+-- Nexus Database Schema - Row-Level Security (RLS) Policies
 -- ============================================================================
 
 -- Enable RLS on core tenant-direct tables
@@ -12,7 +12,6 @@ ALTER TABLE security.roles ENABLE ROW LEVEL SECURITY;
 -- Enable RLS on workforce tables
 ALTER TABLE workforce.employees ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workforce.employee_assignments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE workforce.employee_daily_statuses ENABLE ROW LEVEL SECURITY;
 
 -- Enable RLS on shifts schedules
 ALTER TABLE shifts.shift_templates ENABLE ROW LEVEL SECURITY;
@@ -64,16 +63,6 @@ CREATE POLICY employee_assignments_tenant_policy ON workforce.employee_assignmen
         EXISTS (
             SELECT 1 FROM core.organization_units ou
             WHERE ou.id = employee_assignments.org_unit_id
-            AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
-        )
-    );
-
-CREATE POLICY daily_statuses_tenant_policy ON workforce.employee_daily_statuses
-    FOR ALL USING (
-        EXISTS (
-            SELECT 1 FROM workforce.employees emp
-            JOIN core.organization_units ou ON ou.id = emp.org_unit_id
-            WHERE emp.id = employee_daily_statuses.employee_id
             AND ou.tenant_id = NULLIF(current_setting('app.current_tenant_id', TRUE), '')::UUID
         )
     );

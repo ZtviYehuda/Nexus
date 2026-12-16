@@ -9,7 +9,7 @@ from app.modules.messaging.schemas import (
     TypingSignalRequest, PresenceUpdateRequest
 )
 
-logger = logging.getLogger("matzevet.modules.messaging.routes")
+logger = logging.getLogger("nexus.modules.messaging.routes")
 messaging_bp = Blueprint("messaging", __name__)
 messaging_service = MessagingService()
 

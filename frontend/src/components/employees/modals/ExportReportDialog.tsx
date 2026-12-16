@@ -204,16 +204,16 @@ export function ExportReportDialog({
                   }}
                   className="flex-1 pointer-events-auto"
                 >
-                  <TabsList className="bg-muted/20 border border-border/20 p-1 h-10 rounded-xl w-full grid grid-cols-2">
+                  <TabsList className="w-full grid grid-cols-2">
                     <TabsTrigger
                       value="daily"
-                      className="font-bold rounded-lg text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer pointer-events-auto"
+                      className="pointer-events-auto"
                     >
                       יומי
                     </TabsTrigger>
                     <TabsTrigger
                       value="range"
-                      className="font-bold rounded-lg text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer pointer-events-auto"
+                      className="pointer-events-auto"
                     >
                       טווח
                     </TabsTrigger>
@@ -229,7 +229,7 @@ export function ExportReportDialog({
                     setFilterModalOpen(true);
                   }}
                   className={cn(
-                    "h-10 px-4 rounded-xl font-bold border transition-all gap-2 text-xs shrink-0 w-full sm:w-auto cursor-pointer pointer-events-auto shadow-none",
+                    "h-10 px-4 border gap-2 shrink-0 w-full sm:w-auto pointer-events-auto",
                     Object.keys(activeFilters).length > 0
                       ? "bg-primary/10 border-primary/30 text-primary"
                       : "border-border/40 bg-background hover:bg-muted/30 text-foreground",
@@ -297,7 +297,7 @@ export function ExportReportDialog({
                     e.stopPropagation();
                     handleDownload(false);
                   }}
-                  className="col-span-1 sm:col-span-2 h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm gap-2 cursor-pointer pointer-events-auto shadow-sm transition-all"
+                  className="col-span-1 sm:col-span-2 h-10 bg-primary text-primary-foreground hover:bg-primary/90 gap-2 pointer-events-auto"
                 >
                   <Download className="w-4 h-4" />
                   הורדת קובץ אקסל
@@ -311,7 +311,7 @@ export function ExportReportDialog({
                     e.stopPropagation();
                     handleDownload(true);
                   }}
-                  className="h-10 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold text-xs gap-1.5 cursor-pointer pointer-events-auto transition-all"
+                  className="h-10 border border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 gap-1.5 pointer-events-auto"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   <span>אקסל לוואטסאפ</span>
@@ -326,7 +326,7 @@ export function ExportReportDialog({
                       e.stopPropagation();
                       handleWhatsAppText();
                     }}
-                    className="h-10 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 font-bold text-xs gap-1.5 cursor-pointer pointer-events-auto transition-all"
+                    className="h-10 border border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 gap-1.5 pointer-events-auto"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5" />
                     <span>סיכום טקסט</span>

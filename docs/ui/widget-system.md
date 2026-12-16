@@ -1,20 +1,20 @@
-# Matzevet UI Foundation — Widget System Spec
+# Nexus UI Foundation — Widget System Spec
 
 **Domain:** UI Component Specifications  
 **Phase:** Sprint 23 — Widget System  
-**Target Path:** [widget-system.md](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/docs/ui/widget-system.md)
+**Target Path:** [widget-system.md](widget-system.md)
 
 ---
 
 ## 1. Overview & Redesign Strategy
 
-Matzevet standardises the dashboard widgets component wrapper to manage control buttons, live update status markers, permission access checking logic, and visual loaders.
+Nexus standardises the dashboard widgets component wrapper to manage control buttons, live update status markers, permission access checking logic, and visual loaders.
 
 ---
 
 ## 2. Dashboard Widget Component Details
 
-The [dashboard-widget.tsx](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/frontend/src/components/ui/dashboard-widget.tsx) component implements:
+The [dashboard-widget.tsx](../../frontend/src/components/ui/dashboard-widget.tsx) component implements:
 
 - **Unified Header Banner:** Renders bold titles, icons, status badges, and dynamic timestamps indicating update delays.
 - **Actions Toolbar:**

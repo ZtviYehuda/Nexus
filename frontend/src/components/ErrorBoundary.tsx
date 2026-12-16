@@ -67,7 +67,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </Button>
               <Button
                 onClick={this.handleReset}
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-destructive hover:bg-destructive/90 text-white"
               >
                 התחבר מחדש (נקה מטמון)
               </Button>

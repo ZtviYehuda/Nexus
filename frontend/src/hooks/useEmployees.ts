@@ -7,7 +7,8 @@ import {
   ATTENDANCE_ROSTER_UPDATE_ENDPOINT,
   ATTENDANCE_ROSTER_VERIFY_ENDPOINT,
 } from "@/config/attendance.endpoints";
-import type { CreateEmployeePayload, Employee } from "@/types/employee.types";
+import type { CreateEmployeePayload, Employee, NewAccount } from "@/types/employee.types";
+import { extractErrorMessage } from "@/lib/utils";
 
 export const useEmployees = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -131,12 +132,14 @@ export const useEmployees = () => {
   const createEmployee = async (payload: CreateEmployeePayload) => {
     setLoading(true);
     try {
-      await apiClient.post(endpoints.EMPLOYEES_BASE_ENDPOINT, payload);
+      const { data } = await apiClient.post(endpoints.EMPLOYEES_BASE_ENDPOINT, payload);
       await fetchEmployees(); // Refresh list after create
-      return true;
+      const account: NewAccount | null = (data?.data ?? data)?.account ?? null;
+      return { success: true as const, account };
     } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to create employee");
-      return false;
+      const error = extractErrorMessage(err, "שגיאה ביצירת השוטר");
+      setError(error);
+      return { success: false as const, error };
     } finally {
       setLoading(false);
     }

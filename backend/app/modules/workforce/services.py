@@ -9,9 +9,10 @@ from app.modules.workforce.models import Employee, EmployeeHistory
 from app.modules.workforce.repositories import EmployeeRepository, EmployeeHistoryRepository
 from app.modules.security.repositories import AuditLogRepository
 from app.modules.workforce.schemas import EmployeeCreateRequest, EmployeeUpdateRequest
+from app.modules.workforce.accounts import RESERVED_EMAIL, check_can_grant, create_account, delete_account, requested_roles
 from app.core.authorization import can_view_employee, can_manage_unit, AccessDeniedError, resolve_access_scope, ScopeType
 
-logger = logging.getLogger("matzevet.modules.workforce.services")
+logger = logging.getLogger("nexus.modules.workforce.services")
 
 def to_uuid(val: Optional[Any] = None) -> str:
     if not val:
@@ -23,6 +24,20 @@ def to_uuid(val: Optional[Any] = None) -> str:
         except ValueError:
             pass
     return str(uuid.uuid5(uuid.NAMESPACE_DNS, val_str))
+
+GENERIC_POSITIONS = ("", "שוטר", "עובד")
+
+
+def is_protected_employee(emp) -> bool:
+    """The support team user / primary administrator, who may never be deleted."""
+    return (
+        getattr(emp, 'employee_number', '') in ["ADMIN", "1000", "0000", "SUPPORT"] or
+        getattr(emp, 'personal_email', '') == "admin@matzevet.gov.il" or
+        getattr(emp, 'username', '') == 'admin' or
+        getattr(emp, 'user_id', '') in ['1', 'admin', 'system-admin'] or
+        (getattr(emp, 'first_name', '') == "צוות" and getattr(emp, 'last_name', '') == "תמיכה")
+    )
+
 
 class WorkforceService:
     """Service class encapsulating employee management domains."""
@@ -104,12 +119,30 @@ class WorkforceService:
     ) -> Employee:
         """Creates a new employee record after validating operator manager access scopes."""
         # 1. Access Scope Policy Validation: Check if manager can manage unit
-        if req.org_unit_id and not can_manage_unit(operator_user_id, tenant_id, req.org_unit_id):
-            raise AccessDeniedError(f"Access Denied: Lacks authority to create employees in unit {req.org_unit_id}.")
-
+        #    (without a chosen unit the employee goes to the headquarters, which needs the same check)
         target_org_unit_id = to_uuid(req.org_unit_id)
+        requested_unit_id = req.org_unit_id or target_org_unit_id
+        if not can_manage_unit(operator_user_id, tenant_id, requested_unit_id):
+            raise AccessDeniedError(f"Access Denied: Lacks authority to create employees in unit {requested_unit_id}.")
+
         valid_user_id = to_uuid(operator_user_id)
         valid_tenant_id = to_uuid(tenant_id)
+
+        # Commanders and administrators get an account. Linking an existing account (user_id) also gives access.
+        roles = requested_roles(req)
+        if roles and (req.position or "").strip() in GENERIC_POSITIONS:
+            req.position = {"ADMIN": "מנהל מערכת", "DIVISION_COMMANDER": "ראש החטיבה"}.get(roles[0], "מפקד")
+        if roles or req.user_id:
+            check_can_grant(operator_user_id, roles, requested_unit_id, req.position)
+        account = None
+        if roles and not req.user_id:
+            account = create_account(
+                tenant_id=valid_tenant_id, roles=roles, first_name=req.first_name, last_name=req.last_name,
+                username=req.username or req.employee_number, email=req.personal_email,
+            )
+            if req.username and req.employee_number == req.username:
+                req.employee_number = account["username"]
+            req.user_id = account["user_id"]
 
         employee_id = str(uuid.uuid4())
         
@@ -132,7 +165,13 @@ class WorkforceService:
         )
 
         # 2. Database Insert
-        created_emp = self._employee_repo.create(emp, created_by_user_id=valid_user_id)
+        try:
+            created_emp = self._employee_repo.create(emp, created_by_user_id=valid_user_id)
+        except Exception:
+            if account:
+                delete_account(account["user_id"])
+            raise
+        created_emp.new_account = account
 
         # 3. Create Immutable Change History Record
         history = EmployeeHistory(
@@ -162,8 +201,16 @@ class WorkforceService:
             record_id=employee_id,
             new_values=self._serialize_employee(created_emp)
         )
+        if account:
+            self._audit_account(tenant_id, operator_user_id, employee_id, account, roles)
 
         return created_emp
+
+    def _audit_account(self, tenant_id, operator_user_id, employee_id, account: dict, roles: List[str]) -> None:
+        self._write_audit_log(
+            tenant_id=tenant_id, user_id=operator_user_id, event_type="USER_ACCOUNT_CREATED", action="CREATE",
+            record_id=employee_id, new_values={"username": account["username"], "roles": roles}
+        )
 
     def get_employee(
         self,
@@ -354,6 +401,14 @@ class WorkforceService:
 
         return allowed_emps
 
+    def _linked_user_id(self, emp: Employee) -> Optional[str]:
+        """The employee's account: linked directly, or one whose username is the employee number."""
+        if emp.user_id:
+            return str(emp.user_id)
+        from app.modules.security.repositories import UserRepository
+        user = UserRepository().get_by_username(emp.employee_number) if emp.employee_number else None
+        return str(user.id) if user else None
+
     def update_employee(
         self,
         employee_id: str,
@@ -386,6 +441,25 @@ class WorkforceService:
             elif not req.is_commander and (new_position in ["מפקד", "קצין"]):
                 new_position = "שוטר"
 
+        # An account's access follows its unit and position, so changing those can give access too
+        linked_user_id = self._linked_user_id(before_emp)
+        target_unit_id = req.org_unit_id if req.org_unit_id is not None else before_emp.org_unit_id
+        target_user_id = req.user_id if req.user_id is not None else before_emp.user_id
+        access_changes = linked_user_id and (
+            target_unit_id != before_emp.org_unit_id or new_position != before_emp.position)
+        needs_account = bool(req.is_commander) and not linked_user_id and not target_user_id
+        if needs_account or access_changes or target_user_id != before_emp.user_id:
+            check_can_grant(operator_user_id, ["COMMANDER"], target_unit_id, new_position)
+        account = None
+        if needs_account:
+            account = create_account(
+                tenant_id=to_uuid(tenant_id), roles=["COMMANDER"],
+                first_name=req.first_name or before_emp.first_name, last_name=req.last_name or before_emp.last_name,
+                username=req.username or before_emp.employee_number,
+                email=req.personal_email if req.personal_email is not None else before_emp.personal_email,
+            )
+            target_user_id = account["user_id"]
+
         updated_data = Employee(
             id=before_emp.id,
             tenant_id=before_emp.tenant_id,
@@ -397,7 +471,7 @@ class WorkforceService:
             rank=req.rank if req.rank is not None else before_emp.rank,
             position=new_position,
             service_type=req.service_type if req.service_type is not None else before_emp.service_type,
-            user_id=req.user_id if req.user_id is not None else before_emp.user_id,
+            user_id=target_user_id,
             commander_id=req.commander_id if req.commander_id is not None else before_emp.commander_id,
             phone=req.phone if req.phone is not None else before_emp.phone,
             personal_email=req.personal_email if req.personal_email is not None else before_emp.personal_email,
@@ -406,9 +480,19 @@ class WorkforceService:
             status=req.status if req.status is not None else before_emp.status
         )
 
-        after_emp = self._employee_repo.update(employee_id, updated_data, updated_by_user_id=operator_user_id)
+        try:
+            after_emp = self._employee_repo.update(employee_id, updated_data, updated_by_user_id=operator_user_id)
+        except Exception:
+            if account:
+                delete_account(account["user_id"])
+            raise
         if not after_emp:
+            if account:
+                delete_account(account["user_id"])
             return None
+        after_emp.new_account = account
+        if account:
+            self._audit_account(tenant_id, operator_user_id, employee_id, account, ["COMMANDER"])
 
         # Determine history change type: EMPLOYEE_TRANSFERRED or EMPLOYEE_UPDATED
         history_event = "EMPLOYEE_UPDATED"
@@ -475,7 +559,7 @@ class WorkforceService:
                 if target_uid:
                     u = user_repo.get_by_id(target_uid)
                     if u:
-                        if after_emp.personal_email:
+                        if after_emp.personal_email and after_emp.personal_email.strip().lower() != RESERVED_EMAIL:
                             u.email = after_emp.personal_email
                         user_repo.update(u.id, u)
                     
@@ -513,8 +597,11 @@ class WorkforceService:
                                     else:
                                         cur.execute("""
                                             DELETE FROM security.user_roles
-                                            WHERE user_id = %s AND role_id = %s;
-                                        """, (target_uid, cmd_role_id))
+                                            WHERE user_id = %s AND role_id IN (
+                                                SELECT id FROM security.roles
+                                                WHERE name IN ('COMMANDER', 'DIVISION_COMMANDER')
+                                            );
+                                        """, (target_uid,))
                                 conn.commit()
             except Exception as e:
                 logger.warning(f"Notice: Failed to sync linked user profile/roles: {e}")
@@ -533,14 +620,7 @@ class WorkforceService:
             return False
 
         # Strict System Security Rule: Support Team user / Primary Admin cannot be deleted
-        is_support_team_user = (
-            getattr(before_emp, 'employee_number', '') in ["ADMIN", "1000", "0000", "SUPPORT"] or
-            getattr(before_emp, 'personal_email', '') == "admin@matzevet.gov.il" or
-            getattr(before_emp, 'username', '') == 'admin' or
-            getattr(before_emp, 'user_id', '') in ['1', 'admin', 'system-admin'] or
-            (getattr(before_emp, 'first_name', '') == "צוות" and getattr(before_emp, 'last_name', '') == "תמיכה")
-        )
-        if is_support_team_user:
+        if is_protected_employee(before_emp):
             raise AccessDeniedError("משתמש 'צוות תמיכה' (אדמין ראשי) הינו משתמש מערכת מוגן ואינו ניתן למחיקה.")
 
         # Access Scope Policy Validation: Check if manager can manage unit

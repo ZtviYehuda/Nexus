@@ -8,7 +8,6 @@ from flask_jwt_extended import (
     decode_token
 )
 from datetime import timedelta
-import secrets
 import uuid
 import logging
 import os
@@ -23,13 +22,13 @@ from app.modules.security.repositories import (
     UserPreferenceRepository
 )
 from app.modules.workforce.repositories import EmployeeRepository
-from app.modules.security.services import SecurityService
+from app.modules.security.services import SecurityService, generate_temporary_password
 from app.modules.security.permissions import get_user_permissions_and_scopes, get_user_roles
 from app.core.authorization.org_hierarchy import get_user_effective_scope
 from app.config import get_settings
 from app.database.connection import get_db_connection
 
-logger = logging.getLogger("matzevet.security.routes")
+logger = logging.getLogger("nexus.security.routes")
 
 security_bp = Blueprint("security", __name__)
 
@@ -57,7 +56,7 @@ def _set_refresh_cookie(response, refresh_token: str):
         "refresh_token",
         refresh_token,
         httponly=True,
-        secure=get_settings().ENV == "production",  # browsers reach production over HTTPS only
+        secure=get_settings().ENV == "production",
         samesite="Lax",
         path="/api/security",
         max_age=7 * 24 * 3600
@@ -128,10 +127,20 @@ def login():
             "error": "חשבון משתמש זה אינו פעיל"
         }), 401
 
-    # Verification against PostgreSQL password_hash only
-    is_valid_pw = security_service.verify_password(password, user.password_hash)
+    # Checked before the password, so a locked account can't be used to test guesses
+    if security_service.is_account_locked(user):
+        security_service.log_login_attempt(
+            user_id=user.id, tenant_id=tenant_id, session_id=None,
+            ip_address=ip_address, user_agent=request.user_agent.string,
+            is_successful=False, failure_reason="Account locked"
+        )
+        return jsonify({
+            "success": False,
+            "message": "יותר מדי ניסיונות כושלים. אנא נסה שוב בעוד 15 דקות."
+        }), 429
 
-    if not is_valid_pw:
+    # The stored password hash is the only accepted credential, for every account
+    if not security_service.verify_password(password, user.password_hash):
         security_service.increment_failed_attempts(user)
         security_service.log_login_attempt(
             user_id=user.id, tenant_id=tenant_id, session_id=None,
@@ -237,6 +246,7 @@ def login():
         "must_change_password": bool(user_prefs.get("must_change_password", False)),
         "is_admin": is_admin,
         "is_commander": is_commander,
+        "is_division_commander": scope_info.get("level") == "division",
         "department_id": dept_id,
         "section_id": sect_id,
         "team_id": team_id,
@@ -407,6 +417,7 @@ def me():
         "roles": roles,
         "permissions": permissions,
         "is_commander": is_commander,
+        "is_division_commander": scope_info.get("level") == "division",
         "is_impersonated": is_impersonated,
         "impersonated_by": claims.get("impersonated_by", "admin"),
         "department_id": dept_id,
@@ -536,6 +547,7 @@ def update_profile():
         "security_clearance": req_data.get("security_clearance", updated_prefs.get("security_clearance", False)),
         "is_admin": is_admin,
         "is_commander": is_commander,
+        "is_division_commander": "DIVISION_COMMANDER" in user_roles,
         "department_id": 1,
         "section_id": 11,
         "team_id": 111,
@@ -812,17 +824,11 @@ def forgot_password():
     if not email:
         return jsonify({"success": False, "error": "נא להזין כתובת אימייל"}), 400
 
-    success, msg, code = security_service.request_password_reset(email)
+    success, msg, status = security_service.request_password_reset(email)
     if not success:
-        return jsonify({"success": False, "error": msg}), 404
+        return jsonify({"success": False, "error": msg}), status
 
-    res = {"success": True, "message": msg}
-    # Local development only. In production the code must reach the user by email,
-    # otherwise anyone could reset any account.
-    if get_settings().ENV == "development":
-        res["dev_code"] = code
-
-    return jsonify(res), 200
+    return jsonify({"success": True, "message": msg}), status
 
 
 @security_bp.route("/verify-code", methods=["POST"])
@@ -1034,6 +1040,7 @@ def impersonate():
             "last_name": target_emp.last_name if target_emp else "",
             "roles": target_roles,
             "is_commander": is_cmd,
+            "is_division_commander": scope_info.get("level") == "division",
             "is_admin": False,
             "is_impersonated": True,
             "department_id": scope_info.get("department_id"),
@@ -1085,23 +1092,30 @@ def exit_impersonation():
 @security_bp.route("/reset-impersonated-password", methods=["POST"])
 @jwt_required()
 def reset_impersonated_password():
-    """Resets the impersonated user's password to a random one-time password."""
+    """Gives the impersonated user a random temporary password, returned once to the admin."""
     user_id = get_jwt_identity()
     if not user_id:
         return jsonify({"success": False, "message": "משתמש לא מחובר"}), 401
+
+    claims = get_jwt() or {}
+    if not claims.get("is_impersonated"):
+        return jsonify({"success": False, "message": "הפעולה זמינה רק במצב התחזות"}), 403
 
     try:
         user = security_service._user_repo.get_by_id(str(user_id))
         if not user:
             return jsonify({"success": False, "message": "משתמש לא נמצא"}), 404
 
-        temp_password = secrets.token_urlsafe(12)
-        new_hash = security_service.hash_password(temp_password)
+        temporary_password = generate_temporary_password()
+        new_hash = security_service.hash_password(temporary_password)
 
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "UPDATE security.users SET password_hash = %s, updated_at = CURRENT_TIMESTAMP WHERE id::text = %s;",
+                    """UPDATE security.users
+                       SET password_hash = %s, failed_login_attempts = 0, locked_until = NULL,
+                           updated_at = CURRENT_TIMESTAMP
+                       WHERE id::text = %s;""",
                     (new_hash, str(user_id))
                 )
                 # Force change password flag
@@ -1113,7 +1127,6 @@ def reset_impersonated_password():
                 """, (str(user_id),))
                 conn.commit()
 
-        claims = get_jwt() or {}
         security_service.create_audit_log(
             tenant_id=claims.get("tenant_id") or "00000000-0000-0000-0000-000000000001",
             user_id=str(user_id),
@@ -1128,8 +1141,8 @@ def reset_impersonated_password():
 
         return jsonify({
             "success": True,
-            "message": "הסיסמה אופסה בהצלחה",
-            "temporary_password": temp_password
+            "message": "הסיסמה אופסה. מסור למשתמש את הסיסמה הזמנית",
+            "temporary_password": temporary_password
         }), 200
     except Exception as e:
         logger.error(f"Error resetting impersonated password: {e}", exc_info=True)

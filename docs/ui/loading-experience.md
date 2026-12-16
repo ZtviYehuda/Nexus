@@ -1,8 +1,8 @@
-# Matzevet UI Foundation — Loading Experience Spec
+# Nexus UI Foundation — Loading Experience Spec
 
 **Domain:** UI Component Specifications  
 **Phase:** Sprint 34 — Loading Experience  
-**Target Path:** [loading-experience.md](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/docs/ui/loading-experience.md)
+**Target Path:** [loading-experience.md](loading-experience.md)
 
 ---
 

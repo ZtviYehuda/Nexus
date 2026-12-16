@@ -32,7 +32,7 @@ class UserSession:
 @dataclass
 class UserLoginHistory:
     id: str
-    user_id: str
+    user_id: Optional[str]  # None when the username does not exist
     tenant_id: Optional[str] = None
     session_id: Optional[str] = None
     login_method: str = "PASSWORD" # PASSWORD, WEBAUTHN

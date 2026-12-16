@@ -1,5 +1,5 @@
 # ====================================================================
-# Production Multi-Stage Dockerfile for Matzevet Frontend (React 19 + Vite)
+# Production Multi-Stage Dockerfile for Nexus Frontend (React 19 + Vite)
 # Produces an ultra-lightweight Nginx container (~25MB) for GCP Cloud Run
 # ====================================================================
 
@@ -29,8 +29,13 @@ FROM nginx:alpine-slim
 # Copy compiled assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy custom Nginx configuration
+# The nginx image renders *.template files when the container starts.
+# BACKEND_URL: the address of the API, without a trailing slash.
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/api_proxy.conf.template /etc/nginx/templates/api_proxy.conf.template
+ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    BACKEND_URL=http://backend:5000
 
 # Expose standard Cloud Run port
 EXPOSE 8080

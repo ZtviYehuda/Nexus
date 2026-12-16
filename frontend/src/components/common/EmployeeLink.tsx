@@ -42,7 +42,7 @@ export const EmployeeLink: React.FC<EmployeeLinkProps> = ({
         openProfile(employee);
       }}
       className={cn(
-        "text-primary hover:text-primary/80 hover:underline font-bold transition-all text-right items-center gap-1 inline-flex",
+        "text-primary hover:text-primary/80 hover:underline font-semibold transition-all text-right items-center gap-1 inline-flex",
         className,
       )}
     >

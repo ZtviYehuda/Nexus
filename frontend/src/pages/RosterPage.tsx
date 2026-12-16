@@ -4,6 +4,7 @@ import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
 import { EmployeeLink } from "@/components/common/EmployeeLink";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { DateHeader } from "@/components/common/DateHeader";
 import {
   startOfWeek,
@@ -105,13 +106,13 @@ const StatusCard = ({
       type="button"
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col items-center justify-center rounded-2xl border transition-all cursor-pointer select-none text-right overflow-hidden shadow-2xs hover:shadow-md",
+        "group relative flex flex-col items-center justify-center rounded-2xl border transition-all cursor-pointer select-none text-right overflow-hidden",
         large
           ? "col-span-full sm:col-span-2 flex-row gap-3.5 p-3.5 sm:p-4 bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/25 hover:border-emerald-500/40 text-emerald-950 dark:text-emerald-100"
           : isSub
           ? "p-2.5 sm:p-3 bg-muted/30 hover:bg-muted/60 border-border/50 hover:border-primary/40 text-foreground min-h-[70px] sm:min-h-[76px]"
           : "p-2.5 sm:p-3.5 bg-card hover:bg-muted/40 border-border/60 hover:border-primary/40 text-foreground min-h-[78px] sm:min-h-[86px]",
-        active && "ring-2 ring-primary ring-offset-2 border-primary bg-primary/10 dark:bg-primary/20 shadow-sm"
+        active && "ring-2 ring-primary ring-offset-2 border-primary bg-primary/10 dark:bg-primary/20"
       )}
     >
       {active && (
@@ -805,55 +806,20 @@ export default function RosterPage() {
         </div>
 
         {/* Unified Page Header - Premium Layout Style */}
-        <div className="hidden sm:block pt-6 pb-4 shrink-0 transition-all px-4 sm:px-6">
+        <div className="hidden sm:block pb-4 shrink-0">
           <PageHeader
             icon={CalendarRange}
             title="סידור עבודה שבועי"
             className="mb-0"
             hideMobile={true}
             badge={
-              <div className="flex items-center justify-between w-full">
+              <div className={cn(pageStyles.toolbar, "lg:flex-row")}>
                 {/* Desktop Left: DateHeader (hidden on md+ where it's centered in the top header) */}
                 <div className="flex md:hidden items-center gap-2">
                   <DateHeader className="origin-left" />
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-3 mt-4 lg:mt-0 w-full sm:w-auto">
-                {/* Save/Undo Actions */}
-                <AnimatePresence>
-                  {pendingUpdates.length > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                      className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-1.5 shrink-0"
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleUndoAll}
-                        className="h-9 w-9 p-0 rounded-xl text-amber-600 hover:text-amber-700 hover:bg-amber-500/20 transition-all"
-                        title="בטל הכל"
-                      >
-                        <Undo2 className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleSaveAll}
-                        disabled={saving}
-                        className="h-9 rounded-xl px-4 text-xs font-black bg-amber-500 hover:bg-amber-600 text-white gap-2 transition-all"
-                      >
-                        {saving ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Save className="w-3.5 h-3.5" />
-                        )}
-                        שמור חלון ({pendingUpdates.length})
-                      </Button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full">
                 {/* Filters & Search - Minimalist Right Side */}
                 {/* Mobile Search & Filter Row - Merged */}
                 <div className="lg:hidden flex items-center gap-2 w-full">
@@ -872,7 +838,7 @@ export default function RosterPage() {
                       variant="outline"
                       onClick={() => setFilterModalOpen(true)}
                       className={cn(
-                        "h-10 w-10 p-0 rounded-xl border-border/40 hover:bg-muted/30 shrink-0 shadow-sm transition-all bg-background",
+                        "h-10 w-10 p-0 border-border/40 hover:bg-muted/30 shrink-0 bg-background",
                         hasActiveFilters
                           ? "text-primary border-primary/30 bg-primary/5"
                           : "",
@@ -889,7 +855,7 @@ export default function RosterPage() {
                           e.stopPropagation();
                           handleResetFilters();
                         }}
-                        className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20 shadow-sm"
+                        className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20"
                         title="נקה הכל"
                       >
                         <RotateCcw className="w-2.5 h-2.5" />
@@ -898,14 +864,23 @@ export default function RosterPage() {
                   </div>
                 </div>
 
-                {/* Desktop Only Filter/Search */}
-                <div className="hidden lg:flex items-center gap-2">
-                  <div className="relative group">
+                {/* Desktop: search + filter on the right (RTL start) */}
+                <div className={cn(pageStyles.toolbarStart, "hidden lg:flex")}>
+                  <div className="relative flex-1 min-w-0 group/search">
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none z-10" />
+                    <Input
+                      placeholder="חיפוש..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="h-9 w-full pr-9 text-right bg-card/60 dark:bg-card/40 border-border/60 focus:bg-background focus:border-primary rounded-xl text-xs sm:text-sm transition-colors"
+                    />
+                  </div>
+                  <div className="relative group shrink-0">
                     <Button
                       variant="outline"
                       onClick={() => setFilterModalOpen(true)}
                       className={cn(
-                        "h-9 rounded-xl px-3 border-border/60 hover:bg-accent/60 font-bold text-xs gap-1.5 shrink-0 shadow-xs transition-all bg-card/70 dark:bg-card/50 text-foreground",
+                        pageStyles.button,
                         hasActiveFilters
                           ? "text-primary border-primary/40 bg-primary/5"
                           : "",
@@ -923,7 +898,7 @@ export default function RosterPage() {
                           e.stopPropagation();
                           handleResetFilters();
                         }}
-                        className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20 shadow-xs"
+                        className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-primary text-primary-foreground flex items-center justify-center border-2 border-background transition-all hover:scale-110 active:scale-90 z-20"
                         title="נקה הכל"
                       >
                         <RotateCcw className="w-2.5 h-2.5" />
@@ -931,15 +906,45 @@ export default function RosterPage() {
                     )}
                   </div>
 
-                  <div className="relative group/search">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 group-focus-within/search:text-primary transition-colors z-10" />
-                    <Input
-                      placeholder="חיפוש..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="h-9 w-full sm:w-32 lg:w-40 pr-9 pl-4 bg-card/70 dark:bg-card/50 border-border/60 hover:bg-accent/40 focus:bg-background focus:border-primary/40 focus:sm:w-48 focus:lg:w-56 rounded-xl font-bold text-xs transition-all duration-300 shadow-xs"
-                    />
-                  </div>
+                </div>
+
+                {/* Desktop: pending-change actions on the left (RTL end) */}
+                <div className={pageStyles.toolbarEnd}>
+                {/* Save/Undo Actions */}
+                <AnimatePresence>
+                  {pendingUpdates.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                      className="flex items-center gap-1.5 shrink-0"
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleUndoAll}
+                        className="h-9 w-9 p-0 text-amber-600 hover:text-amber-700 hover:bg-amber-500/20"
+                        title="בטל הכל"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={handleSaveAll}
+                        disabled={saving}
+                        className="h-9 px-4 bg-amber-500 hover:bg-amber-600 text-white gap-2"
+                      >
+                        {saving ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Save className="w-3.5 h-3.5" />
+                        )}
+                        שמור חלון ({pendingUpdates.length})
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 </div>
               </div>
             </div>
@@ -1088,7 +1093,7 @@ export default function RosterPage() {
               <button
                 onClick={() => setStatusFilter("all")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-black text-[11px]",
+                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-semibold text-[11px]",
                   "bg-emerald-500/10 text-emerald-600 border border-emerald-500/10 active:scale-95",
                 )}
               >
@@ -1103,7 +1108,7 @@ export default function RosterPage() {
               <button
                 onClick={() => setStatusFilter("none")}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-black text-[11px]",
+                  "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg transition-all font-semibold text-[11px]",
                   "bg-rose-500/10 text-rose-600 border border-rose-500/10 active:scale-95",
                 )}
               >
@@ -1390,7 +1395,7 @@ export default function RosterPage() {
                       setStatusFilter("all");
                       setSelectedDept("all");
                     }}
-                    className="rounded-full px-8 font-black text-xs h-10 bg-background border-primary/20 text-primary"
+                    className="h-10 px-5"
                   >
                     נקה את כל המסננים
                   </Button>
@@ -1560,7 +1565,7 @@ export default function RosterPage() {
                       setRangeEndDate(format(addDays(selectedCell.date, 1), "yyyy-MM-dd"));
                     }
                   }}
-                  className="h-8.5 px-3.5 text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                  className="h-8 px-3.5 shrink-0"
                 >
                   {rangeMode ? "ביטול טווח (יום בודד)" : "החל על טווח"}
                 </Button>
@@ -1706,7 +1711,7 @@ export default function RosterPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleCloseDialog}
-                className="px-5 h-9 text-xs font-bold rounded-lg cursor-pointer"
+                className="px-5 h-9"
               >
                 ביטול
               </Button>
@@ -1731,7 +1736,7 @@ export default function RosterPage() {
                     (getStatusById(selectedStatusId)?.name === "אחר" && !otherNote.trim())
                   }
                   onClick={handleConfirmStatus}
-                  className="px-6 h-9 text-xs font-black rounded-lg gap-1.5 cursor-pointer bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                  className="px-6 h-9 gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground"
                 >
                   <Check className="w-4 h-4" />
                   אישור שיבוץ

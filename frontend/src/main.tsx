@@ -9,6 +9,7 @@ import { DateProvider } from "@/context/DateContext";
 import { FeedbackProvider } from "@/context/FeedbackContext";
 import { EmployeeProvider } from "@/context/EmployeeContext";
 import { ChatProvider } from "@/context/ChatContext";
+import { NotificationsProvider } from "@/hooks/useNotifications";
 import { OfflineIndicator } from "./components/common/OfflineIndicator";
 
 createRoot(document.getElementById("root")!).render(
@@ -19,9 +20,11 @@ createRoot(document.getElementById("root")!).render(
           <FeedbackProvider>
             <EmployeeProvider>
               <ChatProvider>
-                <OfflineIndicator />
-                <AppRouter />
-                <Toaster duration={1800} richColors position="top-center" dir="rtl" />
+                <NotificationsProvider>
+                  <OfflineIndicator />
+                  <AppRouter />
+                  <Toaster duration={1800} richColors position="top-center" dir="rtl" />
+                </NotificationsProvider>
               </ChatProvider>
             </EmployeeProvider>
           </FeedbackProvider>

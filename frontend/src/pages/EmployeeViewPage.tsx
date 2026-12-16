@@ -1,9 +1,10 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate, useLocation, useBlocker } from "react-router-dom";
 import apiClient from "@/config/api.client";
 import type { Employee } from "@/types/employee.types";
 import { generateUniqueUsername } from "@/utils/usernameGenerator";
-import { Loader2, User as UserIcon, Phone, Calendar, BadgeCheck, MapPin, Mail, Cake, ArrowRight, Save, Shield, Settings, Briefcase, Star, Trash2, ShieldCheck, UserX, AlertTriangle, CheckCircle2, RotateCcw, LogIn, MessageCircle, Building2, HeartHandshake } from "lucide-react";
+import { Loader2, User as UserIcon, Phone, Calendar, BadgeCheck, MapPin, Mail, Cake, ArrowRight, Save, Shield, Settings, Briefcase, Star, Trash2, ShieldCheck, UserX, AlertTriangle, CheckCircle2, RotateCcw, LogIn, MessageCircle, Building2, HeartHandshake, Clock } from "lucide-react";
 import { useAuthContext } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Copy, Check } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { isAxiosError } from "axios";
 import { cn, cleanUnitName, isValidIsraeliPhone, extractErrorMessage } from "@/lib/utils";
 import * as endpoints from "@/config/employees.endpoints";
 import { format } from "date-fns";
@@ -22,6 +24,7 @@ import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import { LoadingScreen } from "@/components/layout/LoadingScreen";
 import { UnitPicker, Field, EditField, Section, DeactivateConfirmModal, MobileProfileHeader, ActionFooter } from "@/components/employees/profile/EmployeeProfileParts";
+import { DeletionRequestDialog, type DeletionRequest } from "@/components/employees/profile/DeletionRequestDialog";
 
 export default function EmployeeViewPage() {
   const { id } = useParams<{ id: string }>();
@@ -49,6 +52,15 @@ export default function EmployeeViewPage() {
   const [showBirthdayModal, setShowBirthdayModal] = useState(false);
   const [showDeactivateModal, setShowDeactivateModal] = useState(false);
   const [deactivatingLoading, setDeactivatingLoading] = useState(false);
+  // Commanders ask the support team to delete; the support team deletes directly
+  const [deletionRequest, setDeletionRequest] = useState<DeletionRequest | null>(null);
+  const [showDeletionDialog, setShowDeletionDialog] = useState(false);
+  const [deletionLoading, setDeletionLoading] = useState(false);
+  const [deletionDialogKey, setDeletionDialogKey] = useState(0);
+  const openDeletionDialog = () => {
+    setDeletionDialogKey((k) => k + 1); // a fresh form each time it opens
+    setShowDeletionDialog(true);
+  };
   const [saving, setSaving] = useState(false);
 
   // Unsaved changes & Draft state
@@ -496,8 +508,6 @@ export default function EmployeeViewPage() {
     const wasCmd = Boolean(employee.is_commander);
     const isNewlyPromotedCommander = isNowCmd && !wasCmd;
 
-    const needsNewCredentials = isNewlyPromotedCommander;
-    let generatedCreds = null;
     let payload: any = { ...formData };
     if (formData.phone_number !== undefined) {
       payload.phone = formData.phone_number;
@@ -547,22 +557,12 @@ export default function EmployeeViewPage() {
       payload.org_unit_id = `00000000-0000-0000-0000-${String(targetUnit).padStart(12, "0")}`;
     }
 
-    if (needsNewCredentials) {
-      const generatedUsername = generateUniqueUsername(
+    if (isNewlyPromotedCommander) {
+      // The server creates the account and returns its one-time password
+      payload.username = generateUniqueUsername(
         formData.first_name || employee.first_name || "",
         formData.last_name || employee.last_name || "",
       );
-      const generatedPassword = Math.floor(
-        100000 + Math.random() * 900000,
-      ).toString();
-
-      generatedCreds = {
-        user: generatedUsername,
-        pass: generatedPassword,
-      };
-      payload.username = generatedCreds.user;
-      payload.password = generatedCreds.pass;
-      payload.must_change_password = true;
     }
 
     try {
@@ -571,7 +571,7 @@ export default function EmployeeViewPage() {
         payload,
       );
 
-      const updatedEntity = res?.data || res;
+      const { account, ...updatedEntity } = (res?.data || res || {}) as any;
       if (updatedEntity && typeof updatedEntity === "object") {
         const syncedEntity = {
           ...employee,
@@ -604,15 +604,15 @@ export default function EmployeeViewPage() {
         setHasRestoredDraft(false);
       }
 
-      if (generatedCreds) {
+      if (account) {
         setCreatedCredentials({
           name:
             formData.first_name && formData.last_name
               ? `${formData.first_name} ${formData.last_name}`
               : employee.dominant_name ||
                 `${employee.first_name || ""} ${employee.last_name || ""}`,
-          user: generatedCreds.user,
-          pass: generatedCreds.pass,
+          user: account.username,
+          pass: account.temporary_password,
           phone:
             formData.phone ||
             formData.phone_number ||
@@ -626,12 +626,28 @@ export default function EmployeeViewPage() {
         setEditMode(false);
         navigate(`/employees/${id}`); // Back to non-edit URL
       }
-    } catch {
-      toast.error("שגיאה בעדכון כרטיס שוטר");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "שגיאה בעדכון כרטיס שוטר"));
     } finally {
       setSaving(false);
     }
   };
+
+  const loadDeletionRequest = async () => {
+    if (!id || id === "NaN" || id === "undefined" || id === "null") return;
+    try {
+      const { data } = await apiClient.get<{ data: DeletionRequest | null }>(endpoints.employeeDeletionRequestEndpoint(id));
+      setDeletionRequest(data?.data ?? null);
+    } catch {
+      setDeletionRequest(null);
+    }
+  };
+
+  useEffect(() => {
+    if (isSupportAdmin) return;
+    loadDeletionRequest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isSupportAdmin]);
 
   const handleActiveToggleRequest = () => {
     if (!employee) return;
@@ -698,30 +714,57 @@ export default function EmployeeViewPage() {
     (employee.first_name === "צוות" && employee.last_name === "תמיכה") ||
     employee.team_name === "צוות תמיכה";
 
-  const handleDeleteEmployee = async () => {
+  const canDelete =
+    !user?.is_temp_commander &&
+    !isSupportUser &&
+    String(employee.id) !== String(user?.id) &&
+    (!employee.user_id || String(employee.user_id) !== String(user?.id)) &&
+    Boolean(user?.is_commander || user?.is_admin);
+  const deletionMode: "request" | "pending" | "direct" = isSupportAdmin
+    ? "direct"
+    : deletionRequest
+      ? "pending"
+      : "request";
+
+  const handleDeletionSubmit = async (reason: string) => {
     if (!employee) return;
-
-    if (isSupportUser) {
-      toast.error(
-        "משתמש 'צוות תמיכה' (אדמין ראשי) הינו משתמש מערכת מוגן ואינו ניתן למחיקה",
-      );
-      return;
-    }
-
-    if (
-      !confirm(
-        `האם אתה בטוח שברצונך למחוק את המשתמש ${employee.first_name} ${employee.last_name}?`,
-      )
-    ) {
-      return;
-    }
-
+    setDeletionLoading(true);
     try {
-      await apiClient.delete(endpoints.deleteEmployeeEndpoint(employee.id));
-      toast.success("המשתמש נמחק בהצלחה מהמערכת");
-      navigate("/employees");
-    } catch (err: any) {
-      toast.error(extractErrorMessage(err, "שגיאה במחיקת המשתמש"));
+      if (deletionMode === "direct") {
+        await apiClient.delete(endpoints.deleteEmployeeEndpoint(employee.id));
+        toast.success("השוטר נמחק מהמערכת");
+        setShowDeletionDialog(false);
+        navigate("/employees");
+        return;
+      }
+      const { data } = await apiClient.post<{ data: DeletionRequest | null }>(
+        endpoints.employeeDeletionRequestEndpoint(employee.id),
+        { reason },
+      );
+      setDeletionRequest(data?.data ?? null);
+      setShowDeletionDialog(false);
+      toast.success("בקשת המחיקה נשלחה לאישור צוות התמיכה");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "שליחת הבקשה נכשלה"));
+      if (isAxiosError(err) && err.response?.status === 409) loadDeletionRequest();
+    } finally {
+      setDeletionLoading(false);
+    }
+  };
+
+  const handleDeletionWithdraw = async () => {
+    if (!employee) return;
+    setDeletionLoading(true);
+    try {
+      await apiClient.delete(endpoints.employeeDeletionRequestEndpoint(employee.id));
+      setDeletionRequest(null);
+      setShowDeletionDialog(false);
+      toast.success("בקשת המחיקה בוטלה");
+    } catch (err) {
+      toast.error(extractErrorMessage(err, "ביטול הבקשה נכשל"));
+      loadDeletionRequest();
+    } finally {
+      setDeletionLoading(false);
     }
   };
 
@@ -824,7 +867,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       navigator.clipboard.writeText(
                         createdCredentials?.user || "",
@@ -853,7 +896,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-[46px] w-[46px] rounded-xl border-border/50 shrink-0 text-muted-foreground hover:text-primary transition-colors"
+                    className="h-[46px] w-[46px] border-border/50 shrink-0 text-muted-foreground hover:text-primary"
                     onClick={() => {
                       navigator.clipboard.writeText(
                         createdCredentials?.pass || "",
@@ -923,14 +966,14 @@ export default function EmployeeViewPage() {
                   setEditMode(false);
                   navigate(`/employees/${id}`);
                 }}
-                className="w-full h-12 rounded-xl text-base font-black bg-[#25D366] hover:bg-[#128C7E] text-white shadow-md transition-all gap-2"
+                className="w-full h-10 bg-emerald-600 hover:bg-[#128C7E] text-white gap-2"
               >
                 <MessageCircle className="w-5 h-5 ml-1" />
                 שליחת פרטי כניסה בוואטסאפ
               </Button>
               <Button
                 variant="ghost"
-                className="w-full h-10 text-xs font-bold text-muted-foreground hover:text-foreground"
+                className="w-full h-10 text-muted-foreground hover:text-foreground"
                 onClick={async () => {
                   setCreatedCredentials(null);
                   await fetchData();
@@ -975,7 +1018,7 @@ export default function EmployeeViewPage() {
 
           <div className="p-6 space-y-3">
             <Button
-              className="w-full h-12 text-sm font-black rounded-xl gap-2 shadow-sm"
+              className="w-full h-10 gap-2"
               onClick={async () => {
                 setShowUnsavedModal(false);
                 await handleSubmit();
@@ -992,7 +1035,7 @@ export default function EmployeeViewPage() {
 
             <Button
               variant="destructive"
-              className="w-full h-12 text-sm font-black rounded-xl gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+              className="w-full h-10 gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
               onClick={() => {
                 if (id) localStorage.removeItem(`employee_edit_draft_${id}`);
                 setFormData(employee);
@@ -1013,7 +1056,7 @@ export default function EmployeeViewPage() {
 
             <Button
               variant="ghost"
-              className="w-full h-11 text-sm font-bold rounded-xl text-muted-foreground hover:text-foreground"
+              className="w-full h-10 text-muted-foreground hover:text-foreground"
               onClick={() => {
                 setShowUnsavedModal(false);
                 if (blocker.state === "blocked") {
@@ -1075,7 +1118,7 @@ export default function EmployeeViewPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setShowBirthdayModal(true)}
-                className="bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 h-9 gap-1.5 font-bold cursor-pointer"
+                className="bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 h-9 gap-1.5"
               >
                 <Cake className="w-4 h-4 text-amber-500" />
                 <span>יום הולדת 🎂</span>
@@ -1089,7 +1132,7 @@ export default function EmployeeViewPage() {
                   size="sm"
                   onClick={handleCancelEdit}
                   disabled={saving}
-                  className="h-9 px-4 font-semibold cursor-pointer"
+                  className="h-9 px-4"
                 >
                   ביטול
                 </Button>
@@ -1097,7 +1140,7 @@ export default function EmployeeViewPage() {
                   size="sm"
                   onClick={handleSubmit}
                   disabled={saving}
-                  className="h-9 px-4 font-semibold gap-1.5 cursor-pointer"
+                  className="h-9 px-4 gap-1.5"
                 >
                   {saving ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1114,7 +1157,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => navigate(`/employees/edit/${id}`)}
-                    className="h-9 px-3.5 font-semibold gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 gap-1.5"
                   >
                     <Settings className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>עריכת פרופיל</span>
@@ -1126,7 +1169,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleImpersonate}
-                    className="h-9 px-3.5 font-semibold gap-1.5 text-primary hover:text-primary hover:bg-primary/5 border-primary/20 cursor-pointer"
+                    className="h-9 px-3.5 gap-1.5 text-primary hover:text-primary hover:bg-primary/5 border-primary/20"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>התחבר כמשתמש זה</span>
@@ -1138,7 +1181,7 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleActiveToggleRequest}
-                    className="h-9 px-3.5 font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5"
                   >
                     <UserX className="w-3.5 h-3.5" />
                     <span>העבר ללא פעיל</span>
@@ -1148,12 +1191,36 @@ export default function EmployeeViewPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleActiveToggleRequest}
-                    className="h-9 px-3.5 font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 gap-1.5 cursor-pointer"
+                    className="h-9 px-3.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>החזר לפעיל</span>
                   </Button>
                 ) : null}
+
+                {canDelete && (
+                  deletionMode === "pending" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={openDeletionDialog}
+                      className="h-9 px-3.5 gap-1.5 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900/50 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>ממתין לאישור מחיקה</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={openDeletionDialog}
+                      className="h-9 px-3.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{deletionMode === "direct" ? "מחיקה" : "בקשת מחיקה"}</span>
+                    </Button>
+                  )
+                )}
               </>
             )}
           </div>
@@ -1280,7 +1347,7 @@ export default function EmployeeViewPage() {
                   <Button
                     onClick={handleSubmit}
                     disabled={saving}
-                    className="w-full h-9 rounded-lg font-semibold gap-2 cursor-pointer"
+                    className="w-full h-9 gap-2"
                   >
                     {saving ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1292,7 +1359,7 @@ export default function EmployeeViewPage() {
                   <Button
                     variant="outline"
                     onClick={handleCancelEdit}
-                    className="w-full h-9 rounded-lg font-semibold cursor-pointer"
+                    className="w-full h-9"
                   >
                     ביטול
                   </Button>
@@ -1303,32 +1370,32 @@ export default function EmployeeViewPage() {
 
           {/* ── MAIN CONTENT AREA ── */}
           <div className="flex-1 w-full min-w-0">
-            {/* Tabs Navigation Header — Sleek, Standard Underline Tabs */}
-            <div className="flex items-center gap-2 border-b border-border/60 mb-7">
+            {/* Tabs Navigation Header — same style as every page */}
+            <div className={cn(pageStyles.tabs, "mx-0 mb-5")}>
               <button
                 type="button"
                 onClick={() => setActiveTab("personal")}
                 className={cn(
-                  "flex items-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold border-b-2 transition-colors -mb-px cursor-pointer",
+                  pageStyles.tab, "justify-center",
                   activeTab === "personal"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
-                <UserIcon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <UserIcon className="w-4 h-4" />
                 <span>פרטים אישיים וקשר</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("pro")}
                 className={cn(
-                  "flex items-center gap-2 px-5 py-3 text-sm sm:text-base font-semibold border-b-2 transition-colors -mb-px cursor-pointer",
+                  pageStyles.tab, "justify-center",
                   activeTab === "pro"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
-                <Shield className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                <Shield className="w-4 h-4" />
                 <span>מקצועי והרשאות</span>
               </button>
             </div>
@@ -1361,7 +1428,7 @@ export default function EmployeeViewPage() {
                       setHasRestoredDraft(false);
                       toast.info("הטיוטה נמחקה ושוחזרו הנתונים המקוריים");
                     }}
-                    className="h-8 text-xs font-semibold bg-background border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 rounded-lg cursor-pointer"
+                    className="h-8 bg-background border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"
                   >
                     <Trash2 className="w-3.5 h-3.5 ml-1.5" />
                     בטל טיוטה ושחזר מקור
@@ -1792,7 +1859,7 @@ export default function EmployeeViewPage() {
                                   handleFieldChange("section_name", "");
                                   handleFieldChange("team_name", "");
                                 }}
-                                disabled={!user.is_admin}
+                                disabled={!user.is_admin && !user.is_division_commander}
                               />
                               <UnitPicker
                                 label="מדור"
@@ -1810,7 +1877,9 @@ export default function EmployeeViewPage() {
                                   handleFieldChange("team_name", "");
                                 }}
                                 disabled={
-                                  !user.is_admin && !user.commands_department_id
+                                  !user.is_admin &&
+                                  !user.is_division_commander &&
+                                  !user.commands_department_id
                                 }
                               />
                               <UnitPicker
@@ -1827,6 +1896,7 @@ export default function EmployeeViewPage() {
                                 }}
                                 disabled={
                                   !user.is_admin &&
+                                  !user.is_division_commander &&
                                   !user.commands_department_id &&
                                   !user.commands_section_id
                                 }
@@ -2021,6 +2091,18 @@ export default function EmployeeViewPage() {
         loading={deactivatingLoading}
       />
 
+      <DeletionRequestDialog
+        key={deletionDialogKey}
+        open={showDeletionDialog}
+        onOpenChange={setShowDeletionDialog}
+        employeeName={displayName}
+        mode={deletionMode}
+        pending={deletionRequest}
+        loading={deletionLoading}
+        onSubmit={handleDeletionSubmit}
+        onWithdraw={handleDeletionWithdraw}
+      />
+
       {/* Sticky Bottom Bar for Mobile Actions */}
       <ActionFooter
         editMode={editMode}
@@ -2030,6 +2112,8 @@ export default function EmployeeViewPage() {
         saving={saving}
         isActive={employee.is_active}
         onToggleActive={handleActiveToggleRequest}
+        onDelete={canDelete ? openDeletionDialog : undefined}
+        deletionPending={deletionMode === "pending"}
       />
     </div>
   );

@@ -407,7 +407,8 @@ step_secrets() {
   # exists: rows encrypted with the old key become unreadable.
   openssl rand -hex 32 | tr -d '\n' | create_secret ENCRYPTION_KEY
   openssl rand -hex 32 | tr -d '\n' | create_secret HMAC_KEY
-  # First admin on an empty database (12+ characters). Read it once with:
+  # First admin on an empty database (the backend reads it as INITIAL_ADMIN_PASSWORD,
+  # changed at first login). Read it once with:
   #   gcloud secrets versions access latest --secret=BOOTSTRAP_ADMIN_PASSWORD --project=${PROJECT}
   openssl rand -base64 24 | tr -d '\n' | create_secret BOOTSTRAP_ADMIN_PASSWORD
 

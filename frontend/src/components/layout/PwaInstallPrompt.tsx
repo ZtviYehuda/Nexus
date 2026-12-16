@@ -177,7 +177,7 @@ export function PwaInstallPrompt() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ duration: 0.4, ease: "easeOut" }}
-          className="fixed bottom-6 right-6 left-6 md:left-auto md:w-[420px] z-[9999] font-sans"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 right-3 left-3 md:right-6 md:left-auto md:w-[420px] z-[9999] font-sans"
           dir="rtl"
         >
           <div className="bg-slate-900/95 dark:bg-slate-950/95 text-slate-100 p-5 rounded-[2rem] border border-white/10 shadow-2xl shadow-black/40 backdrop-blur-xl relative overflow-hidden">
@@ -221,14 +221,14 @@ export function PwaInstallPrompt() {
                     variant="ghost"
                     onClick={handleDismiss}
                     disabled={isRequestingNotif}
-                    className="h-10 text-[13px] font-bold text-slate-400 hover:text-white hover:bg-white/5 rounded-xl px-4 cursor-pointer"
+                    className="h-10 text-slate-400 hover:text-white hover:bg-white/5 px-4"
                   >
                     לא כעת
                   </Button>
                   <Button
                     onClick={handleEnableNotifications}
                     disabled={isRequestingNotif}
-                    className="h-10 text-[13px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-5 gap-1.5 shadow-lg shadow-emerald-600/20 cursor-pointer"
+                    className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white px-5 gap-1.5"
                   >
                     {isRequestingNotif ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -282,7 +282,7 @@ export function PwaInstallPrompt() {
                     <Button
                       variant="ghost"
                       onClick={handleDismiss}
-                      className="h-10 text-[13px] font-bold text-slate-400 hover:text-white hover:bg-white/5 rounded-xl px-3 cursor-pointer"
+                      className="h-10 text-slate-400 hover:text-white hover:bg-white/5 px-3"
                     >
                       לא כעת
                     </Button>
@@ -292,7 +292,7 @@ export function PwaInstallPrompt() {
                           variant="outline"
                           onClick={handleEnableNotifications}
                           disabled={isRequestingNotif}
-                          className="h-10 text-[12px] font-bold border-white/15 bg-white/5 hover:bg-white/10 text-emerald-300 rounded-xl px-3.5 gap-1.5 cursor-pointer"
+                          className="h-10 border-white/15 bg-white/5 hover:bg-white/10 text-emerald-300 px-3.5 gap-1.5"
                         >
                           <BellRing className="w-3.5 h-3.5" />
                           אשר התראות
@@ -300,7 +300,7 @@ export function PwaInstallPrompt() {
                       )}
                     <Button
                       onClick={handleInstallClick}
-                      className="h-10 text-[13px] font-bold bg-primary hover:bg-primary/95 text-white rounded-xl px-5 gap-1.5 shadow-lg shadow-primary/20 cursor-pointer"
+                      className="h-10 bg-primary hover:bg-primary/95 text-primary-foreground px-5 gap-1.5"
                     >
                       <Download className="w-4 h-4" />
                       התקן עכשיו
@@ -310,7 +310,7 @@ export function PwaInstallPrompt() {
                   <div className="flex gap-2.5 mt-4 justify-end">
                     <Button
                       onClick={handleDismiss}
-                      className="h-10 text-[13px] font-bold bg-primary hover:bg-primary/95 text-white rounded-xl px-5 shadow-lg shadow-primary/20 cursor-pointer"
+                      className="h-10 bg-primary hover:bg-primary/95 text-primary-foreground px-5"
                     >
                       הבנתי, תודה
                     </Button>

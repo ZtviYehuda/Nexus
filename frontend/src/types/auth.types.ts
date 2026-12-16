@@ -8,6 +8,7 @@ export interface AuthUser {
   must_change_password: boolean;
   is_admin: boolean;
   is_commander: boolean;
+  is_division_commander?: boolean;
   department_id?: number;
   section_id?: number;
   team_id?: number;

@@ -13,12 +13,6 @@ import {
   useRouteError,
 } from "react-router-dom";
 import LoginPage from "@/pages/LoginPage";
-import DashboardPage from "@/pages/DashboardPage";
-import SettingsPage from "@/pages/SettingsPage";
-import AttendancePage from "@/pages/AttendancePage";
-import EmployeesPage from "@/pages/EmployeesPage";
-import TransfersPage from "@/pages/TransfersPage";
-import RosterPage from "@/pages/RosterPage";
 
 // Helper for safe lazy-loading with automatic retry/reload on stale HMR cache
 const lazyWithRetry = (importFn: () => Promise<any>) =>
@@ -37,6 +31,35 @@ const lazyWithRetry = (importFn: () => Promise<any>) =>
   });
 
 // ── Secondary pages lazy-loaded safely ──────────────────────────
+// Main pages (and the chart library they use) are not part of the first download,
+// so the login page loads faster. Once a user is signed in they are fetched in the
+// background (see preloadMainPages) so moving between pages stays instant.
+const mainPageImports = [
+  () => import("@/pages/DashboardPage"),
+  () => import("@/pages/EmployeesPage"),
+  () => import("@/pages/AttendancePage"),
+  () => import("@/pages/RosterPage"),
+  () => import("@/pages/TransfersPage"),
+  () => import("@/pages/SettingsPage"),
+] as const;
+const [loadDashboard, loadEmployees, loadAttendance, loadRoster, loadTransfers, loadSettings] = mainPageImports;
+const DashboardPage  = lazyWithRetry(loadDashboard);
+const EmployeesPage  = lazyWithRetry(loadEmployees);
+const AttendancePage = lazyWithRetry(loadAttendance);
+const RosterPage     = lazyWithRetry(loadRoster);
+const TransfersPage  = lazyWithRetry(loadTransfers);
+const SettingsPage   = lazyWithRetry(loadSettings);
+
+let mainPagesRequested = false;
+function preloadMainPages() {
+  if (mainPagesRequested) return;
+  mainPagesRequested = true;
+  mainPageImports.forEach((load) => load().catch(() => { mainPagesRequested = false; }));
+}
+// A returning user with a saved session needs these pages right away: start now,
+// in parallel with checking the session.
+if (typeof window !== "undefined" && localStorage.getItem("token")) preloadMainPages();
+
 const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPage"));
 const SupportPage        = lazyWithRetry(() => import("@/pages/SupportPage"));
 const TermsPage          = lazyWithRetry(() => import("@/pages/TermsPage"));
@@ -63,6 +86,11 @@ const SupportActivityPage      = lazyWithRetry(() => import("@/features/support-
 // Keeps UX smooth: shows LoadingScreen while the chunk downloads
 function PageSuspense({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<LoadingScreen />}>{children}</Suspense>;
+}
+
+// Main pages render inside the layout; no full-screen loader while one is fetched
+function MainPageSuspense({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>;
 }
 
 // ── Global Error Boundary Component ──────────────────────────────────────────
@@ -95,7 +123,7 @@ function DefaultErrorBoundary() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Button 
             onClick={() => window.location.reload()}
-            className="flex-1 h-12 md:h-14 rounded-xl md:rounded-2xl font-black text-md md:text-lg gap-2 shadow-lg shadow-primary/20"
+            className="w-full sm:flex-1 h-10 gap-2"
           >
             <RefreshCw className="w-4 h-4 md:w-5 md:h-5" />
             רענן ונסה שוב
@@ -103,7 +131,7 @@ function DefaultErrorBoundary() {
           <Button 
             variant="outline"
             onClick={() => window.location.href = "/login"}
-            className="flex-1 h-12 md:h-14 rounded-xl md:rounded-2xl font-black text-md md:text-lg border-slate-200 dark:border-slate-700"
+            className="w-full sm:flex-1 h-10 border-slate-200 dark:border-slate-700"
           >
             חזרה להתחברות
           </Button>
@@ -117,6 +145,10 @@ function DefaultErrorBoundary() {
 const ProtectedRoute = () => {
   const { user, loading } = useAuthContext();
   const location = useLocation();
+
+  useEffect(() => {
+    if (user) preloadMainPages();
+  }, [user]);
 
   // If loading AND there's a token, show the loading screen while validating
   // If no token at all, skip loading screen and go straight to login
@@ -181,16 +213,16 @@ export const router = createBrowserRouter([
           { path: "/support-workspace/activity",      element: <PageSuspense><SupportActivityPage /></PageSuspense> },
 
           // Operational commander & workforce routes
-          { path: "/",                    element: <DashboardPage /> },
+          { path: "/",                    element: <MainPageSuspense><DashboardPage /></MainPageSuspense> },
           { path: "/change-password",     element: <PageSuspense><ChangePasswordPage /></PageSuspense> },
-          { path: "/employees",           element: <EmployeesPage /> },
+          { path: "/employees",           element: <MainPageSuspense><EmployeesPage /></MainPageSuspense> },
           { path: "/employees/new",       element: <PageSuspense><CreateEmployeePage /></PageSuspense> },
           { path: "/employees/:id",       element: <PageSuspense><EmployeeViewPage /></PageSuspense> },
           { path: "/employees/edit/:id",  element: <PageSuspense><EmployeeViewPage /></PageSuspense> },
-          { path: "/transfers",           element: <TransfersPage /> },
-          { path: "/attendance",          element: <AttendancePage /> },
-          { path: "/roster",              element: <RosterPage /> },
-          { path: "/settings",            element: <SettingsPage /> },
+          { path: "/transfers",           element: <MainPageSuspense><TransfersPage /></MainPageSuspense> },
+          { path: "/attendance",          element: <MainPageSuspense><AttendancePage /></MainPageSuspense> },
+          { path: "/roster",              element: <MainPageSuspense><RosterPage /></MainPageSuspense> },
+          { path: "/settings",            element: <MainPageSuspense><SettingsPage /></MainPageSuspense> },
           { path: "/feedback",            element: <PageSuspense><FeedbackPage /></PageSuspense> },
           { path: "/messaging",           element: <PageSuspense><FeedbackPage /></PageSuspense> },
           { path: "/activity-log",        element: <Navigate to="/support-workspace/activity" replace /> },

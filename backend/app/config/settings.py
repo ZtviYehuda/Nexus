@@ -17,13 +17,18 @@ class Settings:
     DEBUG: bool = ENV == "development"
     TESTING: bool = ENV == "testing"
     # Dev-only fallbacks. ProductionSettings.validate() refuses to start with these.
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-insecure-secret-key-change-me-0001")
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-jwt-secret-change-me-0002")
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-only-insecure-secret-key-change-me-0001").strip()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "dev-only-insecure-jwt-secret-change-me-0002").strip()
     PORT: int = int(os.getenv("PORT", 5000))
+    # Password for the first 'admin' account. Only read when no such account exists yet.
+    INITIAL_ADMIN_PASSWORD: str = os.getenv("INITIAL_ADMIN_PASSWORD", "").strip()
     
     # PostgreSQL configuration
     DB_USER: str = os.getenv("POSTGRES_USER", "postgres")
-    DB_PASSWORD: str = os.getenv("POSTGRES_PASSWORD", "postgres_secure_pass_123")
+    DB_PASSWORD: str = (
+        # Secrets created from PowerShell end with a line break
+        os.getenv("POSTGRES_PASSWORD", "postgres_secure_pass_123").strip()
+    )
     DB_NAME: str = os.getenv("POSTGRES_DB", "matzevet_db")
     DB_HOST: str = os.getenv("POSTGRES_HOST", "localhost")
     DB_PORT: int = int(os.getenv("POSTGRES_PORT", 5432))
@@ -114,7 +119,7 @@ class ProductionSettings(Settings):
                     f"Set a strong random {name} in the production environment."
                 )
             if len(value) < 32:
-                logging.getLogger("matzevet.config").warning(
+                logging.getLogger("nexus.config").warning(
                     "%s is shorter than 32 characters; use a longer random value.", name
                 )
         if not os.getenv("POSTGRES_PASSWORD") and not os.getenv("DATABASE_URL"):

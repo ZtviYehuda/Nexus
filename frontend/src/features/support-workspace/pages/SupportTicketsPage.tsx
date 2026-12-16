@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { pageStyles } from "@/components/layout/PageLayout";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,9 +28,13 @@ import {
   User,
   ArrowRight,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import apiClient from "@/config/api.client";
+import { supportApi } from "../api";
+import type { EmployeeDeletionRequest } from "../types";
+import { DeletionRequestsPanel } from "../components/DeletionRequestsPanel";
 
 interface Ticket {
   id: string;
@@ -84,6 +90,22 @@ export const SupportTicketsPage: React.FC = () => {
   const [accessDuration, setAccessDuration] = useState<string>("24h");
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+  // Commanders' requests to delete an employee
+  const [deletionRequests, setDeletionRequests] = useState<EmployeeDeletionRequest[]>([]);
+  const [deletionLoading, setDeletionLoading] = useState<boolean>(true);
+
+  const fetchDeletionRequests = async () => {
+    setDeletionLoading(true);
+    try {
+      setDeletionRequests(await supportApi.getDeletionRequests("ALL"));
+    } catch (e) {
+      console.error("Failed to load deletion requests", e);
+      toast.error("שגיאה בטעינת בקשות המחיקה");
+    } finally {
+      setDeletionLoading(false);
+    }
+  };
+
   const fetchTickets = async () => {
     setLoading(true);
     try {
@@ -99,7 +121,29 @@ export const SupportTicketsPage: React.FC = () => {
 
   useEffect(() => {
     fetchTickets();
+    fetchDeletionRequests();
   }, []);
+
+  const refreshAll = () => {
+    fetchTickets();
+    fetchDeletionRequests();
+  };
+
+  const pendingDeletionCount = deletionRequests.filter((r) => r.status === "PENDING").length;
+
+  // Waiting requests first, then the newest
+  const filteredDeletionRequests = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return deletionRequests
+      .filter(
+        (r) =>
+          !q ||
+          [r.employee_name, r.employee_number, r.requester_name, r.unit_name, r.reason].some((v) =>
+            v?.toLowerCase().includes(q),
+          ),
+      )
+      .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING"));
+  }, [deletionRequests, search]);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
@@ -187,43 +231,51 @@ export const SupportTicketsPage: React.FC = () => {
             <span>ניהול פניות ובקשות מפקדים</span>
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            טיפול בפניות שירות, דיווחי תקלות ואישור בקשות שחזור מארכיון
+            טיפול בפניות שירות, דיווחי תקלות, אישור בקשות שחזור מארכיון ובקשות מחיקת שוטרים
           </p>
         </div>
 
         <Button
           variant="outline"
           size="sm"
-          onClick={fetchTickets}
-          disabled={loading}
-          className="h-8 text-xs gap-1.5"
+          onClick={refreshAll}
+          disabled={loading || deletionLoading}
+          className="h-8 gap-1.5"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading || deletionLoading ? "animate-spin" : ""}`} />
           <span>רענון נתונים</span>
         </Button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/40 pb-3">
-        <Button
-          variant={statusFilter === "pending" ? "default" : "outline"}
-          size="sm"
+      <div role="tablist" className={pageStyles.tabs}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "pending"}
           onClick={() => setStatusFilter("pending")}
-          className="h-8 text-xs gap-1.5 rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "pending" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           <span>ממתינות למענה</span>
           {pendingCount > 0 && (
-            <Badge variant="secondary" className="px-1.5 py-0 text-[10px] bg-background/30 text-foreground font-bold">
+            <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-bold">
               {pendingCount}
             </Badge>
           )}
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "archive_restore" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "archive_restore"}
           onClick={() => setStatusFilter("archive_restore")}
-          className="h-8 text-xs gap-1.5 rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "archive_restore" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           <Archive className="w-3.5 h-3.5" />
           <span>בקשות שחזור ארכיון</span>
@@ -232,41 +284,76 @@ export const SupportTicketsPage: React.FC = () => {
               {restoreCount}
             </Badge>
           )}
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "in_progress" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "deletion"}
+          onClick={() => setStatusFilter("deletion")}
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "deletion" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>בקשות מחיקה</span>
+          {pendingDeletionCount > 0 && (
+            <Badge variant="destructive" className="px-1.5 py-0 text-[10px] font-bold">
+              {pendingDeletionCount}
+            </Badge>
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "in_progress"}
           onClick={() => setStatusFilter("in_progress")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "in_progress" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           בטיפול
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "resolved" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "resolved"}
           onClick={() => setStatusFilter("resolved")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "resolved" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           טופלו / נסגרו
-        </Button>
+        </button>
 
-        <Button
-          variant={statusFilter === "ALL" ? "default" : "outline"}
-          size="sm"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={statusFilter === "ALL"}
           onClick={() => setStatusFilter("ALL")}
-          className="h-8 text-xs rounded-lg"
+          className={cn(
+            pageStyles.tab,
+            statusFilter === "ALL" ? pageStyles.tabActive : pageStyles.tabInactive,
+          )}
         >
           כלל הפניות ({tickets.length})
-        </Button>
+        </button>
       </div>
 
       {/* Search & Category Filter */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
           <Input
-            placeholder="חיפוש לפי כותרת, תיאור, שם מפקד או מחלקה..."
+            placeholder={
+              statusFilter === "deletion"
+                ? "חיפוש לפי שם שוטר, מספר אישי, מפקד או יחידה..."
+                : "חיפוש לפי כותרת, תיאור, שם מפקד או מחלקה..."
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 text-xs pr-9 bg-card"
@@ -274,7 +361,7 @@ export const SupportTicketsPage: React.FC = () => {
           <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-2.5" />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className={cn("flex items-center gap-2 w-full sm:w-auto", statusFilter === "deletion" && "hidden")}>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -291,7 +378,13 @@ export const SupportTicketsPage: React.FC = () => {
 
       {/* Tickets List */}
       <div className="space-y-3">
-        {loading ? (
+        {statusFilter === "deletion" ? (
+          <DeletionRequestsPanel
+            requests={filteredDeletionRequests}
+            loading={deletionLoading}
+            onChanged={fetchDeletionRequests}
+          />
+        ) : loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-20 rounded-xl bg-card border border-border/40 animate-pulse p-4" />
@@ -477,7 +570,7 @@ export const SupportTicketsPage: React.FC = () => {
                     <Button
                       onClick={() => handleDecision("approved")}
                       disabled={submitting}
-                      className="w-full sm:flex-1 h-9 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full sm:flex-1 h-9 gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>אשר שחזור מארכיון</span>
@@ -486,7 +579,7 @@ export const SupportTicketsPage: React.FC = () => {
                       variant="destructive"
                       onClick={() => handleDecision("rejected")}
                       disabled={submitting}
-                      className="w-full sm:w-auto h-9 text-xs font-bold"
+                      className="w-full sm:w-auto h-9"
                     >
                       דחה בקשה
                     </Button>
@@ -496,7 +589,7 @@ export const SupportTicketsPage: React.FC = () => {
                     <Button
                       onClick={() => handleDecision("done")}
                       disabled={submitting}
-                      className="w-full sm:flex-1 h-9 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="w-full sm:flex-1 h-9 gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>סמן כטופל ושלח מענה</span>
@@ -505,7 +598,7 @@ export const SupportTicketsPage: React.FC = () => {
                       variant="outline"
                       onClick={() => handleDecision("in_progress")}
                       disabled={submitting}
-                      className="w-full sm:w-auto h-9 text-xs font-bold"
+                      className="w-full sm:w-auto h-9"
                     >
                       העבר לטיפול
                     </Button>

@@ -51,6 +51,7 @@ import { AttendanceCalendarView } from "@/components/attendance/AttendanceCalend
 import { useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { DateHeader } from "@/components/common/DateHeader";
 import { cn, cleanUnitName } from "@/lib/utils";
 import {
@@ -680,7 +681,7 @@ export default function AttendancePage() {
       dir="rtl"
     >
       {/* Top Header & Actions Section */}
-      <div className="pt-2 sm:pt-6 pb-2 sm:pb-4 px-3 sm:px-6 shrink-0 transition-all">
+      <div className="shrink-0">
         {/* Mobile Top Bar: Context on Right, DateHeader on Left */}
         <div className="flex sm:hidden items-center justify-between gap-2 mb-2 w-full">
           <span className="text-xs font-bold text-muted-foreground truncate">
@@ -691,8 +692,8 @@ export default function AttendancePage() {
           </div>
         </div>
 
-        {/* Desktop Page Header Section */}
-        <div className="hidden sm:block">
+        {/* Tablet-only date header (on md+ the date lives in the top bar) */}
+        <div className="hidden sm:block md:hidden pb-4">
           <PageHeader
             icon={CalendarDays}
             title="מעקב נוכחות"
@@ -726,7 +727,7 @@ export default function AttendancePage() {
                   id="mobile-attendance-calendar-btn"
                   variant="outline"
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs",
+                    "flex flex-col items-center justify-center gap-1 h-14 bg-card/80 dark:bg-card/60 border-border/60 text-foreground hover:bg-accent/50 p-1",
                     calendarOpen && "border-primary ring-1 ring-primary/20 bg-primary/10"
                   )}
                   onClick={openCalendar}
@@ -739,7 +740,7 @@ export default function AttendancePage() {
                   <Button
                     id="mobile-attendance-export-btn"
                     variant="outline"
-                    className="flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs"
+                    className="flex flex-col items-center justify-center gap-1 h-14 bg-card/80 dark:bg-card/60 border-border/60 text-foreground hover:bg-accent/50 p-1"
                     onClick={() => setExportDialogOpen(true)}
                   >
                     <Download className="w-4 h-4 text-primary shrink-0" />
@@ -751,7 +752,7 @@ export default function AttendancePage() {
                   id="mobile-self-report-btn"
                   variant="outline"
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 h-14 rounded-2xl backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs",
+                    "flex flex-col items-center justify-center gap-1 h-14 border-border/60 text-foreground hover:bg-accent/50 p-1",
                     isReportedToday
                       ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                       : "bg-card/80 dark:bg-card/60"
@@ -774,7 +775,7 @@ export default function AttendancePage() {
                 {unverifiedEmployees.length > 0 && (
                   <Button
                     variant="outline"
-                    className="flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 backdrop-blur-md hover:bg-blue-500/20 active:scale-95 transition-all p-1 shadow-xs"
+                    className="flex flex-col items-center justify-center gap-1 h-14 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 hover:bg-blue-500/20 p-1"
                     onClick={async () => {
                       const success = await verifyRoster(
                         format(selectedDate, "yyyy-MM-dd"),
@@ -797,7 +798,7 @@ export default function AttendancePage() {
                   id="mobile-bulk-update-btn"
                   variant="outline"
                   className={cn(
-                    "flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs",
+                    "flex flex-col items-center justify-center gap-1 h-14 bg-card/80 dark:bg-card/60 border-border/60 text-foreground hover:bg-accent/50 p-1",
                     selectedEmployeeIds.length > 0 && "border-primary ring-1 ring-primary/20 bg-primary/10"
                   )}
                   onClick={() => {
@@ -856,6 +857,7 @@ export default function AttendancePage() {
         }}
       >
         <DialogContent
+          showCloseButton={isViewingDayDetails}
           className="sm:max-w-4xl lg:max-w-5xl max-h-[92dvh] sm:max-h-[88vh] p-3 sm:p-6 overflow-hidden flex flex-col rounded-t-[2rem] sm:rounded-2xl"
           dir="rtl"
         >
@@ -879,11 +881,11 @@ export default function AttendancePage() {
       </Dialog>
 
       {/* Main content: normal stats+table */}
-      <div className="px-4 sm:px-6 pb-6 space-y-4">
+      <div className="pb-6 space-y-4">
         {/* Unified Search, Filter & Action Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+        <div className={pageStyles.toolbar}>
           {/* Right side: Search & Filter */}
-          <div className="flex items-center gap-2 flex-1 min-w-0 max-w-full sm:max-w-md md:max-w-lg">
+          <div className={pageStyles.toolbarStart}>
             <div className="relative flex-1 min-w-0">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60 pointer-events-none" />
               <Input
@@ -896,10 +898,9 @@ export default function AttendancePage() {
 
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setFilterOpen(true)}
               className={cn(
-                "h-9 px-3 rounded-xl border-border/60 bg-card/70 dark:bg-card/50 hover:bg-accent/60 text-foreground font-bold text-xs gap-1.5 shrink-0 shadow-xs transition-all relative cursor-pointer",
+                pageStyles.button, "relative",
                 isFilterActive ? "text-primary border-primary/40 bg-primary/5" : ""
               )}
             >
@@ -915,7 +916,7 @@ export default function AttendancePage() {
                 variant="ghost"
                 size="sm"
                 onClick={handleClearFilters}
-                className="h-9 px-2 text-xs text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
+                className="h-9 px-2 text-muted-foreground hover:text-destructive shrink-0"
                 title="נקה סינון"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -924,13 +925,13 @@ export default function AttendancePage() {
           </div>
 
           {/* Left side: Desktop Action Buttons (Unified in same row) */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
+          <div className={cn(pageStyles.toolbarEnd, "hidden lg:flex")}>
             {/* עדכון מרוכז */}
             <Button
               id="bulk-update-btn"
               variant="outline"
               className={cn(
-                "h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs cursor-pointer",
+                pageStyles.button,
                 selectedEmployeeIds.length > 0 && "border-primary bg-primary/10 text-primary"
               )}
               onClick={() => {
@@ -952,7 +953,7 @@ export default function AttendancePage() {
               id="self-report-button"
               variant="outline"
               className={cn(
-                "h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs cursor-pointer",
+                pageStyles.button,
                 isReportedToday && "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
                 searchParams.get("tutorial") === "self-report" && "tutorial-highlight"
               )}
@@ -975,7 +976,7 @@ export default function AttendancePage() {
             {unverifiedEmployees.length > 0 && (
               <Button
                 variant="outline"
-                className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30 text-xs shadow-xs cursor-pointer"
+                className="h-9 gap-1.5 px-3 text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/30"
                 onClick={async () => {
                   const success = await verifyRoster(
                     format(selectedDate, "yyyy-MM-dd"),
@@ -997,7 +998,7 @@ export default function AttendancePage() {
               <Button
                 id="attendance-export-btn"
                 variant="outline"
-                className="h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs cursor-pointer"
+                className={pageStyles.button}
                 onClick={() => setExportDialogOpen(true)}
               >
                 <Download className="w-3.5 h-3.5 text-primary" />
@@ -1010,7 +1011,7 @@ export default function AttendancePage() {
               id="attendance-calendar-btn"
               variant="outline"
               className={cn(
-                "h-9 rounded-xl gap-1.5 font-bold transition-all px-3 text-foreground bg-card/70 dark:bg-card/50 hover:bg-accent/60 border-border/60 text-xs shadow-xs cursor-pointer",
+                pageStyles.button,
                 calendarOpen && "border-primary bg-primary/10 text-primary"
               )}
               onClick={openCalendar}
@@ -1361,7 +1362,7 @@ export default function AttendancePage() {
                                   <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg cursor-pointer"
+                                    className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                                     onClick={() => handleOpenHistoryModal(emp)}
                                   >
                                     <History className="w-3.5 h-3.5" />
@@ -1370,7 +1371,7 @@ export default function AttendancePage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-primary/70 hover:text-primary hover:bg-primary/10 rounded-lg cursor-pointer"
+                                  className="h-8 w-8 text-primary/70 hover:text-primary hover:bg-primary/10"
                                   onClick={() => handleOpenStatusModal(emp)}
                                 >
                                   <ClipboardCheck className="w-3.5 h-3.5" />
@@ -1505,7 +1506,7 @@ export default function AttendancePage() {
                                   e.stopPropagation();
                                   navigate(`/employees/${emp.id}`);
                                 }}
-                                className="text-sm font-bold text-foreground hover:underline p-0 h-auto text-right hover:text-primary truncate"
+                                className="text-sm font-semibold text-foreground hover:underline p-0 h-auto text-right hover:text-primary truncate"
                               >
                                 {emp.dominant_name
                                   ? `${emp.dominant_name} ${emp.last_name}`
@@ -1541,7 +1542,7 @@ export default function AttendancePage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="h-7.5 flex-1 rounded-xl text-xs font-bold text-primary border-primary/20 bg-primary/5 hover:bg-primary/10 gap-1.5"
+                            className="h-8 flex-1 text-primary border-primary/20 bg-primary/5 hover:bg-primary/10 gap-1.5"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleOpenStatusModal(emp);
@@ -1554,7 +1555,7 @@ export default function AttendancePage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-7.5 px-3 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground gap-1.5"
+                              className="h-8 px-3 text-muted-foreground hover:text-foreground gap-1.5"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleOpenHistoryModal(emp);

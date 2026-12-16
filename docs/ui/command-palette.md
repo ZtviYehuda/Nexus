@@ -1,14 +1,14 @@
-# Matzevet UI Foundation — Command Palette Spec
+# Nexus UI Foundation — Command Palette Spec
 
 **Domain:** UI Component Specifications  
 **Phase:** Sprint 27 — Command Palette  
-**Target Path:** [command-palette.md](file:///C:/Users/nafta/OneDrive/שולחן%2520העבודה/Matzevet/docs/ui/command-palette.md)
+**Target Path:** [command-palette.md](command-palette.md)
 
 ---
 
 ## 1. Overview & Redesign Strategy
 
-Matzevet standardises the command palette structure, integrating executable commands directly within the `GlobalSearch` overlay.
+Nexus standardises the command palette structure, integrating executable commands directly within the `GlobalSearch` overlay.
 
 ---
 

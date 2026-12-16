@@ -203,7 +203,7 @@ export function FormContainer({ children, className }: FormContainerProps) {
   return (
     <Card
       className={cn(
-        "border-border/60  p-4 sm:p-5 transition-all hover: h-full",
+        "border-border/60  p-4 sm:p-5 transition-all h-full",
         className,
       )}
     >
@@ -235,7 +235,7 @@ export function CompactCard({
     <Card
       id={id}
       className={cn(
-        "border-border/60  hover: transition-all h-full flex flex-col overflow-hidden bg-card/50",
+        "border-border/60  transition-all h-full flex flex-col overflow-hidden bg-card/50",
         className,
       )}
     >

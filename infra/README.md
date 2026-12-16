@@ -32,15 +32,12 @@ Secrets (generated, never printed): `POSTGRES_PASSWORD`, `SECRET_KEY`, `JWT_SECR
 
 The backend loads `docker/postgres.init.sql` into an empty database on its first start
 (`DB_AUTO_INIT=true`, advisory lock, one transaction), because Cloud SQL is reachable only from
-inside the VPC. The first admin is `admin` with the password in `BOOTSTRAP_ADMIN_PASSWORD`.
+inside the VPC. The first admin is `admin`; its password is the secret `BOOTSTRAP_ADMIN_PASSWORD`, given to the
+backend as `INITIAL_ADMIN_PASSWORD`, and must be changed at first login.
 
-`docker/postgres.init.sql` = `pg_dump --schema-only` of the running nexus database (2026-12-15,
-82 tables) adjusted for PostgreSQL 16 and one transaction, plus the reference seed. See its header.
-
-Code references six tables that do not exist in the running database either
-(`core.employee_transfers`, `core.organization_workforce_settings`, `workforce.transfer_requests`,
-`workforce_planning.daily_workforce_plans`, `.employee_daily_assignments`, `.shift_definitions`):
-those code paths fail there too. `database/schema/*.sql` is outdated; only tests still read it.
+`docker/postgres.init.sql` is generated from `database/schema/*.sql` by `database/build_init.py`
+(a test checks they match). The `backend-schema` CI job proves it loads on PostgreSQL 16 in one
+transaction.
 
 ## Pipeline
 

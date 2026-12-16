@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useFeedback } from "@/context/FeedbackContext";
 import React from "react";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
@@ -39,6 +40,7 @@ import {
 } from "@/components/ui/popover";
 import { ImpersonationBanner } from "./ImpersonationBanner";
 import { ThemeToggle } from "./ThemeToggle";
+import { MobileTabBar } from "./MobileTabBar";
 import { DateHeader } from "@/components/common/DateHeader";
 import { InternalMessageDialog } from "@/components/dashboard/InternalMessageDialog";
 import { SickLeaveDetailsDialog } from "@/components/dashboard/SickLeaveDetailsDialog";
@@ -180,7 +182,7 @@ export default function MainLayout() {
     markAsRead,
     markAsUnread,
   } = useNotifications();
-  const { openChat, toggleChat, isGroupModalOpen, closeGroupModal } = useChat();
+  const { toggleChat, isGroupModalOpen, closeGroupModal } = useChat();
   const unreadMessagesCount = React.useMemo(
     () => alerts.filter((a) => a.id.startsWith("msg-")).length,
     [alerts],
@@ -222,6 +224,10 @@ export default function MainLayout() {
     description: "",
   });
 
+  const isMessagesPage =
+    ["/messaging", "/feedback"].includes(location.pathname) &&
+    (new URLSearchParams(location.search).get("tab") ?? "messages") === "messages";
+
   // Effect to track shown alerts to prevent duplicate toasts & native phone notifications
   const shownAlertsRef = React.useRef<Set<string>>(new Set());
 
@@ -260,7 +266,8 @@ export default function MainLayout() {
           }).catch(() => {});
         }
 
-        if (alert.id.startsWith("msg-")) {
+        // On the messages page the conversation list itself shows what is new
+        if (alert.id.startsWith("msg-") && !isMessagesPage) {
           toast(alert.title, {
             description: alert.description,
             duration: 5000,
@@ -274,14 +281,6 @@ export default function MainLayout() {
                     ? "691b0694-1c0f-49de-9213-1f4ed4ea2936"
                     : 0);
                 navigate(`/messaging?tab=messages&contact_id=${targetContactId}`);
-                openChat({
-                  id: targetContactId,
-                  name: alert.data?.is_support
-                    ? "צוות תמיכה"
-                    : alert.data?.sender || alert.title.replace("הודעה מאת ", ""),
-                  role: alert.data?.is_support ? "ניהול מערכת" : "מפקד",
-                  is_admin: Boolean(alert.data?.is_support),
-                });
               },
             },
           });
@@ -299,7 +298,7 @@ export default function MainLayout() {
         // ignore storage errors
       }
     }
-  }, [alerts, user, navigate, openChat, markAsRead]);
+  }, [alerts, user, navigate, markAsRead, isMessagesPage]);
 
   // Handle window resize - keep closed by default unless user interacts
   React.useEffect(() => {
@@ -388,6 +387,24 @@ export default function MainLayout() {
 
   const navItems = isSupportWorkspace ? supportNavItems : commanderNavItems;
 
+  // Phones show the first destinations in the bottom bar; the rest stay in the side menu ("עוד")
+  const mobileTabLabels: Record<string, string> = {
+    "/": "לוח בקרה",
+    "/attendance": "נוכחות",
+    "/roster": "סידור",
+    "/employees": "שוטרים",
+    "/messaging": "הודעות",
+    "/support-workspace": "תמונת מצב",
+    "/support-workspace/tickets": "פניות",
+    "/support-workspace/users": "משתמשים",
+    "/support-workspace/announcements": "הודעות",
+  };
+  const mobileTabs = navItems
+    .filter((item) => mobileTabLabels[item.path])
+    .slice(0, 4)
+    .map((item) => ({ path: item.path, icon: item.icon, label: mobileTabLabels[item.path] }));
+  const isEmployeeDetails = /^\/employees\/.+/.test(location.pathname);
+
   const switchToCommanderMode = () => {
     sessionStorage.setItem("admin_mode", "commander");
     navigate("/");
@@ -473,17 +490,17 @@ export default function MainLayout() {
           // Base: fixed to RIGHT edge (RTL), full height
           "bg-card/95 backdrop-blur-xl border-l border-border/60 shadow-xs flex flex-col z-[100] fixed right-0 lg:sticky lg:right-auto top-0 h-[100dvh] overflow-hidden flex-shrink-0 select-none",
           // Mobile: w-72 slide translateX (RIGHT = off-screen in RTL)
-          // Desktop: width animates between w-20 ↔ w-68
+          // Desktop: width animates between w-16 ↔ w-60
           "w-72 transition-all duration-200 ease-out",
           isSidebarOpen
-            ? "translate-x-0 lg:w-68"
-            : "translate-x-full lg:translate-x-0 lg:w-20",
+            ? "translate-x-0 lg:w-60"
+            : "translate-x-full lg:translate-x-0 lg:w-16",
         )}
       >
-        {/* Sidebar Header - Exactly h-20 to align seamlessly with top header border */}
+        {/* Sidebar Header - Same height as the top header (h-14) to align seamlessly with top header border */}
         <div
           className={cn(
-            "h-20 flex-none flex items-center border-b border-border/40 transition-all duration-200",
+            "h-14 box-content pt-[env(safe-area-inset-top,0px)] flex-none flex items-center border-b border-border/40 transition-all duration-200",
             isSidebarOpen ? "px-4 justify-between" : "px-0 justify-center",
           )}
         >
@@ -497,13 +514,13 @@ export default function MainLayout() {
             <img
               src="/logo_unit.png"
               alt="סמל היחידה"
-              className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0 group-hover:scale-105 transition-transform duration-200"
+              className="w-8 h-8 object-contain shrink-0 group-hover:scale-105 transition-transform duration-200"
             />
 
             {/* System Title */}
             {isSidebarOpen && (
               <div className="flex items-center text-right transition-all">
-                <span className="font-black text-lg tracking-tight text-foreground font-sans">
+                <span className="font-semibold text-base text-foreground font-sans">
                   Nexus
                 </span>
               </div>
@@ -524,7 +541,7 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-grow p-2.5 space-y-1.5 overflow-y-auto no-scrollbar custom-scrollbar">
+        <nav className="flex-grow p-2.5 space-y-1 overflow-y-auto no-scrollbar custom-scrollbar">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             const Icon = item.icon;
@@ -542,26 +559,26 @@ export default function MainLayout() {
                   if (window.innerWidth < 1024) setIsSidebarOpen(false);
                 }}
                 className={cn(
-                  "flex items-center rounded-2xl transition-all duration-150 group relative select-none",
+                  "flex items-center rounded-xl transition-all duration-150 group relative select-none",
                   isSidebarOpen
-                    ? "h-11 px-3.5 gap-3.5"
-                    : "h-11 w-11 mx-auto justify-center",
+                    ? "h-11 lg:h-10 px-3 gap-3"
+                    : "h-10 w-10 mx-auto justify-center",
                   isActive
-                    ? "bg-primary/10 text-primary font-black shadow-2xs"
-                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground font-bold",
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground font-medium",
                 )}
                 title={!isSidebarOpen ? item.name : undefined}
               >
                 <Icon
                   className={cn(
-                    "w-5 h-5 shrink-0 transition-transform duration-150 group-hover:scale-105",
+                    "w-[18px] h-[18px] shrink-0",
                     isActive
                       ? "text-primary"
                       : "text-muted-foreground group-hover:text-foreground",
                   )}
                 />
                 {isSidebarOpen && (
-                  <span className="text-[13.5px] tracking-tight truncate flex-1 text-right">
+                  <span className="text-[13px] truncate flex-1 text-right">
                     {item.name}
                   </span>
                 )}
@@ -576,7 +593,7 @@ export default function MainLayout() {
         {/* Sidebar Footer */}
         <div
           className={cn(
-            "p-3 pb-5 sm:pb-6 border-t border-border/40 flex flex-col gap-3",
+            "p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-t border-border/40 flex flex-col gap-2",
             isSidebarOpen ? "" : "items-center",
           )}
         >
@@ -586,7 +603,7 @@ export default function MainLayout() {
               <button
                 onClick={handleReturnToAdmin}
                 className={cn(
-                  "w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95",
+                  "w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95",
                   isSidebarOpen ? "h-9 px-3" : "h-9 px-0",
                 )}
                 title="חזור לחשבון מנהל (אדמין)"
@@ -606,7 +623,7 @@ export default function MainLayout() {
                   if (window.innerWidth < 1024) setIsSidebarOpen(false);
                   openFeedback(currentPageName);
                 }}
-                className="w-full h-9 px-3 rounded-xl bg-primary/5 hover:bg-primary/10 border border-primary/20 text-primary text-xs font-bold flex items-center gap-2 transition-all cursor-pointer select-none active:scale-[0.98]"
+                className="w-full h-9 px-3 rounded-xl bg-primary/5 hover:bg-primary/10 border border-primary/20 text-primary text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer select-none active:scale-[0.98]"
               >
                 <MessageSquarePlus className="w-4 h-4 shrink-0" />
                 <span className="truncate flex-1 text-right">
@@ -621,7 +638,7 @@ export default function MainLayout() {
                 type="button"
                 onClick={() => openFeedback(currentPageName)}
                 title="משוב ודיווח באג (v1.1.3)"
-                className="w-10 h-10 rounded-2xl flex items-center justify-center text-primary hover:bg-primary/10 transition-all border border-primary/20 bg-primary/5 active:scale-95 cursor-pointer"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
               >
                 <MessageSquarePlus className="w-4 h-4" />
               </button>
@@ -652,6 +669,8 @@ export default function MainLayout() {
                   <span className="text-[10px] font-medium text-muted-foreground truncate leading-none mt-0.5">
                     {user?.is_admin
                       ? "ניהול מערכת"
+                      : user?.is_division_commander
+                        ? "ראש החטיבה"
                       : user?.commands_department_id
                         ? "מפקד מחלקה"
                         : user?.commands_section_id
@@ -672,7 +691,7 @@ export default function MainLayout() {
               onClick={() => {
                 if (window.innerWidth < 1024) setIsSidebarOpen(false);
               }}
-              className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-xs shrink-0 transition-transform hover:scale-105 active:scale-95"
+              className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xs shrink-0 hover:bg-primary/15 transition-colors"
             >
               {user?.is_admin || (!user?.first_name?.[0] && !user?.last_name?.[0])
                 ? <User className="w-4 h-4" aria-hidden="true" />
@@ -699,7 +718,7 @@ export default function MainLayout() {
 
       {/* Main Content Area */}
       <div className="flex-grow flex flex-col min-w-0">
-        <header className="relative h-14 sm:h-16 md:h-20 bg-card/95 backdrop-blur-md border-b border-border/40 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-x-2 sm:gap-x-4 sticky top-0 z-40 flex-none transition-none">
+        <header className="relative h-14 box-content pt-[env(safe-area-inset-top,0px)] bg-card/95 backdrop-blur-md border-b border-border/40 px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-x-2 sm:gap-x-4 sticky top-0 z-40 flex-none transition-none">
           {/* Right side: Clickable Title to open sidebar + Status Dot */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 pr-0 z-10">
             <button
@@ -709,7 +728,7 @@ export default function MainLayout() {
               title="פתח תפריט"
               aria-label="פתח תפריט"
             >
-              <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight leading-none truncate group-hover:text-primary transition-colors">
+              <h1 className="text-base sm:text-lg font-semibold text-foreground leading-none truncate group-hover:text-primary transition-colors">
                 {currentPageName}
               </h1>
             </button>
@@ -722,9 +741,9 @@ export default function MainLayout() {
                   title="סטטוס מערכת: פעיל ומאובטח"
                   className="flex items-center shrink-0 focus:outline-none p-1 cursor-pointer group"
                 >
-                  <span className="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3">
+                  <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-emerald-500 shadow-xs group-hover:scale-110 transition-transform"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                   </span>
                 </button>
               </PopoverTrigger>
@@ -783,11 +802,11 @@ export default function MainLayout() {
           </div>
 
           {/* Centered Date in Header (Desktop / Tablet) */}
-          <div className="hidden md:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto z-10">
+          <div className="hidden md:flex h-14 items-center justify-center absolute left-1/2 bottom-0 -translate-x-1/2 pointer-events-auto z-10">
             <DateHeader />
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-5 shrink-0 z-10">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 z-10">
             {/* Support Workspace Real-time System Status Pill (Desktop only) */}
             {isSupportWorkspace && (
               <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border border-border/60 bg-muted/30 text-xs">
@@ -827,7 +846,7 @@ export default function MainLayout() {
                   <button
                     type="button"
                     onClick={switchToCommanderMode}
-                    className="hidden md:flex items-center gap-1.5 px-3.5 h-9 sm:h-9.5 rounded-xl border border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
+                    className="hidden md:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-xs font-medium transition-colors cursor-pointer"
                     title="חזור לתצוגת מפקד"
                   >
                     <Eye className="w-4 h-4" />
@@ -837,10 +856,10 @@ export default function MainLayout() {
                   <button
                     type="button"
                     onClick={switchToSupportMode}
-                    className="hidden md:flex items-center gap-1.5 px-3.5 h-9 sm:h-9.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 hover:border-amber-500/40 text-xs sm:text-sm font-semibold transition-all cursor-pointer shadow-2xs active:scale-95"
+                    className="hidden md:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-muted text-foreground hover:bg-muted/70 text-xs font-medium transition-colors cursor-pointer"
                     title="מעבר למרכז תמיכה וניהול"
                   >
-                    <LifeBuoy className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <LifeBuoy className="w-4 h-4 shrink-0 text-muted-foreground" />
                     <span>מרכז תמיכה וניהול</span>
                   </button>
                 ))}
@@ -851,7 +870,7 @@ export default function MainLayout() {
                     <button
                       id="notifications-messages-btn"
                       title="הודעות והתראות"
-                      className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-all cursor-pointer"
+                      className="relative w-10 h-10 lg:w-9 lg:h-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-all cursor-pointer"
                     >
                       <MessageSquare className="w-4.5 h-4.5" />
                       {unreadCount > 0 && (
@@ -893,7 +912,7 @@ export default function MainLayout() {
                             alerts.length > 0 && (
                               <button
                                 onClick={markAllAsRead}
-                                className="text-[10px] font-black text-primary hover:underline flex items-center gap-1"
+                                className="text-[10px] font-semibold text-primary hover:underline flex items-center gap-1"
                               >
                                 <CheckCheck className="w-3 h-3" />
                                 סמן הכל כנקרא
@@ -907,20 +926,20 @@ export default function MainLayout() {
                                   ? () => fetchHistory()
                                   : undefined
                             }
-                            className="text-[10px] font-black text-muted-foreground hover:text-primary hover:underline"
+                            className="text-[10px] font-semibold text-muted-foreground hover:text-primary hover:underline"
                           >
                             {notificationTab === "messages" ? "" : "רענן רשימה"}
                           </button>
                         </div>
                       </div>
-                      <div className="flex gap-1 border-b border-slate-200/80 dark:border-slate-800 -mb-px">
+                      <div className={cn(pageStyles.tabs, "grid grid-cols-3 w-full mb-3")}>
                         <button
                           onClick={() => setNotificationTab("active")}
                           className={cn(
-                            "flex-1 px-2 py-2 text-[10px] sm:text-[11px] font-black rounded-t-xl transition-all flex items-center justify-center gap-1.5",
+                            pageStyles.tab, "justify-center gap-1.5 px-1",
                             notificationTab === "active"
-                              ? "bg-white dark:bg-slate-800 text-primary border-b-2 border-primary shadow-xs"
-                              : "text-muted-foreground hover:text-foreground hover:bg-slate-200/60 dark:hover:bg-slate-800/60",
+                              ? pageStyles.tabActive
+                              : pageStyles.tabInactive,
                           )}
                         >
                           <Activity className="w-3.5 h-3.5" />
@@ -929,10 +948,10 @@ export default function MainLayout() {
                         <button
                           onClick={() => setNotificationTab("messages")}
                           className={cn(
-                            "flex-1 px-2 py-2 text-[10px] sm:text-[11px] font-black rounded-t-xl transition-all flex items-center justify-center gap-1.5",
+                            pageStyles.tab, "justify-center gap-1.5 px-1",
                             notificationTab === "messages"
-                              ? "bg-white dark:bg-slate-800 text-primary border-b-2 border-primary shadow-xs"
-                              : "text-muted-foreground hover:text-foreground hover:bg-slate-200/60 dark:hover:bg-slate-800/60",
+                              ? pageStyles.tabActive
+                              : pageStyles.tabInactive,
                           )}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
@@ -946,10 +965,10 @@ export default function MainLayout() {
                             fetchHistory();
                           }}
                           className={cn(
-                            "flex-1 px-2 py-2 text-[10px] sm:text-[11px] font-black rounded-t-xl transition-all flex items-center justify-center gap-1.5",
+                            pageStyles.tab, "justify-center gap-1.5 px-1",
                             notificationTab === "history"
-                              ? "bg-white dark:bg-slate-800 text-primary border-b-2 border-primary shadow-xs"
-                              : "text-muted-foreground hover:text-foreground hover:bg-slate-200/60 dark:hover:bg-slate-800/60",
+                              ? pageStyles.tabActive
+                              : pageStyles.tabInactive,
                           )}
                         >
                           <History className="w-3.5 h-3.5" />
@@ -982,7 +1001,7 @@ export default function MainLayout() {
                                   onClick={() => {
                                     toggleChat();
                                   }}
-                                  className="rounded-xl font-black text-xs gap-2 px-6"
+                                  className="gap-2 px-6"
                                 >
                                   פתח את מרכז ההודעות
                                   <ArrowLeft className="w-3 h-3" />
@@ -1390,7 +1409,7 @@ export default function MainLayout() {
               {/* Theme Toggle Button */}
               <ThemeToggle
                 variant="minimal"
-                className="w-8.5 h-8.5 sm:w-10 sm:h-10 rounded-xl text-muted-foreground hover:bg-muted/70 hover:text-foreground cursor-pointer flex items-center justify-center transition-all"
+                className="w-10 h-10 lg:w-9 lg:h-9 rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground cursor-pointer flex items-center justify-center transition-all"
               />
 
               {/* Logout Button */}
@@ -1398,7 +1417,7 @@ export default function MainLayout() {
                 type="button"
                 onClick={() => logout()}
                 title="התנתק"
-                className="w-8.5 h-8.5 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all cursor-pointer active:scale-95"
+                className="w-10 h-10 lg:w-9 lg:h-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all cursor-pointer active:scale-95"
               >
                 <LogOut className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
               </button>
@@ -1409,13 +1428,10 @@ export default function MainLayout() {
         {/* Content Page */}
         <main
           className={cn(
-            "flex-grow bg-background custom-scrollbar px-3 lg:px-6 pt-5 lg:pt-6 pb-6",
-            (location.pathname === "/messaging" ||
-              location.pathname === "/feedback") &&
-              (new URLSearchParams(location.search).get("tab") === "messages" ||
-                !new URLSearchParams(location.search).get("tab"))
-              ? "overflow-hidden flex flex-col"
-              : "overflow-y-auto",
+            "flex-grow bg-background custom-scrollbar px-3 sm:px-4 lg:px-5 pt-3 lg:pt-4",
+            isMessagesPage
+              ? "overflow-hidden flex flex-col pb-3"
+              : "overflow-y-auto pb-20 lg:pb-4" /* phones: room to scroll past the floating help button */,
           )}
         >
           <div
@@ -1438,6 +1454,16 @@ export default function MainLayout() {
             />
           </div>
         </main>
+
+        {/* Main navigation on phones and tablets (detail pages have their own action bar) */}
+        {!isEmployeeDetails && (
+          <MobileTabBar
+            tabs={mobileTabs}
+            menuOpen={isSidebarOpen}
+            onOpenMenu={() => setIsSidebarOpen(true)}
+          />
+        )}
+
         {/* Impersonation Banner */}
         <ImpersonationBanner />
 
@@ -1498,14 +1524,14 @@ export default function MainLayout() {
               <Button
                 variant="outline"
                 onClick={() => setSelectedAlert(null)}
-                className="w-full sm:flex-1 h-12 sm:h-11 rounded-2xl font-black"
+                className="w-full sm:flex-1 h-10"
               >
                 סגור
               </Button>
               {selectedAlert?.data?.is_message &&
                 selectedAlert?.data?.sender_id && (
                   <Button
-                    className="w-full sm:flex-1 h-12 sm:h-11 rounded-2xl font-black bg-indigo-600 hover:bg-indigo-700 text-white"
+                    className="w-full sm:flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground"
                     onClick={() => {
                       const alertCopy = selectedAlert;
                       setSelectedAlert(null);
@@ -1530,7 +1556,7 @@ export default function MainLayout() {
               {selectedAlert?.link &&
                 (selectedAlert.id?.startsWith("missed-birthdays") ? (
                   <Button
-                    className="w-full sm:flex-1 h-12 sm:h-11 rounded-2xl font-black shadow-lg shadow-primary/20 bg-gradient-to-l from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white border-0"
+                    className="w-full sm:flex-1 h-10 text-primary-foreground border-0 bg-primary hover:bg-primary/90"
                     onClick={() => {
                       setBdayEmployees(
                         selectedAlert.data?.missed_birthdays || [],
@@ -1546,7 +1572,7 @@ export default function MainLayout() {
                   </Button>
                 ) : (
                   <Button
-                    className="w-full sm:flex-1 h-12 sm:h-11 rounded-2xl font-black shadow-lg shadow-primary/20"
+                    className="w-full sm:flex-1 h-10"
                     onClick={() => {
                       let targetLink = selectedAlert.link;
                       if (

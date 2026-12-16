@@ -65,6 +65,9 @@ export const useAuth = () => {
         },
       );
 
+      // A wrong address behind /api may answer 200 with an HTML page
+      if (typeof data !== "object" || data === null) throw new Error("Login answered with a non-JSON response");
+
       if (data.success) {
         const authToken = data.token || (data as any).access_token;
         const userObj = data.user || (data as any).data?.user || (data as any).data;
@@ -77,7 +80,12 @@ export const useAuth = () => {
     } catch (err: any) {
       const msg = extractErrorMessage(err, "Login failed");
       setError(msg);
-      return false;
+      // Only these mean "wrong username or password"
+      if ([400, 401].includes(err?.response?.status)) return false;
+      // Locked / rate limited: let the login page show the server's message
+      if (err?.response?.status === 429) throw err;
+      // Anything else is a server or network problem, not a wrong password
+      throw new Error("אי אפשר להתחבר לשרת המערכת כרגע. נסה שוב בעוד כמה דקות.");
     } finally {
       setLoading(false);
     }
@@ -109,12 +117,13 @@ export const useAuth = () => {
   };
 
   // Change Password Function
-  const changePassword = async (newPassword: string) => {
+  const changePassword = async (oldPassword: string, newPassword: string) => {
     setLoading(true);
     try {
       const { data } = await apiClient.post(
         endpoints.AUTH_CHANGE_PASSWORD_ENDPOINT,
         {
+          old_password: oldPassword,
           new_password: newPassword,
         },
       );
@@ -126,9 +135,8 @@ export const useAuth = () => {
       }
       return false;
     } catch (err: any) {
-      const msg = extractErrorMessage(err, "Failed to change password");
-      setError(msg);
-      return false;
+      setError(extractErrorMessage(err, "Failed to change password"));
+      throw err;
     } finally {
       setLoading(false);
     }

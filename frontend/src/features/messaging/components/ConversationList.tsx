@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import React from "react";
 import type { Conversation } from "../types/messaging.types";
 import { ConversationItem } from "./ConversationItem";
@@ -48,7 +49,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenCreateGroup}
-              className="h-8.5 px-3 rounded-xl gap-1.5 text-xs font-bold shadow-xs border-border/60 hover:bg-muted"
+              className="h-8 px-3 gap-1.5 border-border/60 hover:bg-muted"
             >
               <Plus className="w-3.5 h-3.5" />
               קבוצה חדשה
@@ -66,16 +67,16 @@ export const ConversationList: React.FC<ConversationListProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-muted/50 rounded-xl border border-border/30">
+        <div className="grid grid-cols-4 gap-1.5">
           {(["ALL", "UNREAD", "DIRECT", "GROUP"] as const).map((filterKey) => (
             <button
               key={filterKey}
               onClick={() => onFilterChange(filterKey)}
               className={cn(
-                "flex-1 py-1 text-[11px] font-bold rounded-lg transition-all",
+                pageStyles.tab, "h-8 justify-center px-1",
                 activeFilter === filterKey
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? pageStyles.tabActive
+                  : pageStyles.tabInactive
               )}
             >
               {filterKey === "ALL" && "הכל"}

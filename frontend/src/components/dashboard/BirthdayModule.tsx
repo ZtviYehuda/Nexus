@@ -37,7 +37,7 @@ export const BirthdayModule = ({ birthdays }: BirthdayModuleProps) => {
           {birthdays.map((b, i) => (
             <div
               key={i}
-              className="flex items-center justify-between p-3 rounded-xl border border-transparent bg-slate-50/50 hover:bg-white hover:border-slate-100 hover: transition-all cursor-default dark:bg-slate-800/40 dark:border-transparent dark:hover:bg-slate-800 group"
+              className="flex items-center justify-between p-3 rounded-xl border border-transparent bg-slate-50/50 hover:bg-white hover:border-slate-100 transition-all cursor-default dark:bg-slate-800/40 dark:border-transparent dark:hover:bg-slate-800 group"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center font-black text-xs text-[#0074ff]  dark:bg-slate-700 dark:border-slate-600 transition-transform group-hover:scale-105">
@@ -73,7 +73,7 @@ export const BirthdayModule = ({ birthdays }: BirthdayModuleProps) => {
         </div>
       </CardContent>
       <div className="p-4 border-t border-slate-50 mt-auto dark:border-border/50">
-        <button className="w-full py-2.5 rounded-lg text-[11px] font-black text-[#0074ff] bg-blue-50 border border-blue-100 hover:bg-[#0074ff] hover:text-white transition-all uppercase tracking-widest dark:bg-primary/10 dark:border-primary/20">
+        <button className="w-full py-2.5 rounded-lg text-[11px] font-semibold text-[#0074ff] bg-blue-50 border border-blue-100 hover:bg-[#0074ff] hover:text-white transition-all uppercase tracking-widest dark:bg-primary/10 dark:border-primary/20">
           Open Registry
         </button>
       </div>

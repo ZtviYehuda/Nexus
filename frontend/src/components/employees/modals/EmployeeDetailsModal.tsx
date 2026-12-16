@@ -442,7 +442,7 @@ export const EmployeeDetailsModal: React.FC<EmployeeDetailsModalProps> = ({
         <div className="px-5 py-3.5 border-t border-border/40 flex flex-col gap-2 bg-muted/10">
           <Button
             variant="default"
-            className="w-full h-10 rounded-xl font-semibold text-xs gap-2 shadow-xs cursor-pointer"
+            className="w-full h-10 gap-2"
             onClick={() => {
               router.navigate(`/employees/${employee.id}`);
               onOpenChange(false);

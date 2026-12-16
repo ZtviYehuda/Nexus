@@ -1,5 +1,5 @@
 # ====================================================================
-# Production Dockerfile for Matzevet Backend Service
+# Production Dockerfile for Nexus Backend Service
 # Designed for Google Cloud Run (Serverless) / Cloud Build
 # ====================================================================
 FROM python:3.11-slim

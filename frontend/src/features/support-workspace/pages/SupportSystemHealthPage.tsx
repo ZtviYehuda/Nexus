@@ -61,7 +61,7 @@ export const SupportSystemHealthPage: React.FC = () => {
           size="sm"
           onClick={handlePing}
           disabled={pinging}
-          className="h-8 text-xs gap-1.5"
+          className="h-8 gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${pinging ? "animate-spin" : ""}`} />
           <span>בדיקת זמן תגובה (Ping)</span>

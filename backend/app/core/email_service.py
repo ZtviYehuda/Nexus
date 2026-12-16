@@ -4,17 +4,24 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from app.config import get_settings
 
-logger = logging.getLogger("matzevet.email")
+logger = logging.getLogger("nexus.email")
+
+def is_email_configured() -> bool:
+    settings = get_settings()
+    return bool(settings.SMTP_HOST and settings.SMTP_USER)
+
 
 def send_password_reset_email(to_email: str, code: str) -> bool:
     """Dispatches a password reset verification code email via SMTP."""
     settings = get_settings()
     
     # Check if SMTP server is configured
-    if not settings.SMTP_HOST or not settings.SMTP_USER:
-        logger.info(
-            f"[SMTP Disabled] SMTP not configured. Verification code for '{to_email}': {code}"
-        )
+    if not is_email_configured():
+        # The code is a credential: only ever log it on a developer's machine
+        if settings.DEBUG:
+            logger.info(f"[SMTP Disabled] Verification code for '{to_email}': {code}")
+        else:
+            logger.warning("SMTP is not configured; password reset email was not sent.")
         return False
 
     try:

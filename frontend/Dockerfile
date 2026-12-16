@@ -1,5 +1,5 @@
 # ====================================================================
-# Standalone Dockerfile for Matzevet Frontend (Direct Folder Build)
+# Standalone Dockerfile for Nexus Frontend (Direct Folder Build)
 # ====================================================================
 FROM node:20-alpine AS builder
 

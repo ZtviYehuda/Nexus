@@ -362,7 +362,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                   }
                   onOpenChange(false);
                 }}
-                className="w-full h-14 rounded-2xl font-black text-sm bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                className="w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
               >
                 <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
                   <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
@@ -377,7 +377,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                   toast.success("הפרטים הועתקו ללוח");
                   onOpenChange(false);
                 }}
-                className="w-full h-14 rounded-2xl font-black text-sm border-2 gap-2 hover:bg-muted/50"
+                className="w-full h-10 border-2 gap-2 hover:bg-muted/50"
               >
                 העתק וסגור
               </Button>
@@ -467,7 +467,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                               }))
                             }
                             className={cn(
-                              "flex flex-col items-center justify-center gap-0.5 sm:gap-1.5 p-1 sm:p-2 rounded-xl sm:rounded-2xl border transition-all text-center h-full min-h-[50px] sm:min-h-[80px] group relative overflow-visible shadow-[0_2px_8px_rgba(0,0,0,0.02)]",
+                              "flex flex-col items-center justify-center gap-0.5 sm:gap-1.5 p-1 sm:p-2 rounded-xl sm:rounded-2xl border transition-all text-center h-full min-h-[50px] sm:min-h-[80px] group relative overflow-visible",
                               sel
                                 ? "border-transparent text-white scale-[1.01]"
                                 : "bg-background/50 dark:bg-slate-900/40 border-border/40 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/30",
@@ -550,9 +550,9 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                                   }))
                                 }
                                 className={cn(
-                                  "flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all text-[10px] font-bold",
+                                  "flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all text-[10px] font-semibold",
                                   isSubSel
-                                    ? "shadow-sm border-transparent"
+                                    ? "border-transparent"
                                     : "bg-background/60 border-border/40 text-muted-foreground hover:text-foreground hover:border-muted-foreground/30",
                                 )}
                                 style={
@@ -691,7 +691,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="h-8 px-3 rounded-lg border-amber-600/20 bg-amber-600/10 text-amber-700 hover:bg-amber-600 hover:text-white transition-all text-[10px] font-black whitespace-nowrap"
+                                  className="h-8 px-3 border-amber-600/20 bg-amber-600/10 text-amber-700 hover:bg-amber-600 hover:text-white whitespace-nowrap"
                                   onClick={handleRevokeDelegation}
                                   disabled={loading}
                                 >
@@ -797,7 +797,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                   (isDelegating && !delegateId)
                 }
                 className={cn(
-                  "w-full h-10 sm:h-11 rounded-xl font-black text-xs sm:text-sm gap-2 transition-all active:scale-[0.98] disabled:opacity-30 shadow-none",
+                  "w-full h-10 gap-2 disabled:opacity-30",
                   selectedStatus
                     ? "text-white"
                     : "bg-primary text-primary-foreground",
@@ -820,7 +820,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="w-full text-[10px] font-bold text-muted-foreground/50 hover:text-muted-foreground transition-colors py-1.5 text-center"
+                className="w-full text-[10px] font-semibold text-muted-foreground/50 hover:text-muted-foreground transition-colors py-1.5 text-center"
               >
                 ביטול
               </button>

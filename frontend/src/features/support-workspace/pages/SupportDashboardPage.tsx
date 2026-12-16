@@ -143,7 +143,7 @@ export const SupportDashboardPage: React.FC = () => {
             size="sm"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>רענון נתונים</span>
@@ -187,7 +187,7 @@ export const SupportDashboardPage: React.FC = () => {
                   פניות מפקדים ובקשות שחזור מארכיון הממתינות לטיפול
                 </p>
               </div>
-              <Button variant="ghost" size="sm" asChild className="h-7 text-xs gap-1 text-primary">
+              <Button variant="ghost" size="sm" asChild className="h-7 gap-1 text-primary">
                 <Link to="/support-workspace/tickets">
                   <span>לכל הפניות</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -266,7 +266,7 @@ export const SupportDashboardPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 asChild
-                className="w-full justify-start h-9 text-xs gap-2.5 font-medium"
+                className="w-full justify-start h-9 text-xs gap-2.5"
               >
                 <Link to="/support-workspace/users">
                   <Users className="w-4 h-4 text-primary" />
@@ -278,7 +278,7 @@ export const SupportDashboardPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 asChild
-                className="w-full justify-start h-9 text-xs gap-2.5 font-medium"
+                className="w-full justify-start h-9 text-xs gap-2.5"
               >
                 <Link to="/support-workspace/tickets">
                   <LifeBuoy className="w-4 h-4 text-emerald-600" />
@@ -290,7 +290,7 @@ export const SupportDashboardPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 asChild
-                className="w-full justify-start h-9 text-xs gap-2.5 font-medium"
+                className="w-full justify-start h-9 text-xs gap-2.5"
               >
                 <Link to="/support-workspace/announcements">
                   <Megaphone className="w-4 h-4 text-amber-500" />
@@ -302,7 +302,7 @@ export const SupportDashboardPage: React.FC = () => {
                 variant="outline"
                 size="sm"
                 asChild
-                className="w-full justify-start h-9 text-xs gap-2.5 font-medium"
+                className="w-full justify-start h-9 text-xs gap-2.5"
               >
                 <Link to="/support-workspace/updates">
                   <Clock className="w-4 h-4 text-indigo-500" />
@@ -319,7 +319,7 @@ export const SupportDashboardPage: React.FC = () => {
                 <Megaphone className="w-4 h-4 text-amber-500" />
                 <span>הודעות מערכת פעילות</span>
               </CardTitle>
-              <Button variant="ghost" size="sm" asChild className="h-6 text-[11px] px-2">
+              <Button variant="ghost" size="sm" asChild className="h-6 px-2">
                 <Link to="/support-workspace/announcements">ניהול</Link>
               </Button>
             </CardHeader>

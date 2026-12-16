@@ -20,13 +20,13 @@ import { StatCards } from "@/components/dashboard/StatCards";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AgeDistributionChart } from "@/components/dashboard/AgeDistributionChart";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ReportHub } from "@/components/dashboard/ReportHub";
 import { RestorationRequestDialog } from "@/components/dashboard/RestorationRequestDialog";
 import { WhatsAppBroadcastModal } from "@/components/employees/modals/WhatsAppBroadcastModal";
-import { MessageSquare, Filter, Calendar, Lock, Archive, ChevronDown, FileText, X } from "lucide-react";
+import { MessageSquare, Filter, Calendar, Lock, Archive, FileText, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { GlobalEventModal } from "@/components/employees/modals/GlobalEventModal";
+import { pageStyles } from "@/components/layout/PageLayout";
 import { getJewishHoliday } from "@/lib/hebrewDate";
 
 // Helper types for structure
@@ -147,7 +147,6 @@ export default function DashboardPage() {
   const [whatsAppDialogOpen, setWhatsAppDialogOpen] = useState(false);
   const [whatsappBroadcastOpen, setWhatsappBroadcastOpen] = useState(false);
   const [globalEventOpen, setGlobalEventOpen] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [reportHubOpen, setReportHubOpen] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -948,8 +947,8 @@ export default function DashboardPage() {
     statusName: string,
     statusColor: string,
   ) => {
-    // Toggle behavior: if clicking the same status, deselect it.
-    if (selectedStatusId === statusId) {
+    // Toggle behavior: clicking the same status (or passing none) clears the selection.
+    if (statusId == null || selectedStatusId === statusId) {
       setSelectedStatusId(null);
       setSelectedStatusData(null);
     } else {
@@ -971,25 +970,31 @@ export default function DashboardPage() {
     status_id: selectedStatusId?.toString()
   }), [selectedDeptId, selectedSectionId, selectedTeamId, selectedServiceTypes, unitName, selectedStatusId]);
 
-  const canSelectDept = !!user?.is_admin;
-  const canSelectSection = !!user?.is_admin || !!user?.commands_department_id;
+  const commandsAll = !!user?.is_admin || !!user?.is_division_commander;
+  const canSelectDept = commandsAll;
+  const canSelectSection = commandsAll || !!user?.commands_department_id;
   const canSelectTeam =
-    !!user?.is_admin ||
+    commandsAll ||
     !!user?.commands_department_id ||
     !!user?.commands_section_id;
 
+  const quickActions = [
+    { id: "report-hub", label: "מרכז דוחות", hint: "ייצוא דוחות נוכחות ונתונים", icon: FileText, onClick: () => setReportHubOpen(true) },
+    { id: "event", label: "אירוע יחידה", hint: "קביעת יום מחלקה, מדור או חוליה", icon: Calendar, onClick: () => setGlobalEventOpen(true) },
+    { id: "broadcast", label: "רשימת תפוצה", hint: "שליחת הודעת וואטסאפ מרוכזת", icon: MessageSquare, onClick: () => setWhatsappBroadcastOpen(true) },
+  ];
 
   return (
     <div
-      className="w-full relative min-h-screen pb-10"
+      className="w-full relative lg:pb-2"
       dir="rtl"
     >
-      <div className="relative z-10 space-y-3 sm:space-y-4 pt-2 sm:pt-6 pb-2 sm:pb-4 px-2 sm:px-6 max-w-full mx-auto transition-all">
+      <div className="relative z-10 space-y-2.5 sm:space-y-4 max-w-full mx-auto">
 
         {/* Mobile Top Bar: Context on Right, DateHeader on Left */}
-        <div className="flex sm:hidden items-center justify-between gap-2 mb-2 w-full">
+        <div className="flex sm:hidden items-center justify-between gap-2 w-full min-h-8">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-xs font-bold text-muted-foreground truncate">
+            <span className="text-[13px] font-medium text-foreground truncate">
               {activeFilters.length > 0
                 ? activeFilters.map((f) => f.label).join(", ")
                 : unitName || "תמונת מצב יומית"}
@@ -1002,15 +1007,15 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="shrink-0">
-            <DateHeader className="origin-left" />
+            <DateHeader className="-ml-2.5" />
           </div>
         </div>
 
-        {/* Section Header: Context on Right, Filter & Quick Actions Dropdown on Left */}
-        <div className="hidden sm:flex items-center justify-between w-full mb-3 px-1">
+        {/* Section Header: Context on Right, Quick Actions & Filter on Left */}
+        <div className="hidden sm:flex items-center justify-between gap-3 w-full min-h-8">
           {/* Right side (RTL): Section Identity & Scope */}
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight shrink-0">
+            <h2 className="text-[15px] font-semibold text-foreground shrink-0">
               תמונת מצב יומית
             </h2>
             <div className="h-4 w-px bg-border/60 shrink-0" />
@@ -1020,9 +1025,8 @@ export default function DashboardPage() {
                 {activeFilters.map((filter) => (
                   <span
                     key={filter.id}
-                    className="inline-flex items-center gap-1.5 text-primary font-bold bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20 text-xs transition-all hover:bg-primary/15"
+                    className="inline-flex items-center gap-1 h-6 pr-2 pl-1 rounded-md bg-primary/10 text-primary text-xs font-medium"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                     <span>{filter.label}</span>
                     <button
                       type="button"
@@ -1030,11 +1034,11 @@ export default function DashboardPage() {
                         e.stopPropagation();
                         filter.onRemove();
                       }}
-                      className="w-3.5 h-3.5 rounded-full hover:bg-primary/20 flex items-center justify-center transition-colors cursor-pointer mr-0.5 shrink-0"
+                      className="w-5 h-5 rounded-md hover:bg-primary/20 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                       title={`הסר סינון ${filter.label}`}
                       aria-label={`הסר סינון ${filter.label}`}
                     >
-                      <X className="w-2.5 h-2.5 text-primary" />
+                      <X className="w-3 h-3" aria-hidden="true" />
                     </button>
                   </span>
                 ))}
@@ -1043,95 +1047,37 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => handleFilterChange("reset")}
-                    className="text-[11px] text-muted-foreground hover:text-foreground font-semibold underline underline-offset-2 transition-colors cursor-pointer mr-1"
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer mr-1"
                   >
                     נקה הכל
                   </button>
                 )}
               </div>
             ) : (
-              <span className="text-xs text-muted-foreground/80 font-medium">
+              <span className="text-[13px] text-muted-foreground">
                 {unitName || "כלל היחידה"}
               </span>
             )}
           </div>
 
-          {/* Left side (RTL): Quick Actions Dropdown & Filter */}
-          <div className="flex items-center gap-2">
-            {/* Quick Actions Dropdown */}
-            <Popover open={actionsMenuOpen} onOpenChange={setActionsMenuOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  id="dashboard-actions-trigger"
-                  variant="outline"
-                  className={cn(
-                    "h-9 rounded-xl gap-2 font-bold px-3 text-xs bg-card/80 hover:bg-muted/70 border-border/60 shadow-xs cursor-pointer active:scale-95 transition-all",
-                    (activeTutorial === "event" || activeTutorial === "broadcast" || activeTutorial === "report-hub") && "tutorial-highlight"
-                  )}
-                >
-                  <span>פעולות ודוחות</span>
-                  <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-200", actionsMenuOpen && "rotate-180")} />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-64 p-1.5 rounded-2xl border-border/40 shadow-xl bg-card"
-                align="start"
-                dir="rtl"
+          {/* Left side (RTL): Quick Actions & Filter */}
+          <div className="flex items-center gap-2 shrink-0">
+            {quickActions.map(({ id, label, hint, icon: Icon, onClick }) => (
+              <Button
+                key={id}
+                id={`dashboard-${id}-button`}
+                variant="outline"
+                onClick={onClick}
+                title={hint}
+                aria-label={label}
+                className={cn(pageStyles.button, activeTutorial === id && "tutorial-highlight")}
               >
-                <div className="space-y-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionsMenuOpen(false);
-                      setReportHubOpen(true);
-                    }}
-                    className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted text-right transition-colors cursor-pointer group"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <FileText className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-foreground">מרכז דוחות</p>
-                      <p className="text-[10px] text-muted-foreground truncate">ייצוא דוחות נוכחות ונתונים</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionsMenuOpen(false);
-                      setGlobalEventOpen(true);
-                    }}
-                    className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted text-right transition-colors cursor-pointer group"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Calendar className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-foreground">אירוע יחידה</p>
-                      <p className="text-[10px] text-muted-foreground truncate">קביעת יום מחלקה, מדור או חוליה</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionsMenuOpen(false);
-                      setWhatsappBroadcastOpen(true);
-                    }}
-                    className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted text-right transition-colors cursor-pointer group"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-green-500/10 text-green-600 dark:text-green-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <MessageSquare className="w-4 h-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-foreground">רשימת תפוצה</p>
-                      <p className="text-[10px] text-muted-foreground truncate">שליחת הודעת וואטסאפ מרוכזת</p>
-                    </div>
-                  </button>
-                </div>
-              </PopoverContent>
-            </Popover>
+                <Icon className={cn(pageStyles.buttonIcon, "text-primary")} aria-hidden="true" />
+                {/* Between phone and desktop widths only the icon fits next to the filter chips */}
+                <span className="hidden lg:inline">{label}</span>
+              </Button>
+            ))}
+            <div className="h-5 w-px bg-border/60 shrink-0" aria-hidden="true" />
 
             {/* Filter Trigger */}
             <div id="dashboard-filter-btn">
@@ -1169,15 +1115,15 @@ export default function DashboardPage() {
         </div>
 
         {/* Mobile Quick Actions Bar — Modern Elevated App Bar */}
-        <div className="grid grid-cols-4 gap-2 sm:hidden mb-2">
+        <div className="grid grid-cols-4 gap-2 sm:hidden">
           <Button
             id="mobile-filter-trigger"
             variant="outline"
             onClick={() => setFilterOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs"
+            className="h-10 min-w-0 gap-1.5 px-1 bg-card border-border/60 text-foreground hover:bg-accent/50"
           >
             <Filter className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-[11px] font-bold leading-none">סינון</span>
+            <span>סינון</span>
           </Button>
 
           <ReportHub
@@ -1185,7 +1131,7 @@ export default function DashboardPage() {
             onShareBirthdays={() => setWhatsAppDialogOpen(true)}
             filters={memoizedFilters}
             initialDate={selectedDate}
-            className="flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs"
+            className="h-10 min-w-0 gap-1.5 px-1 rounded-xl bg-card border-border/60 text-foreground hover:bg-accent/50 text-xs font-medium shadow-none"
           />
 
           <Button
@@ -1193,12 +1139,12 @@ export default function DashboardPage() {
             variant="outline"
             onClick={() => setGlobalEventOpen(true)}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs",
+              "h-10 min-w-0 gap-1.5 px-1 bg-card border-border/60 text-foreground hover:bg-accent/50",
               activeTutorial === "event" && "tutorial-highlight"
             )}
           >
             <Calendar className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-[11px] font-bold leading-none">אירוע</span>
+            <span>אירוע</span>
           </Button>
 
           <Button
@@ -1206,17 +1152,17 @@ export default function DashboardPage() {
             variant="outline"
             onClick={() => setWhatsappBroadcastOpen(true)}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 h-14 rounded-2xl bg-card/80 dark:bg-card/60 backdrop-blur-md border-border/60 text-foreground hover:bg-accent/50 active:scale-95 transition-all p-1 shadow-xs",
+              "h-10 min-w-0 gap-1.5 px-1 bg-card border-border/60 text-foreground hover:bg-accent/50",
               activeTutorial === "broadcast" && "tutorial-highlight"
             )}
           >
             <MessageSquare className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-[11px] font-bold leading-none">תפוצה</span>
+            <span>תפוצה</span>
           </Button>
         </div>
 
 
-        <div className="space-y-3 sm:space-y-5 transition-all mt-1 relative">
+        <div className="space-y-2.5 sm:space-y-4 relative">
 
           {/* Archive Lock Banner - shown when navigating to date older than 3 months */}
           {isArchivedDate && (
@@ -1236,7 +1182,7 @@ export default function DashboardPage() {
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <Button
                   onClick={() => setRestoreDialogOpen(true)}
-                  className="rounded-xl font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer text-xs sm:text-sm h-10 px-4"
+                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4"
                 >
                   <Archive className="w-4 h-4" />
                   הגש בקשת שחזור מהארכיון
@@ -1244,7 +1190,7 @@ export default function DashboardPage() {
                 <Button
                   variant="outline"
                   onClick={() => setSelectedDate(new Date())}
-                  className="rounded-xl font-semibold cursor-pointer text-xs sm:text-sm h-10 px-4"
+                  className="h-10 px-4"
                 >
                   חזרה להיום
                 </Button>
@@ -1252,7 +1198,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Stat Cards - New Redesigned Component */}
+          {/* Headline numbers */}
           <StatCards 
             stats={stats} 
             totalEmployees={totalEmployees} 
@@ -1274,10 +1220,10 @@ export default function DashboardPage() {
             className="sm:hidden"
           />
 
-          {/* Unified Dashboard Grid for perfect responsive layout and card alignment */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6 items-stretch">
-            {/* Left/Main Area Chart - Trend (מגמת זמינות) */}
-            <div className="col-span-2 md:col-span-2 xl:col-span-2 order-3 md:order-1 xl:order-1">
+          {/* Desktop: trend (2/3) + statuses (1/3), then three equal cards. Tablet: two columns. */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4 items-stretch lg:auto-rows-[minmax(max(250px,28vh),auto)]">
+            {/* Attendance trend */}
+            <div className="min-w-0 md:col-span-2 order-2 md:order-1">
               <AttendanceTrendCard 
                 data={trendStats}
                 loading={trendLoading}
@@ -1299,8 +1245,8 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* Right/Third Chart - Age Distribution (חתך גילאים) */}
-            <div className="col-span-2 sm:col-span-1 md:col-span-1 xl:col-span-1 order-2 md:order-3 xl:order-2">
+            {/* Age distribution */}
+            <div className="min-w-0 order-4 md:order-4">
               <AgeDistributionChart
                 data={ageDistribution}
                 averageAge={averageAge}
@@ -1322,8 +1268,8 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* BirthdaysCard (Shown on desktop/tablet only) */}
-            <div className="hidden sm:block sm:col-span-1 sm:order-4 xl:col-span-1 xl:order-3">
+            {/* Birthdays (mobile shows BirthdayBanner instead) */}
+            <div className="hidden sm:block min-w-0 order-5">
               <BirthdaysCard 
                 id="birthdays-card"
                 birthdays={birthdays}
@@ -1335,8 +1281,8 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* Middle/Secondary Donut Chart - Status Distribution (חלוקת סטטוסים) */}
-            <div className="col-span-2 sm:col-span-1 md:col-span-1 xl:col-span-2 order-1 md:order-2 xl:order-4">
+            {/* Status distribution */}
+            <div className="min-w-0 order-1 md:order-2">
               <EmployeesChart
                 ref={snapshotRef}
                 stats={chartStats}
@@ -1353,11 +1299,12 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* Team Comparison (השוואת כוח אדם) (Shown on both mobile and desktop) */}
-            <div className="col-span-2 sm:col-span-1 sm:order-5 xl:col-span-2 xl:order-5">
+            {/* Unit comparison */}
+            <div className="min-w-0 order-3 md:order-3">
               <StatsComparisonCard
                 ref={comparisonRef}
                 data={comparisonStats}
+                selectedDate={selectedDate}
                 loading={comparisonLoading}
                 days={comparisonRange}
                 unitName={unitName}

@@ -1,4 +1,4 @@
-# Matzevet / UNIT — Workforce Management System
+# Nexus / UNIT — Workforce Management System
 
 Hebrew (RTL) workforce management system: employee roster, attendance & daily status,
 scheduling, transfers, internal messaging, WhatsApp broadcasts, reports/analytics and a
@@ -51,6 +51,11 @@ cd frontend && npx tsc -b && npm run lint
 
 - Never commit `.env`, TLS keys (`*.key`, `*.crt`), databases or `backend/app/uploads/` — they are git-ignored.
 - In production (`FLASK_ENV=production`) the backend refuses to start without real `SECRET_KEY` / `JWT_SECRET_KEY`.
+- On a new installation set `INITIAL_ADMIN_PASSWORD` (8+ characters). Without it no `admin` account is created.
+- Five failed logins lock an account for 15 minutes.
+- Password reset by email needs `SMTP_HOST` / `SMTP_USER`. Without them it is disabled in production;
+  in development the code is written to the backend log, never to the response.
+- Existing databases: run the files in `database/migrations/` in order.
 - Cross-origin access is limited to `CORS_ORIGINS` (see `.env.example`).
 
 More detail: [docs/installation_guide.md](docs/installation_guide.md),

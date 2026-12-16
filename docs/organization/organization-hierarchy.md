@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-Matzevet structures its tenant organization charts into a standardized **5-level strict tree hierarchy**. 
+Nexus structures its tenant organization charts into a standardized **5-level strict tree hierarchy**. 
 
 This document defines the purpose, valid parent-child relationships, leadership roles, and validation rules for each level.
 

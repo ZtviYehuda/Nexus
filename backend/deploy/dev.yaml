@@ -25,7 +25,7 @@ spec:
         run.googleapis.com/vpc-access-egress: all-traffic
     spec:
       serviceAccountName: cr-unit-app@il-pol-dev-unit.iam.gserviceaccount.com
-      containerConcurrency: 16   # 2 gunicorn workers x 8 threads
+      containerConcurrency: 8   # 1 gunicorn worker x 8 threads (as main's Cloud Run settings)
       timeoutSeconds: 300
       containers:
         - name: unit-backend-1
@@ -58,9 +58,13 @@ spec:
               value: unit_app
             - name: POSTGRES_SSLMODE
               value: require
-            # 2 workers x 4 = at most 8 connections per instance
+            # One process x 10 connections x 5 instances = at most 50 connections to Cloud SQL
+            - name: GUNICORN_WORKERS
+              value: '1'
+            - name: GUNICORN_THREADS
+              value: '8'
             - name: DB_MAX_CONNECTIONS
-              value: '4'
+              value: '10'
             # Load docker/postgres.init.sql into the database if it is empty (first start).
             - name: DB_AUTO_INIT
               value: 'true'
@@ -98,8 +102,9 @@ spec:
                 secretKeyRef:
                   name: HMAC_KEY
                   key: latest
-            # Creates the first admin on an empty database. Read it from Secret Manager.
-            - name: BOOTSTRAP_ADMIN_PASSWORD
+            # Password of the first 'admin' on an empty database; it must be changed at
+            # first login. The secret kept the name infra/setup-env.sh created it with.
+            - name: INITIAL_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: BOOTSTRAP_ADMIN_PASSWORD

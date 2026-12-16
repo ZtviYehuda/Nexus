@@ -38,30 +38,18 @@ export function BirthdayBanner({ birthdays, selectedDate, className }: BirthdayB
         exit={{ opacity: 0, y: -4 }}
         transition={{ duration: 0.2 }}
         className={cn(
-          "w-full rounded-2xl relative",
-          "bg-card/45 backdrop-blur-md",
-          "border border-border/40 shadow-sm",
-          "p-4",
-          "flex flex-col gap-3",
+          "w-full rounded-xl bg-card border border-border/70 p-3 flex flex-col gap-2.5",
           className
         )}
         dir="rtl"
       >
-        {/* Header Row */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center justify-center w-7 h-7 rounded-xl bg-primary/10 text-primary">
-            <Gift className="w-3.5 h-3.5" />
-          </div>
-          <span className="text-xs font-black text-foreground tracking-tight">
-            חוגגים ימי הולדת השבוע 🎉
-          </span>
+        <div className="flex items-center gap-2">
+          <Gift className="w-4 h-4 text-primary" aria-hidden="true" />
+          <span className="text-[13px] font-semibold text-foreground">ימי הולדת השבוע</span>
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border/20 w-full" />
-
         {/* Responsive Grid Layout — wraps naturally, completely visible */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 w-full">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 w-full">
           {birthdays.map((emp) => {
             const today = new Date(
               referenceDate.getFullYear(),
@@ -73,7 +61,7 @@ export function BirthdayBanner({ birthdays, selectedDate, className }: BirthdayB
 
             const initials = `${emp.first_name?.[0] ?? ""}${emp.last_name?.[0] ?? ""}`;
             const dateLabel = isToday
-              ? "היום!"
+              ? "היום"
               : `${emp.day} ב${MONTH_LABELS[emp.month - 1]}`;
 
             return (
@@ -88,32 +76,28 @@ export function BirthdayBanner({ birthdays, selectedDate, className }: BirthdayB
                   }
                 }}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl p-2.5 transition-all duration-300 text-right w-full",
-                  "bg-background/40 hover:bg-background active:scale-[0.98] cursor-pointer",
-                  "border border-border/50 hover:border-primary/20 hover:shadow-md hover:-translate-y-0.5",
-                  isToday && "bg-primary/5 border-primary/20 hover:border-primary/45"
+                  "flex items-center gap-2 rounded-lg p-2 text-right w-full min-w-0 cursor-pointer transition-colors",
+                  isToday ? "bg-primary/10" : "bg-muted/50 hover:bg-muted"
                 )}
               >
-                {/* Soft initials avatar */}
                 <div
                   className={cn(
-                    "w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0",
-                    isToday
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
-                      : "bg-primary/10 text-primary"
+                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium shrink-0",
+                    isToday ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
                   )}
+                  aria-hidden="true"
                 >
                   {initials}
                 </div>
 
                 {/* Name & Date */}
                 <div className="flex flex-col items-start leading-snug min-w-0 flex-1">
-                  <span className="text-[11px] sm:text-xs font-bold text-foreground truncate w-full">
+                  <span className="text-[13px] font-medium text-foreground truncate w-full">
                     {emp.first_name?.split(" ")[0]} {emp.last_name}
                   </span>
                   <span className={cn(
-                    "text-[9px] sm:text-[10px] font-bold mt-0.5",
-                    isToday ? "text-primary animate-pulse" : "text-muted-foreground/60"
+                    "text-xs",
+                    isToday ? "text-primary font-medium" : "text-muted-foreground"
                   )}>
                     {dateLabel}
                   </span>

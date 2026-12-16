@@ -198,7 +198,7 @@ export function ForgotPasswordDialog({
                 <Button
                   onClick={handleSendEmail}
                   disabled={isLoading}
-                  className="w-full h-12 rounded-xl text-base font-bold   transition-all hover:scale-[1.02] active:scale-[0.98] bg-gradient-to-r from-primary to-primary/90"
+                  className="w-full h-10 bg-primary hover:bg-primary/90"
                 >
                   {isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -235,7 +235,7 @@ export function ForgotPasswordDialog({
                   <div className="space-y-3">
                     <Button
                       type="submit"
-                      className="w-full h-12 rounded-xl text-base font-bold  transition-all active:scale-[0.98]"
+                      className="w-full h-10"
                       disabled={isLoading || code.length < 6}
                     >
                       {isLoading ? (
@@ -286,7 +286,7 @@ export function ForgotPasswordDialog({
                   </div>
                   <Button
                     type="submit"
-                    className="w-full h-12 rounded-xl text-base font-bold  "
+                    className="w-full h-10  "
                     disabled={isLoading}
                   >
                     {isLoading ? (

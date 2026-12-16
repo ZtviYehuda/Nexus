@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { authFetch } from "@/config/api.client";
 import { getEndpoint } from "@/features/whatsapp/whatsappShared";
@@ -626,15 +627,15 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                   <div className="flex-1 flex flex-col min-h-0 space-y-3">
                     
                     {/* Target Type Selector: Employees vs WhatsApp Groups */}
-                    <div className="grid grid-cols-2 gap-1.5 bg-muted/30 p-1 rounded-2xl border border-border/40 shrink-0">
+                    <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full")}>
                       <button
                         type="button"
                         onClick={() => setTargetType("employees")}
                         className={cn(
-                          "flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all cursor-pointer",
+                          pageStyles.tab, "justify-center",
                           targetType === "employees"
-                            ? "bg-background text-primary shadow-xs border border-border/40"
-                            : "text-muted-foreground hover:text-foreground"
+                            ? pageStyles.tabActive
+                            : pageStyles.tabInactive
                         )}
                       >
                         <Users className="w-4 h-4" />
@@ -644,10 +645,10 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         type="button"
                         onClick={() => setTargetType("groups")}
                         className={cn(
-                          "flex items-center justify-center gap-2 py-2 px-3 rounded-xl font-black text-xs transition-all cursor-pointer",
+                          pageStyles.tab, "justify-center",
                           targetType === "groups"
-                            ? "bg-background text-green-600 shadow-xs border border-border/40"
-                            : "text-muted-foreground hover:text-foreground"
+                            ? pageStyles.tabActive
+                            : pageStyles.tabInactive
                         )}
                       >
                         <MessageCircle className="w-4 h-4 text-green-600" />
@@ -661,36 +662,33 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         (user.commands_section_id ? 1 : 0) +
                         (user.commands_department_id ? 1 : 0) >
                         1 && (
-                        <div className="flex gap-2 justify-center shrink-0 bg-muted/20 p-1.5 rounded-2xl border border-border/40">
+                        <div className="flex gap-2 justify-center shrink-0">
                           {user.commands_team_id && (
-                            <Button
-                              variant={scope === "team" ? "default" : "outline"}
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => setScope("team")}
-                              className="rounded-xl h-8 font-black text-xs px-3 transition-all flex-1"
+                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "team" ? pageStyles.tabActive : pageStyles.tabInactive)}
                             >
                               חוליה
-                            </Button>
+                            </button>
                           )}
                           {user.commands_section_id && (
-                            <Button
-                              variant={scope === "section" ? "default" : "outline"}
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => setScope("section")}
-                              className="rounded-xl h-8 font-black text-xs px-3 transition-all flex-1"
+                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "section" ? pageStyles.tabActive : pageStyles.tabInactive)}
                             >
                               מדור
-                            </Button>
+                            </button>
                           )}
                           {user.commands_department_id && (
-                            <Button
-                              variant={scope === "department" ? "default" : "outline"}
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => setScope("department")}
-                              className="rounded-xl h-8 font-black text-xs px-3 transition-all flex-1"
+                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "department" ? pageStyles.tabActive : pageStyles.tabInactive)}
                             >
                               מחלקה
-                            </Button>
+                            </button>
                           )}
                         </div>
                       )}
@@ -710,7 +708,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                             setNewGroupLink("");
                             setShowAddGroupModal(true);
                           }}
-                          className="h-8 px-3 text-xs font-black rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 gap-1 cursor-pointer"
+                          className="h-8 px-3 bg-amber-500 hover:bg-amber-600 text-amber-950 gap-1"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>קבוצה חדשה</span>
@@ -741,7 +739,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                             ? toggleSelectAllEmployees
                             : toggleSelectAllGroups
                         }
-                        className="text-[11px] font-black text-primary hover:underline transition-all bg-primary/10 px-3 py-1 rounded-full cursor-pointer"
+                        className="text-[11px] font-semibold text-primary hover:underline transition-all bg-primary/10 px-3 py-1 rounded-full cursor-pointer"
                       >
                         {targetType === "employees"
                           ? selectedIds.size ===
@@ -837,7 +835,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                                 setNewGroupLink("");
                                 setShowAddGroupModal(true);
                               }}
-                              className="h-8 text-xs font-black gap-1 mt-2"
+                              className="h-8 gap-1 mt-2"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>צור קבוצה חדשה כעת</span>
@@ -943,7 +941,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         variant="outline"
                         size="sm"
                         onClick={() => setShowAiView(true)}
-                        className="h-9 px-3 font-black text-xs gap-1.5 rounded-xl border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0 cursor-pointer shadow-2xs"
+                        className="h-9 px-3 gap-1.5 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
                         <span>מחולל AI</span>
@@ -961,7 +959,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                             key={preset.id}
                             type="button"
                             onClick={() => setMessage(preset.text)}
-                            className="text-[11px] font-bold bg-muted/40 hover:bg-primary/10 border border-border/40 hover:border-primary/30 rounded-xl px-2.5 py-1 text-foreground transition-all cursor-pointer"
+                            className="text-[11px] font-semibold bg-muted/40 hover:bg-primary/10 border border-border/40 hover:border-primary/30 rounded-xl px-2.5 py-1 text-foreground transition-all cursor-pointer"
                           >
                             {preset.label}
                           </button>
@@ -1029,7 +1027,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         ? selectedIds.size === 0
                         : selectedGroupIds.size === 0
                     }
-                    className="font-black h-11 rounded-xl gap-1.5 border-border/60 hover:bg-background text-xs px-4 transition-all cursor-pointer"
+                    className="h-10 gap-1.5 border-border/60 hover:bg-background px-4"
                   >
                     <Copy className="w-4 h-4" />
                     <span>העתק כתובות</span>
@@ -1041,7 +1039,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         ? selectedIds.size === 0
                         : selectedGroupIds.size === 0
                     }
-                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-black h-11 rounded-xl gap-2 text-xs sm:text-sm transition-all active:scale-[0.98] cursor-pointer"
+                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground h-10 gap-2"
                   >
                     המשך לניסוח ההודעה
                   </Button>
@@ -1053,7 +1051,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                   <Button
                     variant="outline"
                     onClick={() => setStep(1)}
-                    className="font-black h-11 rounded-xl border-border/60 hover:bg-muted text-xs px-4 transition-all cursor-pointer"
+                    className="h-10 border-border/60 hover:bg-muted px-4"
                   >
                     חזור
                   </Button>
@@ -1064,7 +1062,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         ? selectedEmployeesList.length === 0
                         : selectedGroupsList.length === 0
                     }
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-black h-11 rounded-xl gap-2 text-xs sm:text-sm transition-all active:scale-[0.98] cursor-pointer"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white h-10 gap-2"
                   >
                     <Send className="w-4 h-4 -scale-x-100" />
                     {gatewayStatus === "connected" ? (
@@ -1101,13 +1099,13 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                     <Button
                       onClick={() => setBroadcastMode(false)}
                       variant="outline"
-                      className="h-11 rounded-xl font-bold flex-[1] text-xs border-destructive/20 text-destructive hover:bg-destructive/10 cursor-pointer"
+                      className="h-10 flex-[1] border-destructive/20 text-destructive hover:bg-destructive/10"
                     >
                       עצור
                     </Button>
                     <Button
                       onClick={handleSendNext}
-                      className="bg-green-600 hover:bg-green-700 text-white font-black h-11 rounded-xl flex-[2] gap-1.5 text-xs transition-all active:scale-[0.98] cursor-pointer"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white h-10 flex-[2] gap-1.5"
                     >
                       <Send className="w-4 h-4 fill-white -scale-x-100" />
                       הבא: {selectedEmployeesList[currentSendIndex]?.first_name}
@@ -1155,13 +1153,13 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
             <Button
               variant="outline"
               onClick={() => setShowAddGroupModal(false)}
-              className="h-9 px-4 text-xs font-bold rounded-xl"
+              className="h-9 px-4"
             >
               ביטול
             </Button>
             <Button
               onClick={handleSaveGroup}
-              className="h-9 px-4 text-xs font-black rounded-xl bg-green-600 hover:bg-green-700 text-white"
+              className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               שמור קבוצה
             </Button>

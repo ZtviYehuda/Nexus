@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -55,7 +56,7 @@ function WeekColumnCell({ stats, selectedDate, onClick }: {
         isWeekend && "opacity-40 pointer-events-none bg-muted/20",
         isSelected ? "border-primary bg-primary/10 ring-2 ring-primary/20 z-10"
           : today ? "border-primary/40 bg-primary/5"
-          : "border-border/40 bg-card/60 hover:border-primary/30 hover:bg-card hover: hover:",
+          : "border-border/40 bg-card/60 hover:border-primary/30 hover:bg-card",
       )}>
       
       {/* Header Area */}
@@ -323,7 +324,7 @@ function MonthDayCell({ stats, isCurrentMonth, selectedDate, onClick }: {
         getHeatmapClass(),
         isSelected ? "border-primary bg-primary/10 ring-2 ring-primary/20 z-10"
           : today ? "border-primary/60 bg-primary/5"
-          : "border-border/30 bg-card/60 hover:border-primary/30 hover:bg-card hover: hover:",
+          : "border-border/30 bg-card/60 hover:border-primary/30 hover:bg-card",
       )}>
       
       {/* 📅 Date & Report Summary */}
@@ -531,13 +532,13 @@ function DayDetailView({ stats, onBack, subToParent, parsedEmps }: {
       {/* Top action header bar (NOT in export) */}
       <div className="flex items-center justify-between gap-3 px-1">
         <button onClick={onBack}
-          className="flex items-center gap-1.5 text-xs font-black text-primary hover:underline transition-all">
+          className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline transition-all">
           <ArrowRight className="w-3.5 h-3.5" />
           חזרה ללוח שנה
         </button>
         
         <Button variant="ghost" size="sm" onClick={handleExport} disabled={isExporting}
-          className="h-8.5 gap-1.5 text-xs font-bold border border-border/40 rounded-xl hover:bg-primary/5 hover:text-primary disabled:opacity-60 bg-card">
+          className="h-8 gap-1.5 border border-border/40 hover:bg-primary/5 hover:text-primary disabled:opacity-60 bg-card">
           {isExporting ? (
             <><svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -578,7 +579,7 @@ function DayDetailView({ stats, onBack, subToParent, parsedEmps }: {
               ) : (
                 <button
                   onClick={() => setMissingExpanded((prev) => !prev)}
-                  className="flex items-center gap-1.5 text-rose-500 hover:text-rose-600 transition-all font-black"
+                  className="flex items-center gap-1.5 text-rose-500 hover:text-rose-600 transition-all font-semibold"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0 animate-pulse" />
                   <span className="underline decoration-rose-500/20 underline-offset-2">{stats.total - stats.reported} חסרים דיווח</span>
@@ -614,7 +615,7 @@ function DayDetailView({ stats, onBack, subToParent, parsedEmps }: {
                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
                        {emps.map((m) => (
                          <button key={m.id} onClick={(e) => { e.stopPropagation(); openProfile(m.id); }}
-                           className="flex items-center gap-2.5 p-2.5 px-3.5 rounded-xl text-xs font-bold bg-white dark:bg-rose-950/60 text-rose-600 hover:bg-rose-500 hover:text-white hover:shadow-sm transition-all text-right group">
+                           className="flex items-center gap-2.5 p-2.5 px-3.5 rounded-xl text-xs font-semibold bg-white dark:bg-rose-950/60 text-rose-600 hover:bg-rose-500 hover:text-white transition-all text-right group">
                            <div className="w-2 h-2 rounded-full bg-rose-500 group-hover:bg-white shrink-0" />
                            <span className="truncate">{m.name}</span>
                          </button>
@@ -672,7 +673,7 @@ function DayDetailView({ stats, onBack, subToParent, parsedEmps }: {
                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
                                  {emps.map((e) => (
                                    <button key={e.id} onClick={(e_evt) => { e_evt.stopPropagation(); openProfile(e.id); }}
-                                     className="flex items-center gap-2.5 p-2.5 px-3.5 rounded-xl text-xs font-bold bg-muted/30 hover:bg-card hover:shadow-sm transition-all text-right group">
+                                     className="flex items-center gap-2.5 p-2.5 px-3.5 rounded-xl text-xs font-semibold bg-muted/30 hover:bg-card transition-all text-right group">
                                      <div className="w-2 h-2 rounded-full shrink-0 group-hover:scale-125 transition-transform" style={{ backgroundColor: group.color }} />
                                      <span className="truncate text-foreground/80 group-hover:text-primary">{e.name}</span>
                                    </button>
@@ -860,7 +861,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
         <div className="flex items-center justify-between gap-2 w-full">
           {/* Date Navigator */}
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center bg-muted/40 rounded-xl border border-border/50 p-0.5 shadow-2xs">
+            <div className="flex items-center h-9 bg-card/70 dark:bg-card/50 rounded-xl border border-border/60 p-0.5">
               <button
                 onClick={() => navigate(-1)}
                 title="תקופה קודמת"
@@ -895,14 +896,14 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
           </div>
 
           {/* Desktop-only View Switcher */}
-          <div className="hidden sm:flex items-center bg-muted/50 p-0.5 rounded-xl border border-border/40">
+          <div className={cn(pageStyles.tabs, "hidden sm:flex mx-0")}>
             <button
               onClick={() => setViewMode("week")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                pageStyles.tab, "justify-center",
                 viewMode === "week"
-                  ? "bg-card text-foreground shadow-xs border border-border/50 font-bold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? pageStyles.tabActive
+                  : pageStyles.tabInactive
               )}
             >
               <CalendarDays className="w-3.5 h-3.5" />
@@ -911,10 +912,10 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
             <button
               onClick={() => setViewMode("month")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                pageStyles.tab, "justify-center",
                 viewMode === "month"
-                  ? "bg-card text-foreground shadow-xs border border-border/50 font-bold"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? pageStyles.tabActive
+                  : pageStyles.tabInactive
               )}
             >
               <CalendarRange className="w-3.5 h-3.5" />
@@ -932,7 +933,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                   size="sm"
                   title="סינון נתוני לוח שנה"
                   className={cn(
-                    "h-8 w-8 p-0 rounded-xl transition-all cursor-pointer relative",
+                    "h-8 w-8 p-0 relative",
                     (deptFilters.length > 0 || srvFilters.length > 0 || ageFilters.length > 0)
                       ? "bg-primary/10 text-primary hover:bg-primary/20"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -1001,7 +1002,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                             className={cn(
                               "px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer",
                               active
-                                ? "bg-primary text-primary-foreground border-primary font-semibold shadow-2xs"
+                                ? "bg-primary text-primary-foreground border-primary font-semibold"
                                 : "bg-muted/40 text-foreground/80 border-border/50 hover:bg-muted"
                             )}
                           >
@@ -1028,7 +1029,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                             className={cn(
                               "px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer",
                               active
-                                ? "bg-primary text-primary-foreground border-primary font-semibold shadow-2xs"
+                                ? "bg-primary text-primary-foreground border-primary font-semibold"
                                 : "bg-muted/40 text-foreground/80 border-border/50 hover:bg-muted"
                             )}
                           >
@@ -1049,7 +1050,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
               onClick={handleExport}
               disabled={isExporting}
               title="ייצוא תמונת לוח שנה"
-              className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 shrink-0 cursor-pointer"
+              className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 shrink-0"
             >
               {isExporting ? (
                 <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -1068,7 +1069,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                 size="sm"
                 onClick={onClose}
                 title="סגור לוח שנה"
-                className="h-8 w-8 p-0 rounded-xl text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer"
+                className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -1077,14 +1078,14 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
         </div>
 
         {/* ── Mobile-only Segmented View Switcher (Full Width & Clean) ── */}
-        <div className="grid grid-cols-2 sm:hidden bg-muted/60 p-1 rounded-xl border border-border/40 text-xs font-semibold">
+        <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full sm:hidden")}>
           <button
             onClick={() => setViewMode("week")}
             className={cn(
-              "py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer",
+              pageStyles.tab, "justify-center",
               viewMode === "week"
-                ? "bg-card text-foreground shadow-xs font-bold"
-                : "text-muted-foreground hover:text-foreground"
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive
             )}
           >
             <CalendarDays className="w-3.5 h-3.5" />
@@ -1093,10 +1094,10 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
           <button
             onClick={() => setViewMode("month")}
             className={cn(
-              "py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer",
+              pageStyles.tab, "justify-center",
               viewMode === "month"
-                ? "bg-card text-foreground shadow-xs font-bold"
-                : "text-muted-foreground hover:text-foreground"
+                ? pageStyles.tabActive
+                : pageStyles.tabInactive
             )}
           >
             <CalendarRange className="w-3.5 h-3.5" />

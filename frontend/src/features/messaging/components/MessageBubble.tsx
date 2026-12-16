@@ -165,7 +165,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           >
             <Popover>
               <PopoverTrigger asChild>
-                <button className="w-6.5 h-6.5 rounded-full bg-background border border-border/60 text-muted-foreground hover:text-foreground shadow-xs flex items-center justify-center">
+                <button className="w-6.5 h-6.5 rounded-full bg-background border border-border/60 text-muted-foreground hover:text-foreground flex items-center justify-center">
                   <MoreVertical className="w-3.5 h-3.5" />
                 </button>
               </PopoverTrigger>

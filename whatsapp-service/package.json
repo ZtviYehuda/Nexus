@@ -1,7 +1,7 @@
 {
-  "name": "pikud360-whatsapp-service",
+  "name": "nexus-whatsapp-service",
   "version": "1.0.0",
-  "description": "Headless WhatsApp Gateway for Pikud360",
+  "description": "Headless WhatsApp Gateway for Nexus",
   "main": "server.js",
   "type": "module",
   "scripts": {

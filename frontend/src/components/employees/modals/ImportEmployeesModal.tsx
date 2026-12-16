@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from "react";
-import * as XLSX from "xlsx";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +23,7 @@ import { cn, cleanUnitName, isValidIsraeliPhone, extractErrorMessage } from "@/l
 import apiClient from "@/config/api.client";
 import * as endpoints from "@/config/employees.endpoints";
 import { generateUniqueUsername } from "@/utils/usernameGenerator";
-import type { DepartmentNode, ServiceType, CreateEmployeePayload } from "@/types/employee.types";
+import type { DepartmentNode, ServiceType, CreateEmployeePayload, NewAccount } from "@/types/employee.types";
 
 interface ImportEmployeesModalProps {
   open: boolean;
@@ -122,7 +121,8 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
     setValidationErrors([]);
 
     try {
-      const data = await file.arrayBuffer();
+      // The Excel library is large; load it only when a file is actually imported
+      const [XLSX, data] = await Promise.all([import("xlsx"), file.arrayBuffer()]);
       const workbook = XLSX.read(data, { type: "array" });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
@@ -215,6 +215,18 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
     }
   };
 
+  const downloadCsv = (fileName: string, rows: string[][]) => {
+    // A leading apostrophe stops Excel from running a name that looks like a formula
+    const cell = (value: string) => `"${value.replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const content = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const downloadSampleTemplate = () => {
     const csvContent =
       "\uFEFF" +
@@ -244,6 +256,7 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
     let successCount = 0;
     let failCount = 0;
     const failErrors: string[] = [];
+    const newAccounts: string[][] = [];
 
     // Fetch existing employees to avoid duplicate usernames
     let existingUsernames: string[] = [];
@@ -314,7 +327,11 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
           username,
         };
 
-        await apiClient.post("/employees", payload);
+        const { data: res } = await apiClient.post("/employees", payload);
+        const account: NewAccount | undefined = (res?.data ?? res)?.account;
+        if (account) {
+          newAccounts.push([`${row.firstName} ${row.lastName}`, account.username, account.temporary_password]);
+        }
         successCount++;
       } catch (err: any) {
         failCount++;
@@ -325,6 +342,11 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
 
     setIsUploading(false);
     setUploadProgress(null);
+
+    if (newAccounts.length > 0) {
+      downloadCsv("פרטי_כניסה_למפקדים.csv", [["שם", "שם משתמש", "סיסמה זמנית"], ...newAccounts]);
+      toast.info("פרטי הכניסה של המפקדים החדשים ירדו בקובץ. לא ניתן להציג את הסיסמאות שוב.", { duration: 15000 });
+    }
 
     if (successCount > 0) {
       toast.success(`${successCount} שוטרים נוספו בהצלחה למערכת!`);
@@ -370,7 +392,7 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
               <button
                 type="button"
                 onClick={downloadSampleTemplate}
-                className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <Download className="w-3 h-3" />
                 הורד תבנית לדוגמה
@@ -517,7 +539,7 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={isUploading}
-            className="h-10 px-4 rounded-xl text-xs font-bold border-border/60 hover:bg-muted/50"
+            className="h-10 px-4 border-border/60 hover:bg-muted/50"
           >
             ביטול
           </Button>
@@ -525,7 +547,7 @@ export const ImportEmployeesModal: React.FC<ImportEmployeesModalProps> = ({
             type="button"
             onClick={handleUpload}
             disabled={parsedRows.length === 0 || isUploading}
-            className="h-10 px-5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 shadow-xs transition-all active:scale-95"
+            className="h-10 px-5 bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5"
           >
             {isUploading ? (
               <Loader2 className="w-4 h-4 animate-spin" />

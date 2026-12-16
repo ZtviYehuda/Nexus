@@ -1,5 +1,5 @@
 -- ============================================================================
--- Matzevet Database Schema - Default Seed Metadata
+-- Nexus Database Schema - Default Seed Metadata
 -- ============================================================================
 
 -- 1. Seed Organization Unit Tiers
@@ -117,165 +117,90 @@ END $$;
 
 
 -- ============================================================================
--- 9. Seed Default Tenant, Users, Roles and Organization Units Hierarchy
+-- 9. Default tenant, roles and organization units
+--
+-- The ids match the ones the application derives from its unit numbers
+-- (team 1001 -> 00000000-0000-0000-0000-000000001001), so employees can be added
+-- to any unit on a new database.
+--
+-- No user is created here. The backend creates the first 'admin' account from
+-- INITIAL_ADMIN_PASSWORD on the first login attempt, and forces a password change.
 -- ============================================================================
 DO $$
 DECLARE
-    tenant_uuid UUID := 'de305d54-75b4-431b-adb2-eb6b9e546013';
-    user_uuid UUID := 'user-uuid-123';
-    role_uuid UUID := 'role-uuid-123';
-    dept_type_id UUID;
-    sect_type_id UUID;
-    team_type_id UUID;
+    tenant_uuid UUID := '00000000-0000-0000-0000-000000000001';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
 BEGIN
-    -- Resolve Type IDs
-    SELECT id INTO dept_type_id FROM core.organization_unit_types WHERE name = 'Department';
-    SELECT id INTO sect_type_id FROM core.organization_unit_types WHERE name = 'Section';
-    SELECT id INTO team_type_id FROM core.organization_unit_types WHERE name = 'Team';
-
-    -- Ensure Default Tenant exists
     INSERT INTO core.tenants (id, name, code, is_active)
-    VALUES (tenant_uuid, 'מפקדת החבל', 'tenant_code_123', true)
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Ensure Default Admin User exists
-    INSERT INTO security.users (id, tenant_id, username, email, password_hash, is_active)
-    VALUES (user_uuid, tenant_uuid, 'admin', 'admin@matzevet.com', NULL, true)  -- password comes from BOOTSTRAP_ADMIN_PASSWORD
-    ON CONFLICT (username) DO NOTHING;
-
-    -- Ensure Admin Role exists
-    INSERT INTO security.roles (id, tenant_id, name, description)
-    VALUES (role_uuid, tenant_uuid, 'admin', 'System Administrator')
-    ON CONFLICT (tenant_id, name) DO NOTHING;
-
-    -- Link User to Role
-    INSERT INTO security.user_roles (user_id, role_id)
-    VALUES (user_uuid, role_uuid)
+    VALUES (tenant_uuid, 'Default Tenant', 'DEFAULT', true)
     ON CONFLICT DO NOTHING;
 
-    -- Assign all permissions to the admin role
+    INSERT INTO security.roles (id, tenant_id, name, description) VALUES
+        (role_uuid, tenant_uuid, 'ADMIN', 'System Administrator'),
+        (gen_random_uuid(), tenant_uuid, 'COMMANDER', 'Unit commander'),
+        (gen_random_uuid(), tenant_uuid, 'OFFICER', 'Officer')
+    ON CONFLICT (tenant_id, name) DO NOTHING;
+
     INSERT INTO security.role_permissions (role_id, permission_id, permission_scope_type)
     SELECT role_uuid, id, 'GLOBAL'
     FROM security.permissions
     ON CONFLICT DO NOTHING;
 
-    -- --- SEED DEPARTMENTS (מחלקות) ---
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('d0000000-0000-0000-0000-000000000001', tenant_uuid, NULL, dept_type_id, 'מחלקת טכנולוגיות', 'TECH_DEPT', 'מחלקת טכנולוגיות'),
-    ('d0000000-0000-0000-0000-000000000002', tenant_uuid, NULL, dept_type_id, 'מחלקת התעצמות', 'EMPOWERMENT_DEPT', 'מחלקת התעצמות'),
-    ('d0000000-0000-0000-0000-000000000003', tenant_uuid, NULL, dept_type_id, 'מחלקת מענה מבצעי', 'OPERATIONAL_RESPONSE_DEPT', 'מחלקת מענה מבצעי')
-    ON CONFLICT (code) DO NOTHING;
+    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, code, name, description)
+    SELECT u.id, tenant_uuid, u.parent_id, t.id, u.code, u.name, u.name
+    FROM (VALUES
+        ('00000000-0000-0000-0000-000000000001'::uuid, NULL, 'Department', 'ROOT', 'מטה הפיקוד'),
+        ('00000000-0000-0000-0000-000000000002'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Department', 'EMPOWERMENT_DEPT', 'מחלקת התעצמות'),
+        ('00000000-0000-0000-0000-000000000003'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Department', 'OPERATIONAL_RESPONSE_DEPT', 'מחלקת מענה מבצעי'),
+        ('00000000-0000-0000-0000-000000000101'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_OPS_CYBER_SECT', 'מדור הסייבר המבצעי'),
+        ('00000000-0000-0000-0000-000000000102'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_CYBER_SYS_SECT', 'מדור מערכות הסייבר'),
+        ('00000000-0000-0000-0000-000000000103'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'Section', 'TECH_SIGMA_SECT', 'מדור סיגמ"ה'),
+        ('00000000-0000-0000-0000-000000000201'::uuid, '00000000-0000-0000-0000-000000000002'::uuid, 'Section', 'EMP_STRAT_PLAN_SECT', 'מדור תכנון ייעודי ואסטרטגיה'),
+        ('00000000-0000-0000-0000-000000000202'::uuid, '00000000-0000-0000-0000-000000000002'::uuid, 'Section', 'EMP_OPS_DIR_SECT', 'מדור הכוונה מבצעית'),
+        ('00000000-0000-0000-0000-000000000301'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_FIELD_SECT', 'מדור שטח'),
+        ('00000000-0000-0000-0000-000000000302'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_NAT_UNITS_SECT', 'מדור יחידות ארציות'),
+        ('00000000-0000-0000-0000-000000000303'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_CONTROL_SECT', 'מדור שליטה מבצעית'),
+        ('00000000-0000-0000-0000-000000000304'::uuid, '00000000-0000-0000-0000-000000000003'::uuid, 'Section', 'OPS_NAT_CYBER_SECT', 'מדור סייבר ארצי'),
+        ('00000000-0000-0000-0000-000000001001'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1001', 'חוליית מו"פ'),
+        ('00000000-0000-0000-0000-000000001002'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1002', 'חוליית סייבר מבצעי'),
+        ('00000000-0000-0000-0000-000000001003'::uuid, '00000000-0000-0000-0000-000000000101'::uuid, 'Team', 'TEAM_1003', 'חוליית נגישות בסייבר'),
+        ('00000000-0000-0000-0000-000000001004'::uuid, '00000000-0000-0000-0000-000000000102'::uuid, 'Team', 'TEAM_1004', 'חוליית חברות תקשורת'),
+        ('00000000-0000-0000-0000-000000001005'::uuid, '00000000-0000-0000-0000-000000000102'::uuid, 'Team', 'TEAM_1005', 'חולייה פרויקטים ואמצעים'),
+        ('00000000-0000-0000-0000-000000001006'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1006', 'חוליית אמצעי קצה'),
+        ('00000000-0000-0000-0000-000000001007'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1007', 'חוליית סיוע מבצעי'),
+        ('00000000-0000-0000-0000-000000001008'::uuid, '00000000-0000-0000-0000-000000000103'::uuid, 'Team', 'TEAM_1008', 'חוליית מענים מהירים'),
+        ('00000000-0000-0000-0000-000000002001'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2001', 'חוליית תקציב'),
+        ('00000000-0000-0000-0000-000000002002'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2002', 'חוליית מערכה (אורית)'),
+        ('00000000-0000-0000-0000-000000002003'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2003', 'חוליית מערכה (רפאל)'),
+        ('00000000-0000-0000-0000-000000002004'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2004', 'חוליית נ"מ'),
+        ('00000000-0000-0000-0000-000000002005'::uuid, '00000000-0000-0000-0000-000000000201'::uuid, 'Team', 'TEAM_2005', 'חוליית קש"ח ושותפויות'),
+        ('00000000-0000-0000-0000-000000002006'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2006', 'חוליית הפקה ארצית'),
+        ('00000000-0000-0000-0000-000000002007'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2007', 'חוליית ב"ר'),
+        ('00000000-0000-0000-0000-000000002008'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2008', 'חוליית סייבר'),
+        ('00000000-0000-0000-0000-000000002009'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2009', 'חוליית מחת"ק'),
+        ('00000000-0000-0000-0000-000000002010'::uuid, '00000000-0000-0000-0000-000000000202'::uuid, 'Team', 'TEAM_2010', 'חוליית בקרות'),
+        ('00000000-0000-0000-0000-000000003001'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3001', 'חוליית מ"מ'),
+        ('00000000-0000-0000-0000-000000003002'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3002', 'חוליית ביטחון מידע וחסיונות'),
+        ('00000000-0000-0000-0000-000000003003'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3003', 'חוליית חות"ם'),
+        ('00000000-0000-0000-0000-000000003004'::uuid, '00000000-0000-0000-0000-000000000301'::uuid, 'Team', 'TEAM_3004', 'חוליית חוס"ם'),
+        ('00000000-0000-0000-0000-000000003005'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3005', 'חוליית סלע'),
+        ('00000000-0000-0000-0000-000000003006'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3006', 'חוליית שהם'),
+        ('00000000-0000-0000-0000-000000003007'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3007', 'חוליית רשויות'),
+        ('00000000-0000-0000-0000-000000003008'::uuid, '00000000-0000-0000-0000-000000000302'::uuid, 'Team', 'TEAM_3008', 'חוליית קיסר'),
+        ('00000000-0000-0000-0000-000000003009'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3009', 'חוליית 7100'),
+        ('00000000-0000-0000-0000-000000003010'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3010', 'חוליית 7103'),
+        ('00000000-0000-0000-0000-000000003011'::uuid, '00000000-0000-0000-0000-000000000303'::uuid, 'Team', 'TEAM_3011', 'חוליית משל"ט טכנו סיגינטי'),
+        ('00000000-0000-0000-0000-000000003012'::uuid, '00000000-0000-0000-0000-000000000304'::uuid, 'Team', 'TEAM_3012', 'חוליית מס"א'),
+        ('00000000-0000-0000-0000-000000003013'::uuid, '00000000-0000-0000-0000-000000000304'::uuid, 'Team', 'TEAM_3013', 'חוליית קריפטו')
+    ) AS u(id, parent_id, type_name, code, name)
+    JOIN core.organization_unit_types t ON t.name = u.type_name
+    ORDER BY u.id
+    ON CONFLICT DO NOTHING;
 
-    -- --- SEED SECTIONS (מדורים) ---
-    -- Under Tech Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000001', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור הסייבר המבצעי', 'TECH_OPS_CYBER_SECT', 'מדור הסייבר המבצעי'),
-    ('s0000000-0000-0000-0000-000000000002', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור מערכות הסייבר', 'TECH_CYBER_SYS_SECT', 'מדור מערכות הסייבר'),
-    ('s0000000-0000-0000-0000-000000000003', tenant_uuid, 'd0000000-0000-0000-0000-000000000001', sect_type_id, 'מדור סיגמ"ה', 'TECH_SIGMA_SECT', 'מדור סיגמ"ה')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Empowerment Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000005', tenant_uuid, 'd0000000-0000-0000-0000-000000000002', sect_type_id, 'מדור הכוונה מבצעית', 'EMP_OPS_DIR_SECT', 'מדור הכוונה מבצעית'),
-    ('s0000000-0000-0000-0000-000000000004', tenant_uuid, 'd0000000-0000-0000-0000-000000000002', sect_type_id, 'מדור תכנון ייעודי ואסטרטגיה', 'EMP_STRAT_PLAN_SECT', 'מדור תכנון ייעודי ואסטרטגיה')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Operational Response Department
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('s0000000-0000-0000-0000-000000000006', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור שטח', 'OPS_FIELD_SECT', 'מדור שטח'),
-    ('s0000000-0000-0000-0000-000000000007', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור יחידות ארציות', 'OPS_NAT_UNITS_SECT', 'מדור יחידות ארציות'),
-    ('s0000000-0000-0000-0000-000000000008', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור שליטה מבצעית', 'OPS_CONTROL_SECT', 'מדור שליטה מבצעית'),
-    ('s0000000-0000-0000-0000-000000000009', tenant_uuid, 'd0000000-0000-0000-0000-000000000003', sect_type_id, 'מדור סייבר ארצי', 'OPS_NAT_CYBER_SECT', 'מדור סייבר ארצי')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- --- SEED TEAMS (חוליות) ---
-    -- Under Section 1 (מדור הסייבר המבצעי)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000001', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית מו"פ', 'CYBER_RD_TEAM', 'חוליית מו"פ'),
-    ('t0000000-0000-0000-0000-000000000002', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית סייבר מבצעי', 'CYBER_OPS_TEAM', 'חוליית סייבר מבצעי'),
-    ('t0000000-0000-0000-0000-000000000003', tenant_uuid, 's0000000-0000-0000-0000-000000000001', team_type_id, 'חוליית נגישות בסייבר', 'CYBER_ACCESS_TEAM', 'חוליית נגישות בסייבר')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 2 (מדור מערכות הסייבר)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000004', tenant_uuid, 's0000000-0000-0000-0000-000000000002', team_type_id, 'חוליית חברות תקשורת', 'SYS_TELECOM_TEAM', 'חוליית חברות תקשורת'),
-    ('t0000000-0000-0000-0000-000000000005', tenant_uuid, 's0000000-0000-0000-0000-000000000002', team_type_id, 'חולייה פרויקטים ואמצעים', 'SYS_PROJ_MEANS_TEAM', 'חולייה פרויקטים ואמצעים')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 3 (מדור סיגמ"ה)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000006', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית אמצעי קצה', 'SIGMA_ENDPOINTS_TEAM', 'חוליית אמצעי קצה'),
-    ('t0000000-0000-0000-0000-000000000007', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית סיוע מבצעי', 'SIGMA_OPS_ASSIST_TEAM', 'חוליית סיוע מבצעי'),
-    ('t0000000-0000-0000-0000-000000000008', tenant_uuid, 's0000000-0000-0000-0000-000000000003', team_type_id, 'חוליית מענים מהירים', 'SIGMA_FAST_RESP_TEAM', 'חוליית מענים מהירים')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 4 (מדור תכנון ייעודי ואסטרטגיה)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000009', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית תקציב', 'STRAT_BUDGET_TEAM', 'חוליית תקציב'),
-    ('t0000000-0000-0000-0000-000000000011', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית מערכה (אורית)', 'STRAT_CAMP_ORIT_TEAM', 'חוליית מערכה (אורית)'),
-    ('t0000000-0000-0000-0000-000000000012', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית מערכה (רפאל)', 'STRAT_CAMP_RAFAEL_TEAM', 'חוליית מערכה (רפאל)'),
-    ('t0000000-0000-0000-0000-000000000013', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית נ"מ', 'STRAT_NM_TEAM', 'חוליית נ"מ'),
-    ('t0000000-0000-0000-0000-000000000414', tenant_uuid, 's0000000-0000-0000-0000-000000000004', team_type_id, 'חוליית קש"ח ושותפויות', 'STRAT_COOP_TEAM', 'חוליית קש"ח ושותפויות')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 5 (מדור הכוונה מבצעית)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000014', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית הפקה ארצית', 'DIR_NAT_PROD_TEAM', 'חוליית הפקה ארצית'),
-    ('t0000000-0000-0000-0000-000000000015', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית ב"ר', 'DIR_BR_TEAM', 'חוליית ב"ר'),
-    ('t0000000-0000-0000-0000-000000000016', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית סייבר', 'DIR_CYBER_TEAM', 'חוליית סייבר'),
-    ('t0000000-0000-0000-0000-000000000017', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית מחת"ק', 'DIR_MACHTAK_TEAM', 'חוליית מחת"ק'),
-    ('t0000000-0000-0000-0000-000000000018', tenant_uuid, 's0000000-0000-0000-0000-000000000005', team_type_id, 'חוליית בקרות', 'DIR_CONTROLS_TEAM', 'חוליית בקרות')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 6 (מדור שטח)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000019', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית מ"מ', 'FIELD_MM_TEAM', 'חוליית מ"מ'),
-    ('t0000000-0000-0000-0000-000000000020', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית ביטחון מידע וחסיונות', 'FIELD_INFO_SEC_TEAM', 'חוליית ביטחון מידע וחסיונות'),
-    ('t0000000-0000-0000-0000-000000000021', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית חות"ם', 'FIELD_CHOTAM_TEAM', 'חוליית חות"ם'),
-    ('t0000000-0000-0000-0000-000000000022', tenant_uuid, 's0000000-0000-0000-0000-000000000006', team_type_id, 'חוליית חוס"ם', 'FIELD_CHOSAM_TEAM', 'חוליית חוס"ם')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 7 (מדור יחידות ארציות)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000023', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית סלע', 'NAT_SELA_TEAM', 'חוליית סלע'),
-    ('t0000000-0000-0000-0000-000000000024', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית שהם', 'NAT_SHOHAM_TEAM', 'חוליית שהם'),
-    ('t0000000-0000-0000-0000-000000000025', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית רשויות', 'NAT_AUTH_TEAM', 'חוליית רשויות'),
-    ('t0000000-0000-0000-0000-000000000026', tenant_uuid, 's0000000-0000-0000-0000-000000000007', team_type_id, 'חוליית קיסר', 'NAT_KEISAR_TEAM', 'חוליית קיסר')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 8 (מדור שליטה מבצעית)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000027', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית 7100', 'CTRL_TEAM_7100', 'חוליית 7100'),
-    ('t0000000-0000-0000-0000-000000000028', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית 7103', 'CTRL_TEAM_7103', 'חוליית 7103'),
-    ('t0000000-0000-0000-0000-000000000029', tenant_uuid, 's0000000-0000-0000-0000-000000000008', team_type_id, 'חוליית משל"ט טכנו סיגינטי', 'CTRL_SIGINT_TEAM', 'חוליית משל"ט טכנו סיגינטי')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Under Section 9 (מדור סייבר ארצי)
-    INSERT INTO core.organization_units (id, tenant_id, parent_id, type_id, name, code, description) VALUES
-    ('t0000000-0000-0000-0000-000000000030', tenant_uuid, 's0000000-0000-0000-0000-000000000009', team_type_id, 'חוליית מס"א', 'NAT_CYBER_MASA_TEAM', 'חוליית מס"א'),
-    ('t0000000-0000-0000-0000-000000000031', tenant_uuid, 's0000000-0000-0000-0000-000000000009', team_type_id, 'חוליית קריפטו', 'NAT_CYBER_CRYPTO_TEAM', 'חוליית קריפטו')
-    ON CONFLICT (code) DO NOTHING;
-
-    -- Give user explicit organization access permission mappings (inheritable)
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000001') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000001', 'ADMIN', true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000002') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000002', 'ADMIN', true);
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM security.user_organization_access WHERE user_id = user_uuid AND organization_unit_id = 'd0000000-0000-0000-0000-000000000003') THEN
-        INSERT INTO security.user_organization_access (user_id, organization_unit_id, access_type, is_inheritable) VALUES
-        (user_uuid, 'd0000000-0000-0000-0000-000000000003', 'ADMIN', true);
-    END IF;
-
-    -- Ensure schedule settings exist for each seeded unit
     INSERT INTO workforce.schedule_settings (id, tenant_id, organization_unit_id, scheduling_mode)
     SELECT gen_random_uuid(), tenant_id, id, 'DIRECT_STATUS'
     FROM core.organization_units
     ON CONFLICT (organization_unit_id) DO NOTHING;
-
 END $$;
 
 
@@ -285,7 +210,7 @@ END $$;
 DO $$
 DECLARE
     admin_group_id UUID;
-    role_uuid UUID := 'role-uuid-123';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
 BEGIN
     -- Create System Administration permission group
     INSERT INTO security.permission_groups (name, description) VALUES
@@ -360,8 +285,8 @@ ON CONFLICT (key) DO NOTHING;
 DO $$
 DECLARE
     analytics_group_id UUID;
-    role_uuid UUID := 'role-uuid-123';
-    tenant_uuid UUID := 'de305d54-75b4-431b-adb2-eb6b9e546013';
+    role_uuid UUID := '00000000-0000-0000-0000-0000000000a1';
+    tenant_uuid UUID := '00000000-0000-0000-0000-000000000001';
 BEGIN
     -- Create Analytics permission group
     INSERT INTO security.permission_groups (name, description) VALUES
@@ -401,4 +326,3 @@ BEGIN
     ON CONFLICT (code) DO NOTHING;
 
 END $$;
-

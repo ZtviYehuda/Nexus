@@ -162,7 +162,7 @@ export function BiometricSettings() {
         <Button
           onClick={handleRegister}
           disabled={isRegistering}
-          className="h-10 rounded-xl bg-primary hover:bg-primary/90 font-black text-sm gap-2"
+          className="h-10 bg-primary hover:bg-primary/90 gap-2"
         >
           {isRegistering ? (
             <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full" />
@@ -191,7 +191,7 @@ export function BiometricSettings() {
           <Button
             onClick={handleRegister}
             disabled={isRegistering}
-            className="h-11 rounded-xl bg-primary hover:bg-primary/90 font-black text-sm gap-2"
+            className="h-10 bg-primary hover:bg-primary/90 gap-2"
           >
             {isRegistering ? (
               <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full" />
@@ -258,7 +258,7 @@ export function BiometricSettings() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleSaveEdit(credential.id)}
-                          className="h-8 w-8 p-0 rounded-lg hover:bg-emerald-500/10 hover:text-emerald-600"
+                          className="h-8 w-8 p-0 hover:bg-emerald-500/10 hover:text-emerald-600"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                         </Button>
@@ -266,7 +266,7 @@ export function BiometricSettings() {
                           size="sm"
                           variant="ghost"
                           onClick={handleCancelEdit}
-                          className="h-8 w-8 p-0 rounded-lg hover:bg-muted"
+                          className="h-8 w-8 p-0 hover:bg-muted"
                         >
                           ✕
                         </Button>
@@ -277,7 +277,7 @@ export function BiometricSettings() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleStartEdit(credential)}
-                          className="h-8 w-8 p-0 rounded-lg hover:bg-blue-500/10 hover:text-blue-600"
+                          className="h-8 w-8 p-0 hover:bg-blue-500/10 hover:text-blue-600"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
@@ -285,7 +285,7 @@ export function BiometricSettings() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDelete(credential.id)}
-                          className="h-8 w-8 p-0 rounded-lg hover:bg-red-500/10 hover:text-red-600"
+                          className="h-8 w-8 p-0 hover:bg-red-500/10 hover:text-red-600"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>

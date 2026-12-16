@@ -40,28 +40,28 @@ export const DateHeader: React.FC<{ className?: string }> = ({ className }) => {
           <PopoverTrigger asChild>
             <button
               className={cn(
-                "group flex items-center gap-2 px-3 py-1.5 rounded-xl transition-all select-none cursor-pointer outline-none",
+                "group flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-all select-none cursor-pointer outline-none",
                 "text-foreground hover:bg-muted/60 dark:hover:bg-slate-800/60 active:scale-95",
                 isPending && "opacity-50"
               )}
             >
               <CalendarIcon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
               
-              <div className="flex items-center text-sm tracking-tight font-medium">
+              <div className="flex items-center text-[13px] font-medium">
                 {/* Day name */}
-                <span className="font-semibold text-foreground">
+                <span className="text-foreground">
                   {format(selectedDate, "EEEE", { locale: he })}
                 </span>
                 <span className="text-muted-foreground/30 font-bold mx-1.5">•</span>
                 
                 {/* Date numbers */}
-                <span className="font-bold tabular-nums text-foreground">
+                <span className="tabular-nums text-foreground">
                   {format(selectedDate, "dd/MM/yy")}
                 </span>
               </div>
 
               {holiday && (
-                <span className="inline-flex items-center gap-1.5 mr-1.5 text-amber-600 dark:text-amber-400 text-xs font-semibold shrink-0">
+                <span className="inline-flex items-center gap-1.5 mr-1.5 text-amber-600 dark:text-amber-400 text-xs font-medium shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   {holiday}
                 </span>
@@ -69,8 +69,8 @@ export const DateHeader: React.FC<{ className?: string }> = ({ className }) => {
 
               {/* "Today" indicator - clean and border-free */}
               {isToday && !holiday && (
-                <span className="inline-flex items-center gap-1.5 mr-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-semibold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 mr-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-medium shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   היום
                 </span>
               )}
@@ -94,7 +94,7 @@ export const DateHeader: React.FC<{ className?: string }> = ({ className }) => {
                 <button
                   type="button"
                   onClick={() => { handleToday(); setCalendarOpen(false); }}
-                  className="text-primary font-bold hover:underline cursor-pointer"
+                  className="text-primary font-semibold hover:underline cursor-pointer"
                 >
                   חזרה להיום
                 </button>

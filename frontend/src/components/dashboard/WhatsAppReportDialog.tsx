@@ -1,3 +1,4 @@
+import { pageStyles } from "@/components/layout/PageLayout";
 import { useState, useMemo, useEffect } from "react";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
@@ -146,14 +147,14 @@ export const WhatsAppReportDialog = ({
             <span className="text-[10px] font-black text-muted-foreground/70 uppercase tracking-widest pr-0.5">
               היקף הדוח
             </span>
-            <div className="flex bg-muted/50 rounded-xl p-1 gap-1">
+            <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full")}>
               <button
                 onClick={() => setIsFullMode(false)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[13px] font-black transition-all",
+                  pageStyles.tab, "justify-center",
                   !isFullMode
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
                 <FilterX className="w-3.5 h-3.5" />
@@ -163,10 +164,10 @@ export const WhatsAppReportDialog = ({
               <button
                 onClick={() => setIsFullMode(true)}
                 className={cn(
-                  "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[13px] font-black transition-all",
+                  pageStyles.tab, "justify-center",
                   isFullMode
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? pageStyles.tabActive
+                    : pageStyles.tabInactive,
                 )}
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
@@ -216,7 +217,7 @@ export const WhatsAppReportDialog = ({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="text-[11px] font-bold text-muted-foreground/50 hover:text-muted-foreground transition-colors py-1 text-center"
+            className="text-[11px] font-semibold text-muted-foreground/50 hover:text-muted-foreground transition-colors py-1 text-center"
           >
             ביטול
           </button>

@@ -241,7 +241,7 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "settings_security",
-    selector: "#security-tab, #mobile-security-tab",
+    selector: "#security-tab",
     path: "/settings?tab=security",
     title: "אבטחה וסיסמה",
     content:
@@ -1207,7 +1207,6 @@ export function GlobalAiSupport() {
     }
   };
 
-  const isSettingsPage = location.pathname === "/settings";
   const isMessagesTab =
     (location.pathname === "/messaging" || location.pathname === "/feedback") &&
     (new URLSearchParams(location.search).get("tab") === "messages" ||
@@ -1302,8 +1301,8 @@ export function GlobalAiSupport() {
               }
             }}
             className={cn(
-              "global-ai-support-btn fixed left-6 z-[100] flex flex-col items-center gap-2",
-              isSettingsPage ? "bottom-28 sm:bottom-14" : "bottom-14",
+              "global-ai-support-btn fixed left-4 lg:left-5 z-[80] flex flex-col items-center gap-2",
+              "bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6",
               (isMessagesTab ||
                 (isOpen && !isMinimized) ||
                 (currentTourIndex >= 0 &&
@@ -1322,7 +1321,7 @@ export function GlobalAiSupport() {
                     setHasMoved(false);
                     setResetKey((k) => k + 1);
                   }}
-                  className="w-8 h-8 bg-white dark:bg-slate-800 text-primary rounded-full shadow-lg flex items-center justify-center border border-border/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors pointer-events-auto"
+                  className="w-8 h-8 bg-white dark:bg-slate-800 text-primary rounded-full flex items-center justify-center border border-border/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors pointer-events-auto"
                   title="החזר למקום מקורי"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -1349,7 +1348,7 @@ export function GlobalAiSupport() {
                       setShowQuickMenu(false);
                       openChat();
                     }}
-                    className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 shadow-2xl hover:bg-slate-900 dark:hover:bg-slate-800 hover:border-blue-500/60 transition-all group text-right active:scale-[0.98]"
+                    className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 hover:bg-slate-900 dark:hover:bg-slate-800 hover:border-blue-500/60 transition-all group text-right active:scale-[0.98]"
                   >
                     <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-500 group-hover:bg-blue-500 group-hover:text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-all">
                       <Users className="w-4 h-4" />
@@ -1374,7 +1373,7 @@ export function GlobalAiSupport() {
                       setIsOpen(true);
                       setIsMinimized(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 shadow-2xl hover:bg-slate-900 dark:hover:bg-slate-800 hover:border-amber-500/60 transition-all group text-right active:scale-[0.98]"
+                    className="flex items-center gap-3 w-full px-3.5 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-750 hover:bg-slate-900 dark:hover:bg-slate-800 hover:border-amber-500/60 transition-all group text-right active:scale-[0.98]"
                   >
                     <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 group-hover:bg-amber-500 group-hover:text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-all">
                       <MessageSquare className="w-4 h-4" />
@@ -1407,7 +1406,7 @@ export function GlobalAiSupport() {
                 }
               }}
               className={cn(
-                "w-14 h-14 rounded-full text-primary-foreground shadow-2xl flex items-center justify-center cursor-grab active:cursor-grabbing pointer-events-auto transition-colors",
+                "w-11 h-11 rounded-full text-primary-foreground flex items-center justify-center cursor-grab active:cursor-grabbing pointer-events-auto transition-colors",
                 showQuickMenu ? "bg-slate-700 dark:bg-slate-600" : "bg-primary",
               )}
               title="גרור לקצה המסך כדי להסתיר"
@@ -1416,7 +1415,7 @@ export function GlobalAiSupport() {
                 animate={{ rotate: showQuickMenu ? 45 : 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 25 }}
               >
-                <HelpCircle className="w-6 h-6" />
+                <HelpCircle className="w-5 h-5" />
               </motion.div>
             </motion.button>
           </motion.div>
@@ -1483,7 +1482,7 @@ export function GlobalAiSupport() {
                               setShowHistory(!showHistory);
                               setShowSettingsMenu(false);
                             }}
-                            className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded-xl transition-colors text-right w-full"
+                            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/50 rounded-xl transition-colors text-right w-full"
                           >
                             <History className="w-4 h-4 text-slate-400" />
                             <span>
@@ -1492,7 +1491,7 @@ export function GlobalAiSupport() {
                           </button>
                           <button
                             onClick={handleResetChat}
-                            className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors text-right w-full"
+                            className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-colors text-right w-full"
                           >
                             <Trash2 className="w-4 h-4" />
                             <span>איפוס שיחה</span>
@@ -1519,7 +1518,7 @@ export function GlobalAiSupport() {
                       </h4>
                       <button
                         onClick={() => setShowHistory(false)}
-                        className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-1 rounded-lg"
+                        className="text-[10px] font-semibold text-primary bg-primary/10 px-2 py-1 rounded-lg"
                       >
                         חזור לצ'אט
                       </button>
@@ -1569,7 +1568,7 @@ export function GlobalAiSupport() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="mr-8 ml-0 self-start rounded-xl border-emerald-200 text-emerald-600 font-black text-[11px] h-9 gap-2 hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                            className="mr-8 ml-0 self-start border-emerald-200 text-emerald-600 h-9 gap-2 hover:bg-emerald-50 dark:hover:bg-emerald-950"
                             onClick={() => handleAction(msg.action!.stepId)}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1583,7 +1582,7 @@ export function GlobalAiSupport() {
                                 key={idx}
                                 variant="outline"
                                 size="sm"
-                                className="rounded-xl border-primary/20 text-primary font-black text-[11px] h-9 justify-start gap-2 hover:bg-primary/10 dark:hover:bg-primary/20"
+                                className="border-primary/20 text-primary h-9 justify-start gap-2 hover:bg-primary/10 dark:hover:bg-primary/20"
                                 onClick={() => handleAction(s.stepId)}
                               >
                                 <HelpCircle className="w-3.5 h-3.5" />
@@ -1613,7 +1612,7 @@ export function GlobalAiSupport() {
                   />
                   <button
                     type="submit"
-                    className="w-10 h-10 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-xl flex items-center justify-center shadow-sm transition-all"
+                    className="w-10 h-10 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-xl flex items-center justify-center transition-all"
                   >
                     <Send className="w-4 h-4 transform rotate-180" />
                   </button>

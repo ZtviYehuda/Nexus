@@ -9,7 +9,7 @@ interface AuthContextType {
   error: string | null;
   login: (username: string, password: string) => Promise<boolean>;
   logout: (hard?: boolean) => void;
-  changePassword: (newPassword: string) => Promise<boolean>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
 }
 

@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="absolute w-[400px] h-[400px] rounded-full bg-blue-500/10 dark:bg-blue-600/15 blur-3xl pointer-events-none -z-10" />
 
           <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center gap-6">
-            {/* Clean Matzevet Shield Emblem (No spinning light artifacts) */}
+            {/* Clean Nexus Shield Emblem (No spinning light artifacts) */}
             <div className="relative flex items-center justify-center p-2">
               <img
                 src="/logo_unit.png"
@@ -74,7 +74,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <Button
                 size="lg"
                 onClick={() => window.location.reload()}
-                className="bg-blue-600 hover:bg-blue-700 text-white h-11 px-6 rounded-xl font-bold transition-all shadow-md gap-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-6 gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 רענן ונסה שוב
@@ -87,7 +87,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   localStorage.clear();
                   window.location.href = "/login";
                 }}
-                className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 h-11 px-6 rounded-xl font-bold transition-all gap-2"
+                className="border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 h-10 px-6 gap-2"
               >
                 <Home className="w-4 h-4" />
                 חזרה להתחברות

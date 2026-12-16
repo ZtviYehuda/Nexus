@@ -15,6 +15,7 @@ const sanitizeId = (id: number | string) => {
 export const getEmployeeByIdEndpoint = (id: number | string) => `/employees/${sanitizeId(id)}`;
 export const updateEmployeeEndpoint = (id: number | string) => `/employees/${sanitizeId(id)}`;
 export const deleteEmployeeEndpoint = (id: number | string) => `/employees/${sanitizeId(id)}`;
+export const employeeDeletionRequestEndpoint = (id: number | string) => `/employees/${sanitizeId(id)}/deletion-request`;
 export const markBirthdaySentEndpoint = (id: number | string) =>
   `/employees/${sanitizeId(id)}/birthday-sent`;
 export const EMPLOYEES_PREFERENCES_ENDPOINT = "/employees/preferences";

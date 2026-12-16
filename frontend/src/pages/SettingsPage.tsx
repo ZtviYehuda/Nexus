@@ -5,17 +5,11 @@ import { useTheme } from "@/context/ThemeContext";
 import apiClient from "@/config/api.client";
 import { toast } from "sonner";
 import {
-  User,
-  Settings as SettingsIcon,
-  Palette,
-  ShieldCheck,
-  Bell,
   AlertTriangle,
   Save,
   Trash2,
-  Briefcase,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { PageTab, PageTabs, pageStyles } from "@/components/layout/PageLayout";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import {
   Dialog,
@@ -376,7 +370,7 @@ export default function SettingsPage() {
   };
 
   const handleResetImpersonatedPassword = async () => {
-    if (!confirm("האם אתה בטוח שברצונך לאפס את סיסמת המשתמש לסיסמה זמנית?")) {
+    if (!confirm("לאפס את סיסמת המשתמש? תיווצר סיסמה זמנית שתוצג פעם אחת בלבד, והמשתמש יידרש להחליף אותה.")) {
       return;
     }
 
@@ -386,10 +380,19 @@ export default function SettingsPage() {
         "/auth/reset-impersonated-password",
       );
       if (response.data?.success || response.status === 200) {
-        const tempPassword = response.data?.temporary_password;
-        toast.success(response.data?.message || "הסיסמה אופסה בהצלחה", {
-          description: tempPassword ? `סיסמה זמנית: ${tempPassword}` : undefined,
-          duration: 60000,
+        const temporaryPassword: string = response.data.temporary_password;
+        // Shown only once, so it stays on screen until dismissed
+        toast.success(response.data.message, {
+          description: temporaryPassword,
+          duration: Infinity,
+          closeButton: true,
+          action: {
+            label: "העתק",
+            onClick: (event) => {
+              event.preventDefault();
+              navigator.clipboard?.writeText(temporaryPassword);
+            },
+          },
         });
       } else {
         toast.error(response.data?.message || "שגיאה באיפוס הסיסמה");
@@ -417,19 +420,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-full pb-20">
-      <div className="hidden sm:block pt-6 pb-4 shrink-0 transition-all px-4 sm:px-6">
-        <PageHeader
-          icon={SettingsIcon}
-          title="הגדרות מערכת"
-          className="mb-0"
-          hideMobile={true}
-        />
-      </div>
-
-      <div className="flex-1 min-h-0 flex flex-col">
-        {/* Desktop Horizontal Navigation (Replaces Sidebar on Desktop) */}
-        <div className="hidden lg:flex items-center gap-1 border-b border-border sticky top-[-35px] bg-background/95 backdrop-blur z-50 pb-0 overflow-x-auto no-scrollbar pt-2 px-4">
+    <div className={cn(pageStyles.root, "min-h-full")}>
+      <div className="flex-1 min-h-0 flex flex-col gap-4">
+        {/* Tab navigation — shared segmented tab style, scrolls sideways on phones */}
+        <div className={pageStyles.toolbar}>
+        <PageTabs>
           {!user?.is_temp_commander && (
             <TabItem
               id="profile-tab"
@@ -476,10 +471,11 @@ export default function SettingsPage() {
               onClick={() => handleTabChange("notifications")}
             />
           )}
+        </PageTabs>
         </div>
 
         {/* Content Area */}
-        <div className="min-w-0 mt-3 sm:mt-8 pb-24 lg:pb-8">
+        <div className="min-w-0 pb-4 lg:pb-8">
           {activeTab === "profile" && !user?.is_temp_commander && (
             <ProfileSettings
               user={user}
@@ -570,50 +566,6 @@ export default function SettingsPage() {
           )}
         </div>
 
-        {/* Mobile Bottom Navigation Bar - Standard Fixed */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex justify-around items-center h-16 px-1 safe-area-bottom overflow-x-auto no-scrollbar">
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              id="mobile-profile-tab"
-              label="פרופיל"
-              icon={User}
-              active={activeTab === "profile"}
-              onClick={() => handleTabChange("profile")}
-            />
-          )}
-          {canManageStatuses && (
-            <MobileBottomNavLink
-              id="mobile-statuses-tab"
-              label="סטטוסים"
-              icon={Briefcase}
-              active={activeTab === "statuses"}
-              onClick={() => handleTabChange("statuses")}
-            />
-          )}
-          <MobileBottomNavLink
-            label="תצוגה"
-            icon={Palette}
-            active={activeTab === "appearance"}
-            onClick={() => handleTabChange("appearance")}
-          />
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              id="mobile-security-tab"
-              label="אבטחה"
-              icon={ShieldCheck}
-              active={activeTab === "security"}
-              onClick={() => handleTabChange("security")}
-            />
-          )}
-          {!user?.is_temp_commander && (
-            <MobileBottomNavLink
-              label="התראות"
-              icon={Bell}
-              active={activeTab === "notifications"}
-              onClick={() => handleTabChange("notifications")}
-            />
-          )}
-        </div>
         {/* Unsaved Changes Confirmation Modal */}
         <Dialog
           open={showUnsavedPrompt}
@@ -644,7 +596,7 @@ export default function SettingsPage() {
 
             <div className="p-6 space-y-3">
               <Button
-                className="w-full h-12 text-sm font-black rounded-xl gap-2 shadow-sm"
+                className="w-full h-10 gap-2"
                 onClick={async () => {
                   setShowUnsavedModal(false);
                   await handleSaveProfile();
@@ -656,7 +608,7 @@ export default function SettingsPage() {
 
               <Button
                 variant="destructive"
-                className="w-full h-12 text-sm font-black rounded-xl gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                className="w-full h-10 gap-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20"
                 onClick={() => {
                   setIsDirty(false);
                   localStorage.removeItem(draftKey);
@@ -701,7 +653,7 @@ export default function SettingsPage() {
 
               <Button
                 variant="ghost"
-                className="w-full h-11 text-sm font-bold rounded-xl text-muted-foreground hover:text-foreground"
+                className="w-full h-10 text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setShowUnsavedModal(false);
                   if (blocker.state === "blocked") {
@@ -719,69 +671,12 @@ export default function SettingsPage() {
   );
 }
 
-function MobileBottomNavLink({
-  id,
-  label,
-  icon: Icon,
-  active,
-  onClick,
-}: {
-  id?: string;
-  label: string;
-  icon: any;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      <div
-        className={`p-1.5 rounded-xl transition-all ${active ? "bg-primary/10" : "bg-transparent"}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <span className="text-[10px] font-bold">{label}</span>
-      {active && (
-        <span className="absolute bottom-0 w-8 h-1 bg-primary rounded-t-full " />
-      )}
-    </button>
-  );
-}
-
-function TabItem({
-  id,
-  label,
-  active,
-  onClick,
-  className,
-}: {
+function TabItem(props: {
   id?: string;
   label: string;
   active: boolean;
   onClick: () => void;
   className?: string;
 }) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={cn(
-        "relative px-4 py-2.5 rounded-lg transition-all font-bold text-sm whitespace-nowrap",
-        active
-          ? "text-primary bg-primary/10"
-          : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-        className,
-      )}
-    >
-      {label}
-      {active && (
-        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full mx-2" />
-      )}
-    </button>
-  );
+  return <PageTab {...props} />;
 }

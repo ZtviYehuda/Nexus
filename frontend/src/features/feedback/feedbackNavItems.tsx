@@ -1,15 +1,8 @@
+import { PageTab } from "@/components/layout/PageLayout";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 
-export function TabItem({
-  id,
-  label,
-  active,
-  onClick,
-  className,
-  badge,
-  icon: Icon,
-}: {
+export function TabItem(props: {
   id?: string;
   label: string;
   active: boolean;
@@ -18,82 +11,7 @@ export function TabItem({
   badge?: number;
   icon?: any;
 }) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={cn(
-        "relative flex items-center gap-2 h-9 px-3.5 rounded-xl transition-all font-semibold text-xs whitespace-nowrap shrink-0 select-none cursor-pointer",
-        active
-          ? "bg-card text-foreground font-bold shadow-xs border border-border/60"
-          : "text-muted-foreground hover:text-foreground hover:bg-background/50",
-        className,
-      )}
-    >
-      {Icon && (
-        <Icon
-          className={cn(
-            "w-4 h-4 shrink-0 transition-colors",
-            active ? "text-primary" : "text-muted-foreground",
-          )}
-        />
-      )}
-      <span className={cn(active && "font-bold text-foreground")}>{label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span
-          className={cn(
-            "text-[10px] font-black h-4 min-w-[16px] px-1.5 rounded-full flex items-center justify-center leading-none",
-            active
-              ? "bg-primary/10 text-primary"
-              : "bg-destructive text-destructive-foreground",
-          )}
-        >
-          {badge}
-        </span>
-      )}
-    </button>
-  );
-}
-
-export function MobileBottomNavLink({
-  id,
-  label,
-  icon: Icon,
-  active,
-  onClick,
-  badge,
-}: {
-  id?: string;
-  label: string;
-  icon: any;
-  active: boolean;
-  onClick: () => void;
-  badge?: number;
-}) {
-  return (
-    <button
-      id={id}
-      onClick={onClick}
-      className={`relative flex flex-col items-center justify-center w-full h-full space-y-1 ${
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      <div
-        className={`p-1.5 rounded-xl transition-all ${active ? "bg-primary/10" : "bg-transparent"}`}
-      >
-        <Icon className="w-5 h-5" />
-      </div>
-      <span className="text-[10px] font-bold">{label}</span>
-      {badge !== undefined && badge > 0 && (
-        <span className="absolute top-1 right-[calc(50%-18px)] bg-destructive text-destructive-foreground text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm animate-pulse">
-          {badge}
-        </span>
-      )}
-      {active && (
-        <span className="absolute bottom-0 w-8 h-1 bg-primary rounded-t-full " />
-      )}
-    </button>
-  );
+  return <PageTab {...props} />;
 }
 
 export function StatItem({

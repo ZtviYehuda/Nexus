@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.api.v1.health import START_TIME
 from app.modules.feedback.routes import DEFAULT_UPDATES
 
-logger = logging.getLogger("matzevet.modules.support.routes")
+logger = logging.getLogger("nexus.modules.support.routes")
 
 
 def _is_admin_or_support_authorized():
@@ -143,6 +143,14 @@ def get_support_dashboard():
     except Exception as e:
         logger.error(f"Error reading dashboard metrics from db: {e}", exc_info=True)
 
+    # Commanders' requests to delete an employee, waiting for approval
+    pending_deletion_requests_count = 0
+    try:
+        from app.modules.workforce import deletion_requests
+        pending_deletion_requests_count = deletion_requests.pending_count()
+    except Exception as e:
+        logger.warning(f"Could not count deletion requests: {e}")
+
     # Compile verified dashboard response
     data = {
         "system_status": "healthy" if (db_healthy and open_incidents_count == 0) else ("warning" if open_incidents_count > 0 else "degraded"),
@@ -157,7 +165,8 @@ def get_support_dashboard():
         },
         "open_incidents_count": open_incidents_count,
         "recent_incidents": recent_incidents,
-        "open_tickets_count": open_tickets_count,
+        "open_tickets_count": open_tickets_count + pending_deletion_requests_count,
+        "pending_deletion_requests_count": pending_deletion_requests_count,
         "active_announcements_count": active_announcements_count,
         "failed_logins_24h": failed_logins_24h,
         "active_sessions_count": active_sessions_count,
@@ -997,3 +1006,54 @@ def get_support_audit_activity():
         return jsonify({"error": "Failed to fetch audit activity"}), 500
 
     return jsonify({"success": True, "activity": logs}), 200
+
+
+# ── 8. EMPLOYEE DELETION REQUESTS ─────────────────────────────────────────────
+# Commanders cannot delete an employee themselves; the support team approves or rejects.
+
+def _deletion_actor():
+    """The support user making the decision, or None if the caller is not on the support team."""
+    from app.modules.workforce.deletion_requests import is_support_team
+    user_id = get_jwt_identity()
+    return str(user_id) if is_support_team(user_id, get_jwt()) else None
+
+
+@support_bp.route("/deletion-requests", methods=["GET"])
+@jwt_required()
+def list_deletion_requests():
+    """Deletion requests, by default only those waiting for a decision (?status=ALL for every request)."""
+    if not _deletion_actor():
+        return jsonify({"error": "Forbidden"}), 403
+    from app.modules.workforce import deletion_requests
+    status = request.args.get("status") or "PENDING"
+    return jsonify({"success": True, "requests": deletion_requests.list_requests(status)}), 200
+
+
+@support_bp.route("/deletion-requests/<request_id>/approve", methods=["POST"])
+@jwt_required()
+def approve_deletion_request(request_id):
+    """Deletes the employee and tells the commander who asked."""
+    actor = _deletion_actor()
+    if not actor:
+        return jsonify({"error": "Forbidden"}), 403
+    from app.modules.workforce import deletion_requests
+    from app.modules.workforce.routes import workforce_service, employee_repo
+    note = (request.get_json(silent=True) or {}).get("note") or ""
+    result = deletion_requests.approve(workforce_service, employee_repo, request_id, actor, note)
+    _audit_support_action("SUPPORT_DELETE_OK", target_id=result["employee_id"], details={"request_id": str(request_id)})
+    return jsonify({"success": True, "request": result, "message": "הבקשה אושרה והשוטר נמחק"}), 200
+
+
+@support_bp.route("/deletion-requests/<request_id>/reject", methods=["POST"])
+@jwt_required()
+def reject_deletion_request(request_id):
+    """Leaves the employee in place and tells the commander who asked."""
+    actor = _deletion_actor()
+    if not actor:
+        return jsonify({"error": "Forbidden"}), 403
+    from app.modules.workforce import deletion_requests
+    from app.modules.workforce.routes import employee_repo
+    note = (request.get_json(silent=True) or {}).get("note") or ""
+    result = deletion_requests.reject(employee_repo, request_id, actor, note)
+    _audit_support_action("SUPPORT_DELETE_NO", target_id=result["employee_id"], details={"request_id": str(request_id)})
+    return jsonify({"success": True, "request": result, "message": "הבקשה נדחתה"}), 200

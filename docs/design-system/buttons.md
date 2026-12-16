@@ -1,74 +1,32 @@
-# buttons.md
+# Buttons and tabs
 
-This document specifies the Enterprise Button API defined in [button.tsx](file:///C:/Users/nafta/OneDrive/שולחן%20העבודה/Matzevet/frontend/src/components/ui/button.tsx).
+One look for the whole app. The definitions live in `components/ui/button.tsx`
+and in `pageStyles` (`components/layout/PageLayout.tsx`).
 
----
+## Buttons
 
-## 1. Button API Specification
+- Always use `<Button>` and choose a `variant`: `default` (main action),
+  `outline` (other actions), `ghost` (cancel, icons), `destructive` (delete).
+- Do not set corner radius, font weight, text size, shadow, gradient or scale
+  on a single screen. `index.css` also blocks shadows on every button and tab.
+- WhatsApp actions are the only other colour: `bg-emerald-600`.
 
-Every button in Matzevet uses `<Button>`. We avoid separate layout wrappers (e.g. `PrimaryButton` or `IconButton`) and instead parameterize features through props.
+| Where | Height |
+|---|---|
+| Page toolbar | 36px (default) |
+| Main action of a form or dialog | 40px (`h-10`) |
+| Table row, card header | 32px or 28px (`size="sm"`, `h-7`) |
+| Sign in and password reset | 48px (`h-12 text-sm`), to match the large inputs |
 
-### Props Definition
+Buttons that stack on phones use `w-full sm:flex-1`, not `flex-1`, which
+squashes their height in a column.
 
-```typescript
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'link';
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  loading?: boolean;
-  fullWidth?: boolean;
-  leftIcon?: React.ReactNode;
-  rightIcon?: React.ReactNode;
-}
-```
+## Tabs
 
----
+Tabs look like the toolbar buttons: separate outlined buttons, 36px high, with
+a coloured icon. The selected tab is tinted with the accent colour (the same
+look as an active filter button).
 
-## 2. Variants Specification
-
-- **`primary`**: Main brand action. Renders in enterprise blue.
-  - `bg-enterprise-primary text-white shadow-enterprise-card hover:bg-enterprise-primary/95`
-- **`secondary`**: Subdued action button for auxiliary triggers.
-  - `bg-enterprise-border/40 text-enterprise-neutral hover:bg-enterprise-border/70 border border-enterprise-border/20`
-- **`outline`**: Bordered card button.
-  - `border border-enterprise-border bg-enterprise-surface text-enterprise-neutral hover:bg-enterprise-background`
-- **`ghost`**: Subdued action showing background only on hover.
-  - `text-enterprise-neutral hover:bg-enterprise-background`
-- **`danger`**: Destructive warning action.
-  - `bg-enterprise-danger text-white shadow-enterprise-card hover:bg-enterprise-danger/95`
-- **`link`**: Text link format.
-  - `text-enterprise-primary underline-offset-4 hover:underline`
-
-*Note: For backward compatibility, the variant `default` maps to `primary`, and `destructive` maps to `danger`.*
-
----
-
-## 3. Sizes and Touch Targets
-
-- **`default`**: Height is set to `44px` (`h-enterprise-btn-h-md`) to guarantee accessible mobile targets.
-- **`sm`**: Height is set to `36px` (`h-enterprise-btn-h-sm`).
-- **`lg`**: Height is set to `52px` (`h-enterprise-btn-h-lg`).
-- **`icon`**: Square button (`44px` x `44px`) to support accessible thumb interactions.
-
----
-
-## 4. Usage Examples
-
-```tsx
-import { Button } from "@/components/ui/button";
-import { Plus, Save, Trash } from "lucide-react";
-
-// Primary action with left icon
-<Button variant="primary" leftIcon={<Plus />}>
-  הוסף שיבוץ
-</Button>
-
-// Destructive full-width loading state
-<Button variant="danger" fullWidth loading>
-  מחיקת נתונים
-</Button>
-
-// Icon only touch-friendly trigger
-<Button variant="outline" size="icon">
-  <Trash />
-</Button>
-```
+Use `pageStyles.tabs`, `tab`, `tabActive` and `tabInactive`, the `Tabs`
+component, or `SegmentedControl` inside a dashboard card. No grey container
+around the group, no underlines.

@@ -1,6 +1,27 @@
-import { Card } from "@/components/ui/card";
-import { Users, AlertCircle, TrendingUp, Clock, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Clock, Users, UserX } from "lucide-react";
+import type { ElementType } from "react";
 import { cn } from "@/lib/utils";
+
+/** Small progress ring, drawn in the accent color */
+const Ring = ({ percent }: { percent: number }) => {
+  const radius = 15;
+  const length = 2 * Math.PI * radius;
+  return (
+    <svg viewBox="0 0 36 36" className="w-9 h-9 sm:w-11 sm:h-11 -rotate-90 shrink-0" aria-hidden="true">
+      <circle cx="18" cy="18" r={radius} fill="none" strokeWidth="4" className="stroke-primary/15" />
+      <circle
+        cx="18"
+        cy="18"
+        r={radius}
+        fill="none"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray={`${(Math.min(percent, 100) / 100) * length} ${length}`}
+        className={cn("stroke-primary transition-[stroke-dasharray] duration-500", percent <= 0 && "opacity-0")}
+      />
+    </svg>
+  );
+};
 
 interface StatCardsProps {
   stats: any[];
@@ -43,90 +64,88 @@ export const StatCards = ({
     ? Math.round((presentCount / totalEmployees) * 100) 
     : (totalEmployees === 0 ? 0 : 55);
 
-  const cards = [
-    {
-      id: -4,
-      label: "סה\"כ שוטרים",
-      value: totalEmployees,
-      icon: Users,
-      colorHex: "#6366f1",
-      iconBg: "bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
-    },
+  const unavailablePct = totalEmployees > 0 ? Math.round((unavailableCount / totalEmployees) * 100) : 0;
+  const allReported = totalEmployees > 0 && notReported === 0;
+
+  // colorHex only travels with the selection (details table header); the cards themselves use the accent.
+  const cards: {
+    id: number;
+    label: string;
+    value: string | number;
+    detail: string;
+    colorHex: string;
+    icon?: ElementType;
+    iconClass?: string;
+  }[] = [
     {
       id: -3,
       label: "זמינות מבצעית",
       value: `${availabilityPct}%`,
-      icon: TrendingUp,
+      detail: totalEmployees > 0 ? `${presentCount}/${totalEmployees}` : "אין נתונים",
       colorHex: "#10b981",
-      iconBg: "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    },
+    {
+      id: -4,
+      label: "סה\"כ שוטרים",
+      value: totalEmployees,
+      detail: "במצבה",
+      colorHex: "#6366f1",
+      icon: Users,
     },
     {
       id: -2,
       label: "לא זמינים",
       value: unavailableCount,
-      icon: AlertCircle,
+      detail: totalEmployees > 0 ? `${unavailablePct}% מהמצבה` : "אין נתונים",
       colorHex: "#f59e0b",
-      iconBg: "bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20",
+      icon: UserX,
     },
     {
       id: -1,
       label: "טרם דיווחו",
       value: notReported,
-      icon: notReported === 0 ? CheckCircle2 : Clock,
-      colorHex: notReported === 0 ? "#10b981" : "#3b82f6",
-      iconBg: notReported === 0 
-        ? "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-        : "bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/20",
+      detail: totalEmployees === 0 ? "אין נתונים" : allReported ? "כולם דיווחו" : "ממתינים",
+      colorHex: allReported ? "#10b981" : "#3b82f6",
+      icon: allReported ? CheckCircle2 : Clock,
+      iconClass: allReported
+        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        : notReported > 0
+        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+        : undefined,
     },
   ];
 
   return (
-    <div 
-      id="stats-grid" 
-      className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5"
-    >
-      {cards.map((card) => {
-        const isActive = selectedStatusId === card.id;
-        const Icon = card.icon;
+    <div id="stats-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      {cards.map(({ id, label, value, detail, colorHex, icon: Icon, iconClass }) => {
+        const isActive = selectedStatusId === id;
         return (
-          <Card
-            key={card.id}
-            onClick={() => onCardSelect?.(isActive ? null : card.id, card.label, card.colorHex)}
+          <button
+            key={id}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => onCardSelect?.(isActive ? null : id, label, colorHex)}
             className={cn(
-              "group relative overflow-hidden p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all duration-200 cursor-pointer select-none",
-              "bg-card/70 dark:bg-card/50 backdrop-blur-md shadow-xs hover:shadow-sm",
-              isActive 
-                ? "border-primary ring-2 ring-primary/20 bg-primary/[0.03]" 
-                : "border-border/60 hover:border-border hover:bg-card/90"
+              "flex items-center gap-2.5 sm:gap-4 min-w-0 rounded-xl border px-3 py-2.5 sm:px-5 sm:py-[18px] text-right cursor-pointer select-none transition-colors",
+              "outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+              isActive ? "bg-primary/[0.08]" : "bg-card hover:bg-muted/50",
             )}
           >
-            {/* Top Accent Indicator */}
-            <div 
-              className={cn(
-                "absolute top-0 inset-x-0 h-1 transition-opacity",
-                isActive ? "opacity-100" : "opacity-0 group-hover:opacity-40"
-              )}
-              style={{ backgroundColor: card.colorHex }}
-            />
-
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="space-y-0.5 text-right min-w-0 flex-1">
-                <p className="text-[11px] sm:text-xs font-semibold text-muted-foreground tracking-tight truncate">
-                  {card.label}
-                </p>
-                <p className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-foreground leading-none pt-1">
-                  {card.value}
-                </p>
-              </div>
-
-              <div className={cn(
-                "w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-105 shrink-0",
-                card.iconBg
-              )}>
-                <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-            </div>
-          </Card>
+            {Icon ? (
+              <span className={cn("w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0", iconClass ?? "bg-primary/10 text-primary")}>
+                <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.9} aria-hidden="true" />
+              </span>
+            ) : (
+              <Ring percent={availabilityPct} />
+            )}
+            <span className="flex-1 min-w-0">
+              <span className={cn("block text-xs leading-4 truncate", isActive ? "text-primary font-medium" : "text-muted-foreground")}>{label}</span>
+              <span className="mt-0.5 sm:mt-1 flex items-baseline gap-2 min-w-0">
+                <span className="text-xl font-semibold tabular-nums text-foreground leading-6">{value}</span>
+                <span className="text-[11px] sm:text-xs text-muted-foreground tabular-nums truncate">{detail}</span>
+              </span>
+            </span>
+          </button>
         );
       })}
     </div>

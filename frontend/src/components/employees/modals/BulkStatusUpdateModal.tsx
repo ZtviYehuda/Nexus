@@ -492,7 +492,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
             </div>
 
             {/* Search & Filters */}
-            <div className="flex flex-col gap-3">
+            <div className="mt-4 flex flex-col gap-3">
               <div className="flex gap-2">
                 <div className="flex-1 relative group">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/40 dark:text-white/50 group-focus-within:text-primary dark:group-focus-within:text-white transition-colors" />
@@ -510,7 +510,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                     <Button
                       variant="outline"
                       className={cn(
-                        "h-10 px-3 rounded-xl border-dashed flex items-center gap-2 font-bold text-xs transition-all",
+                        "h-10 px-3 border-dashed flex items-center gap-2",
                         "dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:border-white/30",
                         (filterServiceType !== "all" ||
                           filterSectionId !== "all" ||
@@ -548,7 +548,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-2 text-[10px] font-bold"
+                          className="h-6 px-2"
                           onClick={() => {
                             setFilterServiceType("all");
                             setFilterSectionId("all");
@@ -777,7 +777,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                                       navigate(`/employees/${emp.id}`);
                                     }}
                                     className={cn(
-                                      "font-bold text-sm leading-tight transition-colors hover:underline text-right hover:text-primary",
+                                      "font-semibold text-sm leading-tight transition-colors hover:underline text-right hover:text-primary",
                                       isSelected
                                         ? "text-primary"
                                         : "text-foreground",
@@ -980,7 +980,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                                     <Button
                                       variant="outline"
                                       size="sm"
-                                      className="h-9 rounded-xl border-primary/20 bg-primary/5 text-primary hover:bg-primary/10 hover:border-primary/40 gap-2 font-black px-4 transition-all active:scale-95 group/confirm"
+                                      className="h-9 border-primary/20 bg-primary/5 text-primary hover:bg-primary/10 hover:border-primary/40 gap-2 px-4 group/confirm"
                                       onClick={() =>
                                         handleUpdateIndividual(
                                           emp.id,
@@ -1251,7 +1251,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRevert(emp.id)}
-                                className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-bold hover:bg-destructive/15 transition-colors"
+                                className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/15 transition-colors"
                               >
                                 <ArrowLeft className="w-3.5 h-3.5 rotate-45" />
                                 <span>אפס שינויים לשוטר זה</span>
@@ -1404,7 +1404,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                   <Button
                     variant="outline"
                     onClick={() => handleSelectAll(true)}
-                    className="flex-1 sm:flex-none border border-border/60 bg-background text-foreground hover:bg-muted/50 h-10 px-4 rounded-xl text-xs font-bold transition-all shadow-xs"
+                    className="flex-1 sm:flex-none border border-border/60 bg-background text-foreground hover:bg-muted/50 h-10 px-4"
                   >
                     <Check className="w-3.5 h-3.5 ml-1.5" />
                     בחר הכל
@@ -1420,7 +1420,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                     ) &&
                       batchStatusId === "")
                   }
-                  className="flex-1 sm:flex-none h-10 px-6 rounded-xl font-bold text-xs shadow-xs active:scale-95 transition-all order-last sm:order-none bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
+                  className="flex-1 sm:flex-none h-10 px-6 order-last sm:order-none bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
                 >
                   {loading ? (
                     <div className="flex items-center gap-2 text-white">
@@ -1435,7 +1435,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                 <Button
                   variant="outline"
                   onClick={handleCloseAttempt}
-                  className="flex-1 sm:flex-none sm:hidden h-10 rounded-xl font-bold text-xs border-border/60 hover:bg-muted/50 transition-all"
+                  className="flex-1 sm:flex-none sm:hidden h-10 border-border/60 hover:bg-muted/50"
                 >
                   ביטול
                 </Button>
@@ -1465,7 +1465,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
             <Button
               variant="outline"
               onClick={() => setShowWarning(false)}
-              className="font-bold flex-1 sm:flex-none"
+              className="flex-1 sm:flex-none"
             >
               המשך עריכה
             </Button>
@@ -1475,7 +1475,7 @@ export const BulkStatusUpdateModal: React.FC<BulkStatusUpdateModalProps> = ({
                 setShowWarning(false);
                 onOpenChange(false);
               }}
-              className="font-bold gap-2 flex-1 sm:flex-none"
+              className="gap-2 flex-1 sm:flex-none"
             >
               צא ללא שמירה
               <ArrowLeft className="w-4 h-4" />

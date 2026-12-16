@@ -16,7 +16,7 @@ from app.modules.reports.utils import (
 from app.config import get_settings
 from app.core.cloud_storage import upload_to_gcs, get_gcs_bucket
 
-logger = logging.getLogger("matzevet.modules.reports.storage")
+logger = logging.getLogger("nexus.modules.reports.storage")
 
 class StorageBackend(ABC):
     """Abstract base class defining storage operations for generated reports."""

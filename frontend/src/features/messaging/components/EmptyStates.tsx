@@ -13,7 +13,7 @@ export function EmptyConversationListState({ onCreateGroup }: { onCreateGroup?: 
         עדיין לא התחלת שיחות במערכת. בחר איש קשר מהרשימה או פתח קבוצה חדשה.
       </p>
       {onCreateGroup && (
-        <Button onClick={onCreateGroup} size="sm" className="gap-2 rounded-xl">
+        <Button onClick={onCreateGroup} size="sm" className="gap-2">
           <Plus className="w-4 h-4" />
           יצירת קבוצה חדשה
         </Button>

@@ -12,7 +12,7 @@ from werkzeug.utils import secure_filename
 from app.database.connection import get_db_connection
 from app.core.cloud_storage import upload_to_gcs, download_from_gcs
 
-logger = logging.getLogger("matzevet.modules.feedback.routes")
+logger = logging.getLogger("nexus.modules.feedback.routes")
 
 feedback_bp = Blueprint("feedback", __name__)
 
