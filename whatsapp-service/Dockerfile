@@ -3,7 +3,6 @@
 # ====================================================================
 FROM node:20-alpine
 
-# Set non-root user for security
 WORKDIR /app
 
 COPY package*.json ./
@@ -16,5 +15,9 @@ EXPOSE 3001
 
 ENV PORT=3001 \
     NODE_ENV=production
+
+# Run as the image's unprivileged node user; it owns only the WhatsApp login folder.
+RUN mkdir -p /app/whatsapp_auth && chown -R node:node /app/whatsapp_auth
+USER node
 
 CMD ["node", "server.js"]

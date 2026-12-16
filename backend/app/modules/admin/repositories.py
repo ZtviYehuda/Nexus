@@ -164,6 +164,7 @@ class BusinessRuleRepository:
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- column names come from a fixed allowlist; values are bound parameters
                     cur.execute(query, params)
                     row = cur.fetchone()
                     conn.commit()
@@ -292,6 +293,7 @@ class AutomationRuleRepository:
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- column names come from a fixed allowlist; values are bound parameters
                     cur.execute(query, params)
                     row = cur.fetchone()
                     conn.commit()
@@ -419,6 +421,7 @@ class NotificationTemplateRepository:
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- column names come from a fixed allowlist; values are bound parameters
                     cur.execute(query, params)
                     row = cur.fetchone()
                     conn.commit()
@@ -478,10 +481,12 @@ class AuditCenterRepository:
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- column names come from a fixed allowlist; values are bound parameters
                     cur.execute(count_query, params)
                     count_row = cur.fetchone()
                     result["total"] = count_row[0] if count_row else 0
 
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- column names come from a fixed allowlist; values are bound parameters
                     cur.execute(data_query, params + [page_size, offset])
                     for row in cur.fetchall():
                         result["entries"].append({

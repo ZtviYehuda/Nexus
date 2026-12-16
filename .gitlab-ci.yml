@@ -83,6 +83,13 @@ include:
       deployer_sa_dev: gitlab-deployer@il-pol-dev-unit.iam.gserviceaccount.com
       deployer_sa_prod: gitlab-deployer@il-pol-prod-unit.iam.gserviceaccount.com
 
+# Trivy downloads its vulnerability DB on every run (the runner cache is often
+# empty), and the download alone can take more than Trivy's default 5 minutes:
+# the job then fails with "context deadline exceeded" before scanning anything.
+dependency-scan:
+  variables:
+    TRIVY_TIMEOUT: 15m
+
 # ── Project jobs (STANDARD.md §2) ────────────────────────────────────────────
 # There is no Python component. Rules cover dev-v tags too, so a failure here
 # stops the dev deploy (ci-templates README: "A project's own extra jobs need

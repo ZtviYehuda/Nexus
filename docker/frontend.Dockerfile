@@ -37,6 +37,12 @@ ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     BACKEND_URL=http://backend:5000
 
+# Run nginx as its own unprivileged user (it listens on 8080, no root needed).
+# It must be able to write its cache, the pid file and the config rendered at start.
+RUN chown -R nginx:nginx /var/cache/nginx /etc/nginx \
+    && sed -i -e '/^user /d' -e 's,^pid .*;,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf
+USER nginx
+
 # Expose standard Cloud Run port
 EXPOSE 8080
 
