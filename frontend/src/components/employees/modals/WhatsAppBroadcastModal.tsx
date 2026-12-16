@@ -1,7 +1,8 @@
 import { pageStyles } from "@/components/layout/PageLayout";
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { authFetch } from "@/config/api.client";
-import { getEndpoint } from "@/features/whatsapp/whatsappShared";
+import { getEndpoint, whatsappApi, type GatewayStatus } from "@/features/whatsapp/whatsappShared";
+import { WhatsAppConnectDialog, WhatsAppConnectionBar } from "@/features/whatsapp/WhatsAppConnectDialog";
 import type { DepartmentNode } from "@/types/employee.types";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AppModalContent, AppModalHeader, AppModalBody, AppModalFooter } from "@/components/common/AppModal";
@@ -86,6 +87,9 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   
   // WhatsApp Gateway Status
   const [gatewayStatus, setGatewayStatus] = useState<"connected" | "disconnected" | "checking">("checking");
+  // The commander's own WhatsApp connection and the QR dialog
+  const [gateway, setGateway] = useState<GatewayStatus | null>(null);
+  const [showConnect, setShowConnect] = useState(false);
   const [isAutoSending, setIsAutoSending] = useState(false);
   const [autoSendProgress, setAutoSendProgress] = useState({ sent: 0, total: 0 });
 
@@ -113,20 +117,41 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   const [currentSendIndex, setCurrentSendIndex] = useState(0);
 
   // Check Gateway Connection Status
+  const applyGateway = useCallback((data: GatewayStatus | null) => {
+    setGateway(data);
+    setGatewayStatus(data?.status === "connected" ? "connected" : "disconnected");
+  }, []);
+
   const checkGatewayStatus = useCallback(async () => {
     try {
-      const endpoint = getEndpoint("/api/whatsapp/status");
-      const res = await authFetch(endpoint);
-      if (res.ok) {
-        const data = await res.json();
-        setGatewayStatus(data.status === "connected" ? "connected" : "disconnected");
-      } else {
-        setGatewayStatus("disconnected");
+      let data = await whatsappApi.status();
+      // A saved connection reconnects by itself; give it a moment
+      for (let i = 0; i < 3 && data.status === "connecting" && data.persist && !data.qr; i++) {
+        await new Promise((r) => setTimeout(r, 1200));
+        data = await whatsappApi.status();
       }
+      applyGateway(data);
     } catch {
-      setGatewayStatus("disconnected");
+      applyGateway(null);
     }
-  }, []);
+  }, [applyGateway]);
+
+  // A one-time connection ends when the commander is done, however the dialog closes
+  const gatewayRef = useRef<GatewayStatus | null>(null);
+  useEffect(() => {
+    gatewayRef.current = gateway;
+  }, [gateway]);
+  useEffect(() => {
+    if (open) return;
+    whatsappApi.endIfTemporary(gatewayRef.current);
+    gatewayRef.current = null;
+  }, [open]);
+
+  const handleDisconnectWhatsApp = async () => {
+    await whatsappApi.logout().catch(() => {});
+    applyGateway(null);
+    toast.info("הוואטסאפ נותק");
+  };
 
   // Load stored custom groups & gateway status when modal opens
   const loadStoredGroups = useCallback(() => {
@@ -625,7 +650,12 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                 {/* STEP 1: Target Selection */}
                 {step === 1 && !broadcastMode && (
                   <div className="flex-1 flex flex-col min-h-0 space-y-3">
-                    
+                    <WhatsAppConnectionBar
+                      status={gateway}
+                      onScan={() => setShowConnect(true)}
+                      onDisconnect={handleDisconnectWhatsApp}
+                    />
+
                     {/* Target Type Selector: Employees vs WhatsApp Groups */}
                     <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full")}>
                       <button
@@ -1166,6 +1196,11 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
           </div>
         </DialogContent>
       </Dialog>
+      <WhatsAppConnectDialog
+        open={showConnect}
+        onOpenChange={setShowConnect}
+        onConnected={applyGateway}
+      />
     </>
   );
 };

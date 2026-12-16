@@ -88,7 +88,6 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
   weeklyBirthdays = [],
   targetEmployee,
 }) => {
-  if (!open) return null;
   const { user } = useAuthContext();
   const { markBirthdaySent } = useEmployees();
   const [presets, setPresets] = useState<Preset[]>(INITIAL_PRESETS);
@@ -149,6 +148,9 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
       setActivePresetId(1);
     }
   }, [storageKey]);
+
+  // Hooks must run on every render, so the closed check comes after them.
+  if (!open) return null;
 
   const handleSend = (emp: any) => {
     const phone = emp.phone_number || emp.phone;

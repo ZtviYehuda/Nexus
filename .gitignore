@@ -49,3 +49,6 @@ backend/app/uploads/
 
 # Frontend build output
 frontend/dist/
+
+# WhatsApp logins (one folder per user) - never commit
+whatsapp-service/whatsapp_auth/

@@ -259,84 +259,128 @@ def search_messaging():
 
 
 # ==========================================
-# WHATSAPP GATEWAY PROXY ROUTES (For Mobile & Remote)
+# WHATSAPP: each user connects their own WhatsApp
 # ==========================================
+# The gateway (whatsapp-service) keeps one session per user. The session id is always the
+# signed-in user's id, so nobody can reach someone else's WhatsApp.
 
+import urllib.error
+import urllib.parse
 import urllib.request
 import json
 import os
 
 LOCAL_GATEWAY_URL = os.getenv("WHATSAPP_GATEWAY_URL", os.getenv("LOCAL_GATEWAY_URL", "http://localhost:3001"))
+GATEWAY_TOKEN = os.getenv("WHATSAPP_GATEWAY_TOKEN", "")
+_DISCONNECTED = {"status": "disconnected", "qr": None, "user": None, "persist": False}
+
+
+def _whatsapp_session_id():
+    """The caller's session id, or None for a support member viewing as someone else."""
+    if (get_jwt() or {}).get("is_impersonated"):
+        return None
+    return str(get_jwt_identity())
+
+
+def _impersonation_refused():
+    return jsonify({
+        "success": False,
+        "error": "בזמן צפייה כמשתמש אחר אי אפשר להשתמש בוואטסאפ שלו",
+    }), 403
+
+
+def _gateway(method: str, action: str, session_id: str, body=None, timeout: int = 15):
+    """Calls the gateway for this user's session; returns (payload, status)."""
+    headers = {"Content-Type": "application/json"}
+    if GATEWAY_TOKEN:
+        headers["X-Gateway-Token"] = GATEWAY_TOKEN
+    req = urllib.request.Request(
+        f"{LOCAL_GATEWAY_URL}/api/sessions/{urllib.parse.quote(session_id, safe='')}/{action}",
+        data=json.dumps(body or {}).encode("utf-8") if method == "POST" else None,
+        headers=headers,
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8")), resp.status
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode("utf-8")), e.code
+        except Exception:
+            return {"success": False, "error": "WhatsApp gateway error"}, e.code
+
 
 @messaging_bp.route("/whatsapp/status", methods=["GET"])
 @messaging_bp.route("/employees/whatsapp/status", methods=["GET"])
 def whatsapp_proxy_status():
-    """Proxies status check to local WhatsApp Gateway daemon."""
+    """The caller's WhatsApp connection: status, QR while pairing, and whether it is saved."""
+    session_id = _whatsapp_session_id()
+    if not session_id:
+        return jsonify(_DISCONNECTED), 200
     try:
-        req = urllib.request.Request(f"{LOCAL_GATEWAY_URL}/api/whatsapp/status")
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            return jsonify(data), 200
+        data, _ = _gateway("GET", "status", session_id, timeout=10)
+        return jsonify(data), 200
     except Exception as e:
         logger.warning(f"WhatsApp gateway status check failed: {e}")
-        return jsonify({"status": "disconnected", "qr": None, "user": None}), 200
+        return jsonify({**_DISCONNECTED, "gateway_offline": True}), 200
+
+
+@messaging_bp.route("/whatsapp/connect", methods=["POST"])
+@messaging_bp.route("/employees/whatsapp/connect", methods=["POST"])
+def whatsapp_proxy_connect():
+    """Starts pairing the caller's WhatsApp. persist=true keeps the connection for next time."""
+    session_id = _whatsapp_session_id()
+    if not session_id:
+        return _impersonation_refused()
+    persist = bool((request.get_json(silent=True) or {}).get("persist"))
+    try:
+        data, status = _gateway("POST", "connect", session_id, {"persist": persist}, timeout=30)
+        return jsonify(data), status
+    except Exception as e:
+        logger.error(f"WhatsApp gateway connect failed: {e}")
+        return jsonify({"success": False, "error": "שרת הוואטסאפ אינו זמין כרגע"}), 503
 
 
 @messaging_bp.route("/whatsapp/broadcast", methods=["POST"])
 @messaging_bp.route("/employees/whatsapp/broadcast", methods=["POST"])
 def whatsapp_proxy_broadcast():
-    """Proxies broadcast requests to local WhatsApp Gateway daemon."""
+    """Sends one message to many phone numbers or groups from the caller's WhatsApp."""
+    session_id = _whatsapp_session_id()
+    if not session_id:
+        return _impersonation_refused()
     try:
-        data = request.get_json() or {}
-        req_data = json.dumps(data).encode("utf-8")
-        req = urllib.request.Request(
-            f"{LOCAL_GATEWAY_URL}/api/whatsapp/broadcast",
-            data=req_data,
-            headers={"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-            return jsonify(resp_data), 200
+        data, status = _gateway("POST", "broadcast", session_id, request.get_json(silent=True) or {}, timeout=300)
+        return jsonify(data), status
     except Exception as e:
         logger.error(f"WhatsApp gateway broadcast failed: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "שרת הוואטסאפ אינו זמין כרגע"}), 503
 
 
 @messaging_bp.route("/whatsapp/send", methods=["POST"])
 @messaging_bp.route("/employees/whatsapp/send", methods=["POST"])
 def whatsapp_proxy_send():
-    """Proxies single message/group send to local WhatsApp Gateway daemon."""
+    """Sends one message to a phone number or group from the caller's WhatsApp."""
+    session_id = _whatsapp_session_id()
+    if not session_id:
+        return _impersonation_refused()
     try:
-        data = request.get_json() or {}
-        req_data = json.dumps(data).encode("utf-8")
-        req = urllib.request.Request(
-            f"{LOCAL_GATEWAY_URL}/api/whatsapp/send",
-            data=req_data,
-            headers={"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-            return jsonify(resp_data), 200
+        data, status = _gateway("POST", "send", session_id, request.get_json(silent=True) or {}, timeout=30)
+        return jsonify(data), status
     except Exception as e:
         logger.error(f"WhatsApp gateway send failed: {e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify({"success": False, "error": "שרת הוואטסאפ אינו זמין כרגע"}), 503
 
 
 @messaging_bp.route("/whatsapp/logout", methods=["POST"])
 @messaging_bp.route("/employees/whatsapp/logout", methods=["POST"])
 def whatsapp_proxy_logout():
-    """Proxies logout request to local WhatsApp Gateway daemon."""
+    """Disconnects the caller's WhatsApp and forgets a saved connection."""
+    session_id = _whatsapp_session_id()
+    if not session_id:
+        return _impersonation_refused()
     try:
-        req = urllib.request.Request(
-            f"{LOCAL_GATEWAY_URL}/api/whatsapp/logout",
-            data=b"{}",
-            headers={"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-            return jsonify(resp_data), 200
+        data, status = _gateway("POST", "logout", session_id, timeout=15)
+        return jsonify(data), status
     except Exception as e:
         logger.error(f"WhatsApp gateway logout failed: {e}")
         return jsonify({"success": True, "status": "disconnected"}), 200
-
-
