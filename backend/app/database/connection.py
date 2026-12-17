@@ -1,4 +1,6 @@
 import logging
+import os
+import threading
 import psycopg2
 from psycopg2 import pool
 from contextlib import contextmanager
@@ -7,10 +9,28 @@ from app.config import get_settings
 
 logger = logging.getLogger("nexus.database")
 
+
+class _ReusingConnectionPool(pool.ThreadedConnectionPool):
+    """Opens `minconn` connections up front but keeps every returned connection for reuse.
+
+    psycopg2 closes any connection returned while `minconn` are already idle, so with a small
+    minimum nearly every request opened a new database connection while holding the pool lock.
+    Under load the requests queued behind those connects (11 req/s instead of ~190 locally).
+    """
+
+    def __init__(self, minconn, maxconn, *args, **kwargs):
+        super().__init__(minconn, maxconn, *args, **kwargs)
+        self.minconn = maxconn  # psycopg2 keeps a returned connection while fewer than this are idle
+
+
 class DatabaseConnectionManager:
     """Manages thread-safe PostgreSQL connection pooling."""
     
     _pool: Optional[pool.ThreadedConnectionPool] = None
+    # psycopg2 raises PoolError at once when every connection is leased. The semaphore makes a
+    # request wait for a free connection instead, up to DB_POOL_TIMEOUT seconds.
+    _slots: Optional[threading.BoundedSemaphore] = None
+    _wait_seconds: float = float(os.getenv("DB_POOL_TIMEOUT", "10"))
 
     @classmethod
     def initialize(cls) -> None:
@@ -25,11 +45,12 @@ class DatabaseConnectionManager:
                 f"Initializing DB pool on {settings.DB_HOST}:{settings.DB_PORT} "
                 f"with min={settings.DB_MIN_CONNECTIONS}, max={settings.DB_MAX_CONNECTIONS}"
             )
-            cls._pool = pool.ThreadedConnectionPool(
+            cls._pool = _ReusingConnectionPool(
                 minconn=settings.DB_MIN_CONNECTIONS,
                 maxconn=settings.DB_MAX_CONNECTIONS,
                 dsn=settings.database_url
             )
+            cls._slots = threading.BoundedSemaphore(settings.DB_MAX_CONNECTIONS)
         except psycopg2.DatabaseError as e:
             logger.error(f"Failed to initialize database connection pool: {e}", exc_info=True)
             raise
@@ -41,13 +62,30 @@ class DatabaseConnectionManager:
             cls.initialize()
         if cls._pool is None:
             raise psycopg2.DatabaseError("Connection pool is not initialized.")
-        return cls._pool.getconn()
+        slots = cls._slots
+        if slots is not None and not slots.acquire(timeout=cls._wait_seconds):
+            raise pool.PoolError(f"no free database connection within {cls._wait_seconds:g}s")
+        try:
+            conn = cls._pool.getconn()
+            # A connection the server or the network closed while idle is replaced, not handed out.
+            if conn.closed:
+                cls._pool.putconn(conn, close=True)
+                conn = cls._pool.getconn()
+            return conn
+        except Exception:
+            if slots is not None:
+                slots.release()
+            raise
 
     @classmethod
     def release_connection(cls, conn) -> None:
         """Returns a connection back to the pool."""
         if cls._pool is not None and conn is not None:
-            cls._pool.putconn(conn)
+            try:
+                cls._pool.putconn(conn, close=bool(conn.closed))
+            finally:
+                if cls._slots is not None:
+                    cls._slots.release()
 
     @classmethod
     def close_all(cls) -> None:
@@ -56,6 +94,7 @@ class DatabaseConnectionManager:
             logger.info("Closing database connection pool.")
             cls._pool.closeall()
             cls._pool = None
+            cls._slots = None
 
     @classmethod
     def check_health(cls) -> bool:
