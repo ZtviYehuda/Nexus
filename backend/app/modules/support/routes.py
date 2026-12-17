@@ -349,7 +349,7 @@ def search_support_users():
                 where_sql = " AND ".join(where_clauses)
 
                 # Total count
-                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- WHERE is built from fixed strings; search text is a bound parameter
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- WHERE is built from fixed strings; search text is a bound parameter
                 cur.execute(f"""
                     SELECT COUNT(DISTINCT u.id)
                     FROM security.users u
@@ -359,7 +359,7 @@ def search_support_users():
                 total = cur.fetchone()[0]
 
                 # Fetch users
-                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query -- WHERE is built from fixed strings; search text is a bound parameter
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- WHERE is built from fixed strings; search text is a bound parameter
                 cur.execute(f"""
                     SELECT 
                         u.id, u.username, u.email, u.is_active, 
