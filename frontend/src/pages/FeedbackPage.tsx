@@ -19,6 +19,7 @@ import { InternalChat } from "@/features/chat/InternalChat";
 import { WhatsAppBroadcastTab } from "@/components/messaging/WhatsAppBroadcastTab";
 import { TabItem } from "@/features/feedback/feedbackNavItems";
 import { getScreenshotUrl, normalizeCategory, feedbackCategoryLabels } from "@/features/feedback/feedbackUtils";
+import { FeedbackDetailDrawer } from "@/features/feedback/FeedbackDetailDrawer";
 
 const FeedbackPage = () => {
   const { user: currentUser } = useAuthContext();
@@ -2112,207 +2113,19 @@ const FeedbackPage = () => {
           </main>
         </div>{" "}
         {/* Close the extra flex-1 flex-col div wrapper */}
-        {/* Detail Slider */}
-        <AnimatePresence>
-          {selectedItem && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setSelectedItem(null)}
-                className="fixed inset-0 bg-background/80 backdrop-blur-sm z-[200]"
-              />
-              <motion.div
-                initial={{ x: "100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "100%" }}
-                className="fixed top-0 right-0 h-screen w-full sm:w-[450px] bg-card border-r border-border/50 shadow-2xl z-[250] flex flex-col"
-              >
-                <div className="p-4 sm:p-5 border-b border-border/40 flex items-center justify-between bg-card">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-muted text-foreground border border-border/50 flex items-center justify-center font-bold text-xs sm:text-sm shrink-0">
-                      {getAuthorName(selectedItem.data)
-                        .split(" ")
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((n: string) => n[0])
-                        .join("") || "U"}
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-xs sm:text-sm text-foreground truncate max-w-[180px] sm:max-w-none">
-                        {getAuthorName(selectedItem.data)}
-                      </h3>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-medium text-muted-foreground">
-                          {selectedItem.data.department_name ||
-                            (selectedItem.type === "feedback"
-                              ? "פניית משוב"
-                              : "קריאת תמיכה")}
-                        </span>
-                        {getStatusBadge(selectedItem.data.status)}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSelectedItem(null)}
-                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl transition-all cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-                <div className="flex-grow p-6 overflow-y-auto space-y-6 custom-scrollbar">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-                      תוכן הפנייה
-                    </label>
-                    <div className="p-4 bg-muted/30 rounded-2xl text-sm font-medium leading-relaxed text-foreground border border-border/50">
-                      {selectedItem.data.description}
-                    </div>
-                  </div>
-                  {selectedItem.type === "feedback" &&
-                    selectedItem.data.screenshot_url && (
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-                          צילום מסך מצורף
-                        </label>
-                        <div className="relative rounded-2xl overflow-hidden border border-border/50 max-h-[300px] flex items-center justify-center bg-black/5 hover:bg-black/10 transition-all cursor-pointer group">
-                          <img
-                            src={getScreenshotUrl(
-                              selectedItem.data.screenshot_url,
-                            )}
-                            alt="צילום מסך פנייה"
-                            className="max-w-full max-h-[300px] object-contain"
-                            onClick={() =>
-                              window.open(
-                                getScreenshotUrl(
-                                  selectedItem.data.screenshot_url,
-                                ),
-                                "_blank",
-                              )
-                            }
-                          />
-                          <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                            <Eye className="w-5 h-5 text-white" />
-                            <span className="text-xs font-black text-white">
-                              לחץ להגדלה
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  {/* Archive access duration picker if it's an archive restore request */}
-                  {(selectedItem.data.category === "archive_restore" ||
-                    selectedItem.data.title?.includes("שחזור")) && (
-                    <div className="space-y-2 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
-                      <label className="text-[11px] font-black text-amber-700 dark:text-amber-300 block">
-                        משך גישה לארכיון בעת אישור
-                      </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                        {[
-                          { val: "24h", label: "24 שעות" },
-                          { val: "7d", label: "7 ימים" },
-                          { val: "30d", label: "30 ימים" },
-                          { val: "permanent", label: "קבוע" },
-                        ].map((d) => (
-                          <button
-                            key={d.val}
-                            type="button"
-                            onClick={() => setArchiveDuration(d.val as any)}
-                            className={cn(
-                              "py-1.5 px-2 rounded-xl text-xs font-semibold transition-all border cursor-pointer",
-                              archiveDuration === d.val
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-card/70 text-foreground border-border/40 hover:bg-muted"
-                            )}
-                          >
-                            {d.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-4">
-                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-                      מענה רשמי / נימוק
-                    </label>
-                    <textarea
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="כתוב כאן את התשובה או הנימוק (חובה במקרה של דחייה)..."
-                      className="w-full h-28 p-3.5 bg-background border border-border/50 rounded-2xl text-xs sm:text-sm font-medium text-foreground focus:ring-2 focus:ring-primary/20 transition-all resize-none"
-                    />
-
-                    {/* Action buttons */}
-                    <div className="space-y-2">
-                      {(selectedItem.data.category === "archive_restore" ||
-                        selectedItem.data.title?.includes("שחזור")) ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button
-                            onClick={() => handleAdminDecision("approved")}
-                            disabled={isSubmittingDecision}
-                            className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            אשר שחזור
-                          </Button>
-                          <Button
-                            onClick={() => handleAdminDecision("rejected")}
-                            disabled={isSubmittingDecision}
-                            variant="destructive"
-                            className="h-10 gap-1.5"
-                          >
-                            <X className="w-4 h-4" />
-                            דחה בקשה
-                          </Button>
-                          <Button
-                            onClick={() => handleAdminDecision("in_progress")}
-                            disabled={isSubmittingDecision}
-                            variant="outline"
-                            className="col-span-2 h-10 border-border/60 hover:bg-muted gap-1.5"
-                          >
-                            <Clock className="w-3.5 h-3.5 text-blue-500" />
-                            סמן כבטיפול
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button
-                            onClick={() => handleAdminDecision("done")}
-                            disabled={isSubmittingDecision}
-                            className="h-10 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                            סמן כטופל
-                          </Button>
-                          <Button
-                            onClick={() => handleAdminDecision("rejected")}
-                            disabled={isSubmittingDecision}
-                            variant="destructive"
-                            className="h-10 gap-1.5"
-                          >
-                            <X className="w-4 h-4" />
-                            דחה פנייה
-                          </Button>
-                          <Button
-                            onClick={() => handleAdminDecision("in_progress")}
-                            disabled={isSubmittingDecision}
-                            variant="outline"
-                            className="col-span-2 h-10 border-border/60 hover:bg-muted gap-1.5"
-                          >
-                            <Clock className="w-3.5 h-3.5 text-blue-500" />
-                            סמן כבטיפול
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        {/* Detail drawer */}
+        <FeedbackDetailDrawer
+          item={selectedItem}
+          authorName={selectedItem ? getAuthorName(selectedItem.data) : ""}
+          statusBadge={selectedItem ? getStatusBadge(selectedItem.data.status) : null}
+          reply={replyText}
+          onReplyChange={setReplyText}
+          archiveDuration={archiveDuration}
+          onArchiveDurationChange={setArchiveDuration}
+          submitting={isSubmittingDecision}
+          onDecision={(decision) => handleAdminDecision(decision)}
+          onClose={() => setSelectedItem(null)}
+        />
         {/* ==================== ADD SYSTEM UPDATE DIALOG ==================== */}
         <AnimatePresence>
           {addUpdateOpen && isSupportTeam && (
