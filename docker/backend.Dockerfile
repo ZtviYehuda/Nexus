@@ -12,12 +12,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies needed for PostgreSQL client (psycopg2) and healthchecks
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
-    curl \
+# Patch the base image's Debian packages. No compiler, libpq headers or curl are installed:
+# psycopg2-binary, bcrypt and cryptography ship prebuilt wheels, and health checks use Python.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
+
+# The setuptools bundled with the image vendors vulnerable jaraco.context and wheel copies.
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=84.2"
 
 # Install python dependencies
 COPY backend/requirements.txt /app/
