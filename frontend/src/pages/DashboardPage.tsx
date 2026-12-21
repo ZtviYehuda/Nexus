@@ -28,6 +28,7 @@ import { useSearchParams } from "react-router-dom";
 import { GlobalEventModal } from "@/components/employees/modals/GlobalEventModal";
 import { pageStyles } from "@/components/layout/PageLayout";
 import { getJewishHoliday } from "@/lib/hebrewDate";
+import { groupsInRange, toggleAgeGroup } from "@/lib/ageGroups";
 
 // Helper types for structure
 interface Team {
@@ -107,7 +108,6 @@ export default function DashboardPage() {
   const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>(
     [],
   );
-  const [selectedAgeRanges, setSelectedAgeRanges] = useState<string[]>([]);
   const [selectedAgeRange, setSelectedAgeRange] = useState<{
     min?: number;
     max?: number;
@@ -242,8 +242,10 @@ export default function DashboardPage() {
           const val = filters.teamId;
           setSelectedTeamId(Array.isArray(val) ? (val[0] ? String(val[0]) : "") : (val ? String(val) : ""));
         }
-        if (filters.statusId !== undefined) setSelectedStatusId(filters.statusId);
-        if (filters.statusData !== undefined) setSelectedStatusData(filters.statusData);
+        // Status ids used to be 1, 2, 3... per response; a saved one no longer matches any status
+        const isLegacyStatus = filters.statusId > 0 && filters.statusId < 1000;
+        if (filters.statusId !== undefined && !isLegacyStatus) setSelectedStatusId(filters.statusId);
+        if (filters.statusData !== undefined && !isLegacyStatus) setSelectedStatusData(filters.statusData);
         if (filters.serviceTypes !== undefined) setSelectedServiceTypes(filters.serviceTypes);
         if (filters.ageRange !== undefined) setSelectedAgeRange(filters.ageRange);
       } catch (e) {
@@ -429,7 +431,7 @@ export default function DashboardPage() {
           serviceTypes: selectedServiceTypes.join(","),
           min_age: selectedAgeRange.min,
           max_age: selectedAgeRange.max,
-          status_id: (selectedStatusId !== null && selectedStatusId > 0) ? selectedStatusId.toString() : undefined,
+          // No status filter here: the chart shows the whole unit and highlights the selected status
         });
 
         if (data) {
@@ -472,7 +474,6 @@ export default function DashboardPage() {
     selectedAgeRange,
     getDashboardStats,
     selectedDate,
-    selectedStatusId,
   ]);
 
   // Derived stats for the chart (Client-side drilling)
@@ -519,7 +520,6 @@ export default function DashboardPage() {
       setSelectedStatusData(null);
       setSelectedStatusId(null);
       setSelectedServiceTypes([]);
-      setSelectedAgeRanges([]);
       setSelectedAgeRange({});
       setFilterOpen(false);
 
@@ -530,41 +530,8 @@ export default function DashboardPage() {
     }
 
     if (type === "ageRange") {
-      let nextRanges: string[] = [];
-      if (Array.isArray(value)) {
-        nextRanges = value;
-      } else if (value === "all" || !value) {
-        nextRanges = [];
-      } else {
-        const strVal = String(value);
-        if (selectedAgeRanges.includes(strVal)) {
-          nextRanges = selectedAgeRanges.filter((r) => r !== strVal);
-        } else {
-          nextRanges = [...selectedAgeRanges, strVal];
-        }
-      }
-      setSelectedAgeRanges(nextRanges);
-
-      if (nextRanges.length === 0) {
-        setSelectedAgeRange({});
-      } else {
-        let min = 999;
-        let max = 0;
-        for (const r of nextRanges) {
-          if (r === "50+") {
-            min = Math.min(min, 50);
-            max = Math.max(max, 120);
-          } else if (r.includes("-")) {
-            const parts = r.split("-");
-            min = Math.min(min, parseInt(parts[0]));
-            max = Math.max(max, parseInt(parts[1]));
-          }
-        }
-        setSelectedAgeRange({
-          min: min === 999 ? undefined : min,
-          max: max === 0 ? undefined : max,
-        });
-      }
+      const [min, max] = String(value ?? "").split("-").map(Number);
+      setSelectedAgeRange(min && max ? { min, max } : {});
     }
 
     if (type === "serviceType") {
@@ -1252,19 +1219,8 @@ export default function DashboardPage() {
                 averageAge={averageAge}
                 totalEmployees={selectedStatusId !== null && Array.isArray(ageDistribution) ? ageDistribution.reduce((acc, curr) => acc + (curr?.count || 0), 0) : totalEmployees}
                 filterTags={activeFilterTags}
-                onRangeSelect={(range) => handleFilterChange("ageRange", range)}
-                selectedRanges={selectedAgeRanges}
-                selectedRange={
-                  selectedAgeRanges.length === 1
-                    ? selectedAgeRanges[0]
-                    : selectedAgeRanges.length > 1
-                    ? selectedAgeRanges.join(", ")
-                    : selectedAgeRange?.min
-                    ? selectedAgeRange.max
-                      ? `${selectedAgeRange.min}-${selectedAgeRange.max}`
-                      : `${selectedAgeRange.min}+`
-                    : "all"
-                }
+                onRangeSelect={(range) => setSelectedAgeRange(toggleAgeGroup(selectedAgeRange, range))}
+                selectedRanges={groupsInRange(selectedAgeRange)}
               />
             </div>
 

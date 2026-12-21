@@ -1,4 +1,5 @@
 import { pageStyles } from "@/components/layout/PageLayout";
+import { AGE_GROUPS, AGE_MAX, AGE_MIN } from "@/lib/ageGroups";
 import {
   Select,
   SelectContent,
@@ -314,16 +315,8 @@ export const DashboardFilters = ({
       onFilterChange("status", stagedFilters.statusIds);
       onFilterChange("serviceType", stagedFilters.serviceTypes);
 
-      if (stagedFilters.ageRange?.min) {
-        onFilterChange(
-          "ageRange",
-          stagedFilters.ageRange.max
-            ? `${stagedFilters.ageRange.min}-${stagedFilters.ageRange.max}`
-            : `${stagedFilters.ageRange.min}+`,
-        );
-      } else {
-        onFilterChange("ageRange", "all");
-      }
+      const { min = AGE_MIN, max = AGE_MAX } = stagedFilters.ageRange ?? {};
+      onFilterChange("ageRange", min === AGE_MIN && max === AGE_MAX ? "all" : `${min}-${max}`);
     }
 
     if (onApplyModal) {
@@ -941,14 +934,12 @@ export const DashboardFilters = ({
               <span className="text-[11px] font-semibold text-muted-foreground">טווחים נפוצים</span>
               <div className="flex flex-wrap gap-2">
                 {[
-                  { label: "הכל", min: 18, max: 67 },
-                  { label: "(18-21)", min: 18, max: 21 },
-                  { label: "(22-40)", min: 22, max: 40 },
-                  { label: "(41-67)", min: 41, max: 67 },
+                  { label: "הכל", min: AGE_MIN, max: AGE_MAX },
+                  ...AGE_GROUPS,
                 ].map((preset) => {
                   const isPresetActive =
-                    (stagedFilters.ageRange?.min ?? 18) === preset.min &&
-                    (stagedFilters.ageRange?.max ?? 67) === preset.max;
+                    (stagedFilters.ageRange?.min ?? AGE_MIN) === preset.min &&
+                    (stagedFilters.ageRange?.max ?? AGE_MAX) === preset.max;
                   return (
                     <button
                       key={preset.label}
@@ -956,7 +947,7 @@ export const DashboardFilters = ({
                       onClick={() =>
                         setStagedFilters({
                           ...stagedFilters,
-                          ageRange: { min: preset.min, max: preset.max },
+                          ageRange: preset.label === "הכל" ? {} : { min: preset.min, max: preset.max },
                         })
                       }
                       className={cn(
@@ -966,7 +957,7 @@ export const DashboardFilters = ({
                           : "bg-muted/40 text-foreground/80 border-border/60 hover:bg-muted hover:text-foreground"
                       )}
                     >
-                      {preset.label}
+                      <bdi dir="ltr">{preset.label.replace("-", "–")}</bdi>
                     </button>
                   );
                 })}
