@@ -1,7 +1,7 @@
 # Cloud Run service unit-backend in il-pol-dev-unit.
 # Applied by the pipeline with `gcloud run services replace` (ci-templates
 # deploy-cloud-run): this file is the source of truth, console changes are overwritten.
-# __IMAGE__ is replaced with the digest the pipeline just built.
+# The pipeline puts the image digest it just built in place of the image placeholder below.
 #
 # Reached only through lb-unit (/api/* → this service). ingress internal + the VPC
 # connector with all-traffic egress, as the platform requires. The load balancer

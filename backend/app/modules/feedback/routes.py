@@ -127,8 +127,12 @@ def upload_screenshot():
         unique_name = f"screenshot_{uuid.uuid4().hex[:12]}.{ext}"
         content = file.read()
 
-        # Save to GCS if configured
-        upload_to_gcs(f"screenshots/{unique_name}", content, content_type=file.mimetype)
+        # Save to GCS if configured. In the cloud the local disk belongs to one instance and is
+        # wiped on restart, so a failed GCS upload must fail the request instead of losing the file.
+        gcs_uri = upload_to_gcs(f"screenshots/{unique_name}", content, content_type=file.mimetype)
+        from app.config import get_settings
+        if get_settings().USE_GCS and not gcs_uri:
+            return jsonify({"error": "שמירת צילום המסך נכשלה. נסה שוב בעוד רגע."}), 503
 
         # Also save locally as cache / fallback if directory is writable
         try:
@@ -406,11 +410,22 @@ def get_my_feedback():
 
 
 
+def _support_only():
+    """403 response unless the caller is on the support team (impersonation never counts)."""
+    from app.modules.workforce.deletion_requests import is_support_team
+    if is_support_team(get_jwt_identity(), get_jwt()):
+        return None
+    return jsonify({"error": "רק צוות התמיכה יכול לנהל פניות"}), 403
+
+
 @feedback_bp.route("/feedback/admin/all", methods=["GET"])
 @feedback_bp.route("/support/tickets", methods=["GET"])
 @jwt_required(optional=True)
 def get_all_feedback():
     """Returns all feedback tickets for administrators/commanders."""
+    denied = _support_only()
+    if denied:
+        return denied
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -469,6 +484,9 @@ def get_all_feedback():
 @jwt_required(optional=True)
 def update_feedback_ticket(ticket_id):
     """Updates status, priority, or reply for a ticket, and grants archive access if approved."""
+    denied = _support_only()
+    if denied:
+        return denied
     try:
         raw_admin_id = get_jwt_identity() or "admin"
         data = request.get_json() or {}

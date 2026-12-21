@@ -80,6 +80,7 @@ class ReportRepository:
         """
         with get_db_connection() as conn:
             with conn.cursor() as cur:
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- the interpolated statuses are enum constants; values are bound parameters
                 cur.execute(query, (status.value, error_message, status.value, report_id))
 
     def save_report_result(

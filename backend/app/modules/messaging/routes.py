@@ -189,7 +189,7 @@ def mark_read(conv_id):
     """Marks conversation as read and resets unread count."""
     try:
         user_id = get_jwt_identity() or "default-user"
-        data = request.get_json() or {}
+        data = request.get_json(silent=True) or {}
         last_id = data.get("last_read_message_id")
         messaging_service.mark_read(conv_id, str(user_id), last_id)
         return jsonify({"success": True}), 200
