@@ -6,6 +6,7 @@ import logging
 import json
 import re
 import uuid
+import zlib
 
 from app.database.connection import get_db_connection
 from app.modules.workforce.repositories import EmployeeRepository, EmployeeHistoryRepository
@@ -196,6 +197,30 @@ def _enrich_employees_batch(serialized_list: list) -> list:
     return serialized_list
 
 
+def _add_daily_status(serialized_list: list, day) -> None:
+    """Adds each employee's attendance status on the day. The fields are None for those who did not report."""
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT d.employee_id, s.id, s.code, s.name, s.category, s.color, d.notes
+                    FROM workforce.employee_daily_schedule d
+                    JOIN workforce.schedule_statuses s ON s.id = d.status_id
+                    WHERE d.schedule_date = %s;
+                """, (day,))
+                by_employee = {str(r[0]): r[1:] for r in cur.fetchall()}
+    except Exception as e:
+        logger.warning(f"Could not load the daily statuses: {e}")
+        return
+    for s in serialized_list:
+        entry = by_employee.get(str(s.get("id")))
+        st_id, code, name, category, color, note = entry or (None,) * 6
+        s["status_id"] = str(st_id) if entry else None
+        s["status_name"] = _daily_status_name({"code": code, "name": name}, note, None) if entry else None
+        s["status_color"] = color
+        s["status_is_presence"] = _counts_as_present(code, category) if entry else None
+
+
 @workforce_bp.route("/employees", methods=["GET"])
 @require_permission("employees.view", ScopeType.ORGANIZATION_UNIT)
 def list_employees():
@@ -207,6 +232,12 @@ def list_employees():
     employees = workforce_service.list_employees(tenant_id, user_id)
     raw_serialized = [EmployeeResponse.model_validate(emp).model_dump() for emp in employees]
     serialized = _enrich_employees_batch(raw_serialized)
+    try:
+        day = datetime.strptime(request.args.get("date", ""), "%Y-%m-%d").date()
+    except ValueError:
+        day = None
+    if day:
+        _add_daily_status(serialized, day)
     
     return ApiResponse.success(data=serialized)
 
@@ -1154,9 +1185,21 @@ def get_attendance_status_types():
     return jsonify(get_configured_attendance_status_types()), 200
 
 
+# Dashboard age groups (label, oldest age). The same groups are in frontend/src/lib/ageGroups.ts.
+AGE_GROUPS = (("18-25", 25), ("26-35", 35), ("36-45", 45), ("46-67", 67))
+MIN_AGE, MAX_AGE = 18, 67
+
+
+def _age_group(age):
+    """Label of the age's group; ages outside 18-67 belong to the first or last group."""
+    return next((label for label, oldest in AGE_GROUPS if age <= oldest), AGE_GROUPS[-1][0])
+
+
 def _matches_age_filter(age, min_a, max_a, a_ranges):
     if age is None:
         return False
+    # The filter's ends are open, like the first and last age groups
+    age = min(max(age, MIN_AGE), MAX_AGE)
     if min_a is not None and age < min_a:
         return False
     if max_a is not None and age > max_a:
@@ -1192,6 +1235,24 @@ def _matches_age_filter(age, min_a, max_a, a_ranges):
     return True
 
 _get_org_hierarchy_map = get_org_hierarchy_map
+
+
+def _daily_status_name(st_info, note, employee_status):
+    """Display name of an employee's status on a day, as the dashboard groups it."""
+    st_code = st_info["code"] if st_info else (employee_status or "AVAILABLE")
+    if note and (st_code == "OTHER" or (st_info and st_info.get("name") == "אחר")):
+        return note
+    if st_code == "MISSION" or (st_info and st_info.get("name") == "משימה"):
+        return "יום יחידה"
+    if st_info:
+        return st_info["name"]
+    return "משרד" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "חופשה"
+
+
+def _status_group_id(status_name):
+    """Numeric id of a dashboard status group. Derived from the name, so it is the same in every
+    response and the client can send it back as the `status_id` filter."""
+    return zlib.crc32(status_name.encode("utf-8"))
 
 
 @workforce_bp.route("/attendance/stats", methods=["GET"])
@@ -1259,15 +1320,7 @@ def get_attendance_stats():
     vacation = 0
     sick = 0
     status_counts = {}
-    age_buckets = {
-        "18-21": 0,
-        "22-25": 0,
-        "26-30": 0,
-        "31-35": 0,
-        "36-40": 0,
-        "41-50": 0,
-        "50+": 0
-    }
+    age_buckets = {label: 0 for label, _ in AGE_GROUPS}
     ages = []
     birthdays = []
 
@@ -1354,20 +1407,7 @@ def get_attendance_stats():
                             emp_age = target_date.year - bd.year - ((target_date.month, target_date.day) < (bd.month, bd.day))
                             ages.append(emp_age)
 
-                            if emp_age <= 21:
-                                age_buckets["18-21"] += 1
-                            elif emp_age <= 25:
-                                age_buckets["22-25"] += 1
-                            elif emp_age <= 30:
-                                age_buckets["26-30"] += 1
-                            elif emp_age <= 35:
-                                age_buckets["31-35"] += 1
-                            elif emp_age <= 40:
-                                age_buckets["36-40"] += 1
-                            elif emp_age <= 50:
-                                age_buckets["41-50"] += 1
-                            else:
-                                age_buckets["50+"] += 1
+                            age_buckets[_age_group(emp_age)] += 1
 
                             # Check birthday in selected range (daily, weekly, monthly, custom)
                             in_range = False
@@ -1415,22 +1455,16 @@ def get_attendance_stats():
                     sched_entry = daily_schedules.get(emp_id)
                     st_id = sched_entry[0] if sched_entry else None
 
-                    # If status filter is active, only include matching employees
-                    if status_id_param and str(st_id) != str(status_id_param):
-                        continue
-
-                    total += 1
-
                     st_note = sched_entry[1] if sched_entry else ""
                     st_info = status_meta.get(st_id)
                     st_code = st_info["code"] if st_info else (emp[11] or "AVAILABLE")
-                    
-                    if st_note and (st_code == "OTHER" or (st_info and st_info.get("name") == "אחר")):
-                        st_name = st_note
-                    elif st_code == "MISSION" or (st_info and st_info.get("name") == "משימה"):
-                        st_name = "יום יחידה"
-                    else:
-                        st_name = st_info["name"] if st_info else ("משרד" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "חופשה")
+                    st_name = _daily_status_name(st_info, st_note, emp[11])
+
+                    # If status filter is active, only include matching employees
+                    if status_id_param and str(_status_group_id(st_name)) != status_id_param:
+                        continue
+
+                    total += 1
 
                     st_color = st_info["color"] if st_info else ("#10B981" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "#F59E0B")
                     st_cat = st_info.get("category", "PRESENT") if st_info else "PRESENT"
@@ -1451,7 +1485,7 @@ def get_attendance_stats():
                     # Aggregate per status name
                     if st_name not in status_counts:
                         status_counts[st_name] = {
-                            "status_id": len(status_counts) + 1,
+                            "status_id": _status_group_id(st_name),
                             "status_name": st_name,
                             "count": 0,
                             "color": st_color
@@ -1709,15 +1743,15 @@ def get_attendance_stats_comparison():
 
                 # 2. Fetch daily schedules for date
                 cur.execute("""
-                    SELECT employee_id, status_id
+                    SELECT employee_id, status_id, notes
                     FROM workforce.employee_daily_schedule
                     WHERE schedule_date = %s;
                 """, (target_date,))
-                daily_schedules = {str(r[0]): str(r[1]) for r in cur.fetchall()}
+                daily_schedules = {str(r[0]): (str(r[1]), r[2] or "") for r in cur.fetchall()}
 
-                # 3. Status codes
-                cur.execute("SELECT id, code FROM workforce.schedule_statuses;")
-                status_code_map = {str(r[0]): r[1] for r in cur.fetchall()}
+                # 3. Status codes and names
+                cur.execute("SELECT id, code, name FROM workforce.schedule_statuses;")
+                status_meta = {str(r[0]): {"code": r[1], "name": r[2]} for r in cur.fetchall()}
 
                 for emp in all_emp:
                     emp_id = str(emp[0])
@@ -1744,10 +1778,11 @@ def get_attendance_stats_comparison():
                         if not _matches_age_filter(age, min_age, max_age, age_ranges):
                             continue
 
-                    st_id = daily_schedules.get(emp_id)
+                    st_id, st_note = daily_schedules.get(emp_id, (None, ""))
+                    st_info = status_meta.get(st_id)
 
                     # Filter by status if requested
-                    if status_id_param and str(st_id) != str(status_id_param):
+                    if status_id_param and str(_status_group_id(_daily_status_name(st_info, st_note, emp[2]))) != status_id_param:
                         continue
 
                     h_info = org_map.get(emp_org)
@@ -1756,7 +1791,7 @@ def get_attendance_stats_comparison():
                     else:
                         assigned_team = str(h_info["team_id"])
 
-                    st_code = status_code_map.get(st_id, st_fallback)
+                    st_code = st_info["code"] if st_info else st_fallback
                     is_pres = st_code in ('AVAILABLE', 'PRESENT', 'ACTIVE', 'OFFICE', 'נוכח', 'TRAINING', 'COURSE', 'REINFORCEMENT', 'MISSION', 'UNIT_DAY')
 
                     if assigned_team not in team_stats:

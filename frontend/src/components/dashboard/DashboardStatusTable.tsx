@@ -3,6 +3,7 @@ import { User, Phone, X } from "lucide-react";
 import { useEmployees } from "@/hooks/useEmployees";
 import { EmployeeLink } from "@/components/common/EmployeeLink";
 import { cn } from "@/lib/utils";
+import { getUnitAssignment, LEVEL_ORDER } from "@/lib/unitAssignment";
 import { DashboardCard, DashboardCardHeader, DashboardEmpty, DashboardLoading, dashboardStyles } from "./DashboardCard";
 import { format } from "date-fns";
 
@@ -126,8 +127,14 @@ export const DashboardStatusTable = ({
       );
     }
 
+    // The list arrives with everyone's status on the day; employees who did not report count as "משרד", like in the chart
+    if (statusId === -1) list = list.filter((e) => !e.status_name);
+    else if (statusId === -2) list = list.filter((e) => e.status_is_presence === false);
+    else if (statusId === -3) list = list.filter((e) => e.status_is_presence !== false);
+    else if (statusId !== null && statusId !== -4) list = list.filter((e) => (e.status_name || "משרד") === statusName);
+
     return list;
-  }, [employees, cleanDept, cleanSect, cleanTm]);
+  }, [employees, cleanDept, cleanSect, cleanTm, statusId, statusName]);
 
   // Hierarchical Grouping:
   // 1. If Section or Team selected -> Group by Team (חוליות)
@@ -148,7 +155,12 @@ export const DashboardStatusTable = ({
       };
     } = {};
 
-    filteredEmployees.forEach((emp) => {
+    // A unit's commanders and staff come before its sections and teams
+    const byLevel = filteredEmployees
+      .map((emp) => ({ emp, level: getUnitAssignment(emp).level }))
+      .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+
+    byLevel.forEach(({ emp, level }) => {
       let key = "";
       let groupTitle = "";
       let subTitle = "";
@@ -156,14 +168,14 @@ export const DashboardStatusTable = ({
 
       if (hasSectionOrTeam) {
         // Group by Squad (חוליה)
-        const teamName = emp.team_name?.trim() || "ללא שיוך חוליה";
+        const teamName = (level === "team" && emp.team_name?.trim()) || "פיקוד ומטה המדור";
         key = `team_${teamName}`;
         groupTitle = teamName;
         subTitle = emp.section_name?.trim() || "";
         groupType = "team";
       } else if (hasDeptOnly) {
         // Group by Section (מדור)
-        const sectionName = emp.section_name?.trim() || "ללא שיוך מדור";
+        const sectionName = (LEVEL_ORDER[level] > 0 && emp.section_name?.trim()) || "פיקוד ומטה המחלקה";
         key = `section_${sectionName}`;
         groupTitle = sectionName;
         subTitle = emp.department_name?.trim() || "";
@@ -196,8 +208,6 @@ export const DashboardStatusTable = ({
   }, [date]);
 
   if (!shouldRender) return null;
-
-  const hasDeptOnly = Boolean(cleanDept && !cleanSect && !cleanTm);
 
   return (
     <DashboardCard className="h-auto">
@@ -255,14 +265,15 @@ export const DashboardStatusTable = ({
                         <th className="px-4 py-2 text-right font-normal w-[30%]">שוטר</th>
                         <th className="px-4 py-2 text-right font-normal w-[20%]">סטטוס נוכחות</th>
                         <th className="px-4 py-2 text-right font-normal w-[25%]">
-                          {hasDeptOnly ? "חוליה" : "מדור ומחלקה"}
+                          שיוך ביחידה
                         </th>
                         <th className="px-4 py-2 text-right font-normal w-[25%]">טלפון</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/60">
                       {group.employees.map((emp) => {
-                        const currentStatus = emp.status_name || emp.status || "משרד";
+                        const currentStatus = emp.status_name || "לא דווח";
+                    const assignment = getUnitAssignment(emp);
 
                         return (
                           <tr
@@ -293,14 +304,8 @@ export const DashboardStatusTable = ({
 
                             <td className="px-4 py-2 whitespace-nowrap">
                               <div className="flex flex-col">
-                                <span className="text-[13px] text-foreground">
-                                  {hasDeptOnly
-                                    ? emp.team_name || "ללא שיוך חוליה"
-                                    : emp.section_name || "-"}
-                                </span>
-                                <span className="text-xs text-muted-foreground">
-                                  {hasDeptOnly ? emp.department_name : emp.department_name || ""}
-                                </span>
+                                <span className="text-[13px] text-foreground">{assignment.name}</span>
+                                <span className="text-xs text-muted-foreground">{assignment.detail}</span>
                               </div>
                             </td>
 
@@ -328,7 +333,8 @@ export const DashboardStatusTable = ({
                 {/* Mobile Cards */}
                 <div className="md:hidden flex flex-col divide-y divide-border/60">
                   {group.employees.map((emp) => {
-                    const currentStatus = emp.status_name || emp.status || "משרד";
+                    const currentStatus = emp.status_name || "לא דווח";
+                    const assignment = getUnitAssignment(emp);
 
                     return (
                       <div
@@ -348,7 +354,7 @@ export const DashboardStatusTable = ({
                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                               <StatusLabel name={currentStatus} color={emp.status_color} />
                               <span className="text-xs text-muted-foreground truncate">
-                                {hasDeptOnly ? emp.team_name || "ללא חוליה" : emp.rank || "שוטר"}
+                                {emp.rank || "שוטר"} · {assignment.name}
                               </span>
                             </div>
                           </div>
