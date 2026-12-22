@@ -780,17 +780,9 @@ def transfers_pending_count_api():
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT COUNT(*) 
-                    FROM information_schema.tables 
-                    WHERE table_schema='core' AND table_name='employee_transfers';
-                """)
-                has_transfers = cur.fetchone()[0] > 0
-                cnt = 0
-                if has_transfers:
-                    cur.execute("SELECT COUNT(*) FROM core.employee_transfers WHERE status = 'PENDING';")
-                    row = cur.fetchone()
-                    cnt = row[0] if row else 0
+                cur.execute("SELECT COUNT(*) FROM workforce.employee_transfers WHERE status = 'PENDING';")
+                row = cur.fetchone()
+                cnt = row[0] if row else 0
                 return jsonify({"success": True, "pending_count": cnt, "count": cnt}), 200
     except Exception as e:
         return jsonify({"success": True, "pending_count": 0, "count": 0}), 200
