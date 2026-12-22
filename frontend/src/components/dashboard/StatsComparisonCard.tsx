@@ -188,7 +188,7 @@ export const StatsComparisonCard = forwardRef(function StatsComparisonCard(
       ) : safeData.length === 0 ? (
         <DashboardEmpty icon={Layers} title="אין נתוני השוואה להצגה" />
       ) : (
-        <div className="flex-1 flex flex-col px-2 pt-2.5 pb-2.5 sm:px-3 sm:pt-3.5 sm:pb-4 overflow-y-auto no-scrollbar">
+        <div className="flex-1 flex flex-col px-2 pt-3.5 pb-3.5 sm:px-3 sm:pt-3.5 sm:pb-4 overflow-y-auto no-scrollbar">
           {safeData.map((item: ComparisonStat) => {
             const isEmpty = item.total_count === 0;
             const availability = isEmpty ? 0 : Math.round((item.present_count / item.total_count) * 100);

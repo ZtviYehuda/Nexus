@@ -51,13 +51,14 @@ def test_days_without_reports_are_empty_not_estimated(trend):
     assert days[0]["total_count"] == 0
 
 
-def test_today_falls_back_to_the_employee_status(trend):
-    assert trend([], employees=1)[-1]["percentage"] == 100.0
+def test_today_counts_missing_reports_as_not_present(trend):
+    today = trend([], employees=1)[-1]
+    assert (today["present_count"], today["total_count"], today["percentage"]) == (0, 1, 0.0)
 
 
 def test_today_counts_everyone_when_only_some_reported(trend):
     today = trend([(TODAY, "e0", "s-vac")])[-1]
-    assert (today["present_count"], today["total_count"], today["percentage"]) == (1, 2, 50.0)
+    assert (today["present_count"], today["total_count"], today["percentage"]) == (0, 2, 0.0)
 
 
 def test_past_day_uses_reported_rows_and_categories(trend):

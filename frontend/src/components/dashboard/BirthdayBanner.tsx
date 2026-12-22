@@ -38,7 +38,7 @@ export function BirthdayBanner({ birthdays, selectedDate, className }: BirthdayB
         exit={{ opacity: 0, y: -4 }}
         transition={{ duration: 0.2 }}
         className={cn(
-          "w-full rounded-xl bg-card border border-border/70 p-3 flex flex-col gap-2.5",
+          "w-full rounded-xl bg-card border border-border/70 p-4 flex flex-col gap-3",
           className
         )}
         dir="rtl"

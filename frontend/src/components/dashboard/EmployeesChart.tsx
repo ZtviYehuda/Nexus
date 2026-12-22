@@ -300,7 +300,7 @@ const EmployeesChartComponent = (
       {slices.length === 0 ? (
         <DashboardEmpty icon={PieChartIcon} title="אין נתונים להצגה" />
       ) : (
-        <div className="flex-1 flex items-center justify-center gap-3 @sm:gap-8 px-2 pt-3 pb-3 sm:px-4 sm:py-5">
+        <div className="flex-1 flex items-center justify-center gap-3 @sm:gap-8 px-2 pt-4 pb-4 sm:px-4 sm:py-5">
           {chartType === "pie" && (
             <div className="relative w-[128px] h-[128px] @md:w-[172px] @md:h-[172px] mr-2 shrink-0" dir="ltr">
               <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 128, height: 128 }}>

@@ -18,6 +18,8 @@ interface DashboardStatusTableProps {
   serviceTypes?: string[];
   unitName?: string;
   onClose?: () => void;
+  /** Whether a status counts as operational availability, by the user's choice in the settings */
+  isAvailable: (statusName?: string | null) => boolean;
 }
 
 /** Fallback dot colors for rows that arrive without the status color from the server */
@@ -48,6 +50,7 @@ export const DashboardStatusTable = ({
   serviceTypes,
   unitName,
   onClose,
+  isAvailable,
 }: DashboardStatusTableProps) => {
   const { employees, fetchEmployees, loading } = useEmployees();
 
@@ -127,14 +130,15 @@ export const DashboardStatusTable = ({
       );
     }
 
-    // The list arrives with everyone's status on the day; employees who did not report count as "משרד", like in the chart
+    // The list arrives with everyone's status on the day; employees who did not report are "לא דווח", like in the chart
     if (statusId === -1) list = list.filter((e) => !e.status_name);
-    else if (statusId === -2) list = list.filter((e) => e.status_is_presence === false);
-    else if (statusId === -3) list = list.filter((e) => e.status_is_presence !== false);
-    else if (statusId !== null && statusId !== -4) list = list.filter((e) => (e.status_name || "משרד") === statusName);
+    // Available / unavailable by the statuses the user counts as availability in the settings
+    else if (statusId === -2) list = list.filter((e) => !!e.status_name && !isAvailable(e.status_name));
+    else if (statusId === -3) list = list.filter((e) => isAvailable(e.status_name));
+    else if (statusId !== null && statusId !== -4) list = list.filter((e) => (e.status_name || "לא דווח") === statusName);
 
     return list;
-  }, [employees, cleanDept, cleanSect, cleanTm, statusId, statusName]);
+  }, [employees, cleanDept, cleanSect, cleanTm, statusId, statusName, isAvailable]);
 
   // Hierarchical Grouping:
   // 1. If Section or Team selected -> Group by Team (חוליות)

@@ -696,7 +696,7 @@ export const AttendanceTrendCard = forwardRef(
         ) : chartData.length === 0 ? (
           <DashboardEmpty icon={BarChart3} title="אין נתוני מגמה לתקופה זו" />
         ) : (
-          <div className="flex-1 flex flex-col px-4 pt-3 pb-3 sm:px-5 sm:pt-5 sm:pb-4 min-h-0">
+          <div className="flex-1 flex flex-col px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-4 min-h-0">
             {hideHeader && averagePct !== null && (
               <div className="flex items-baseline gap-1.5 mb-3">
                 <span className={dashboardStyles.figure}>{averagePct}%</span>

@@ -48,7 +48,7 @@ interface DashboardCardHeaderProps {
 
 export function DashboardCardHeader({ title, subtitle, tags = [], titleAddon, children, className }: DashboardCardHeaderProps) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 px-4 pt-3.5 sm:px-5 sm:pt-[18px] shrink-0", className)}>
+    <div className={cn("flex items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-[18px] shrink-0", className)}>
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <h3 className="text-sm font-semibold text-foreground leading-5 truncate">{title}</h3>
