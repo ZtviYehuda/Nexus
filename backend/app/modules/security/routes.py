@@ -112,7 +112,7 @@ def login():
         security_service.log_login_attempt(
             user_id=None, tenant_id=tenant_id, session_id=None,
             ip_address=ip_address, user_agent=request.user_agent.string,
-            is_successful=False, failure_reason="User not found"
+            is_successful=False, failure_reason=f"User not found: {str(username)[:100]}"
         )
         return jsonify({
             "success": False,

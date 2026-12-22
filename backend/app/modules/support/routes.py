@@ -39,7 +39,7 @@ def _audit_support_action(action: str, target_id: str = None, details: dict = No
 
         ip_addr = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1")
         agent = request.headers.get("User-Agent", "")[:255]
-        action_code = str(action)[:20]
+        action_code = str(action)[:100]
         req_id = str(uuid.uuid4())
         
         with get_db_connection() as conn:
@@ -53,7 +53,7 @@ def _audit_support_action(action: str, target_id: str = None, details: dict = No
                         %s, %s, %s, %s, %s, NOW()
                     );
                 """, (
-                    str(uuid.uuid4()), tenant_uuid, req_id, action_code, "SUPPORT_ACTION", "support", target_id,
+                    str(uuid.uuid4()), tenant_uuid, req_id, action_code, "SUPPORT_ACTION", "support", target_id or user_uuid,
                     user_uuid, ip_addr, agent, json.dumps(details or {}, ensure_ascii=False), "INFO"
                 ))
                 conn.commit()
@@ -123,20 +123,20 @@ def get_support_dashboard():
                 """)
                 active_announcements_count = cur.fetchone()[0]
 
-                # 24h failed login attempts
+                # 24h failed login attempts (written by the login flow to user_login_history)
                 cur.execute("""
-                    SELECT COUNT(*) 
-                    FROM audit.audit_logs 
-                    WHERE action ILIKE '%FAILED%' 
-                      AND created_at >= NOW() - INTERVAL '24 hours';
+                    SELECT COUNT(*)
+                    FROM security.user_login_history
+                    WHERE is_successful = FALSE
+                      AND login_time >= NOW() - INTERVAL '24 hours';
                 """)
                 failed_logins_24h = cur.fetchone()[0]
 
                 # Active user sessions
                 cur.execute("""
-                    SELECT COUNT(DISTINCT user_id) 
-                    FROM security.user_sessions 
-                    WHERE expires_at > NOW();
+                    SELECT COUNT(DISTINCT user_id)
+                    FROM security.user_sessions
+                    WHERE expires_at > NOW() AND revoked_at IS NULL;
                 """)
                 active_sessions_count = cur.fetchone()[0]
 
@@ -315,6 +315,11 @@ def search_support_users():
     query_str = (request.args.get("search") or "").strip().lower()
     role_filter = request.args.get("role")
     status_filter = request.args.get("status")
+    is_active_arg = (request.args.get("is_active") or "").strip().lower()
+    if is_active_arg in ("true", "1"):
+        status_filter = "active"
+    elif is_active_arg in ("false", "0"):
+        status_filter = "inactive"
     limit = min(int(request.args.get("limit", 50)), 100)
     offset = int(request.args.get("offset", 0))
 
@@ -367,7 +372,9 @@ def search_support_users():
                         u.created_at,
                         e.id AS emp_id, e.first_name, e.last_name, e.employee_number,
                         e.rank, ou.name AS org_name, r.name AS role_name,
-                        COALESCE((p.display_preferences->>'must_change_password')::boolean, FALSE) AS must_pwd
+                        COALESCE((p.display_preferences->>'must_change_password')::boolean, FALSE) AS must_pwd,
+                        (SELECT MAX(lh.login_time) FROM security.user_login_history lh
+                          WHERE lh.user_id = u.id AND lh.is_successful) AS last_login
                     FROM security.users u
                     LEFT JOIN workforce.employees e ON e.user_id = u.id OR e.employee_number::text = u.username
                     LEFT JOIN core.organization_units ou ON ou.id = e.org_unit_id
@@ -380,7 +387,7 @@ def search_support_users():
                 """, tuple(params + [limit, offset]))
 
                 for r in cur.fetchall():
-                    u_id, u_name, u_email, is_act, is_lck, c_at, e_id, f_name, l_name, e_num, rank, org, role, must_pwd = r
+                    u_id, u_name, u_email, is_act, is_lck, c_at, e_id, f_name, l_name, e_num, rank, org, role, must_pwd, last_login = r
                     display_name = f"{f_name or ''} {l_name or ''}".strip() or u_name
                     users.append({
                         "id": u_id,
@@ -399,7 +406,7 @@ def search_support_users():
                         "is_active": bool(is_act),
                         "must_change_password": bool(must_pwd),
                         "is_locked": bool(is_lck),
-                        "last_login_at": None,
+                        "last_login_at": last_login.isoformat() if last_login else None,
                         "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else str(c_at)
                     })
 
@@ -475,6 +482,39 @@ def get_support_user_detail(user_id):
                         "created_at": log[4].isoformat() if hasattr(log[4], "isoformat") else str(log[4])
                     })
 
+                # 3b. Sign-in attempts (successful and failed) from user_login_history
+                recent_logins = []
+                cur.execute("""
+                    SELECT id, login_time, ip_address, is_successful, failure_reason, login_method
+                    FROM security.user_login_history
+                    WHERE user_id = %s
+                    ORDER BY login_time DESC LIMIT 10;
+                """, (u_id,))
+                for lh in cur.fetchall():
+                    reason = (lh[4] or "").lower()
+                    if lh[3]:
+                        label = "התחברות מוצלחת"
+                    elif "password" in reason:
+                        label = "כניסה נכשלה – סיסמה שגויה"
+                    elif "lock" in reason:
+                        label = "כניסה נחסמה – חשבון נעול"
+                    else:
+                        label = "כניסה נכשלה"
+                    recent_logins.append({
+                        "id": str(lh[0]),
+                        "created_at": lh[1].isoformat() if hasattr(lh[1], "isoformat") else str(lh[1]),
+                        "ip_address": lh[2] or "",
+                        "action": label,
+                        "status": "SUCCESS" if lh[3] else "FAILED",
+                        "method": lh[5] or "PASSWORD",
+                    })
+                cur.execute("""
+                    SELECT MAX(login_time) FILTER (WHERE is_successful),
+                           COUNT(*) FILTER (WHERE NOT is_successful AND login_time >= NOW() - INTERVAL '24 hours')
+                    FROM security.user_login_history WHERE user_id = %s;
+                """, (u_id,))
+                last_login, failed_24h = cur.fetchone()
+
                 # 4. Open tickets / archive requests submitted by this user
                 cur.execute("""
                     SELECT id, category, title, status, priority, created_at
@@ -493,7 +533,7 @@ def get_support_user_detail(user_id):
                     })
 
                 # 5. Active sessions count
-                cur.execute("SELECT COUNT(*) FROM security.user_sessions WHERE user_id = %s AND expires_at > NOW();", (u_id,))
+                cur.execute("SELECT COUNT(*) FROM security.user_sessions WHERE user_id = %s AND expires_at > NOW() AND revoked_at IS NULL;", (u_id,))
                 active_sess = cur.fetchone()[0]
 
                 dossier = {
@@ -514,10 +554,11 @@ def get_support_user_detail(user_id):
                         "must_change_password": bool(must_pwd),
                         "is_locked": bool(is_lck),
                         "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else str(c_at),
-                        "last_login_at": None,
+                        "last_login_at": last_login.isoformat() if last_login else None,
+                        "failed_logins_24h": failed_24h or 0,
                     },
                     "permissions": permissions,
-                    "recent_logins": recent_activity,
+                    "recent_logins": recent_logins,
                     "tickets": open_tickets,
                     "active_sessions_count": active_sess,
                     "user_id": str(u_id),
@@ -956,58 +997,100 @@ def get_system_updates():
 @support_bp.route("/activity", methods=["GET"])
 @jwt_required()
 def get_support_audit_activity():
-    """Returns sensitive security and operational events from audit.audit_logs."""
+    """Audit events plus sign-in attempts (successful and failed), newest first."""
     if not _is_admin_or_support_authorized():
         return jsonify({"error": "Forbidden"}), 403
 
-    limit = min(int(request.args.get("limit", 100)), 200)
-    action_type = request.args.get("action_type")
-    user_filter = request.args.get("user_id")
+    try:
+        limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+        offset = max(int(request.args.get("offset", 0)), 0)
+    except ValueError:
+        return jsonify({"error": "limit/offset must be numbers"}), 400
+    action_type = (request.args.get("action_type") or "").strip()
+    event_type = (request.args.get("event_type") or "").strip()
+    severity = (request.args.get("severity") or "").strip().upper()
+    search = (request.args.get("search") or "").strip()
+    user_filter = (request.args.get("user_id") or "").strip()
+
+    where = ["1=1"]
+    params = []
+    if action_type:
+        where.append("action ILIKE %s")
+        params.append(f"%{action_type}%")
+    if event_type:
+        where.append("event_type = %s")
+        params.append(event_type)
+    if severity and severity != "ALL":
+        where.append("UPPER(severity) = %s")
+        params.append(severity)
+    if user_filter:
+        where.append("(user_id::text = %s OR username = %s)")
+        params.extend([user_filter, user_filter])
+    if search:
+        like = f"%{search}%"
+        where.append("(username ILIKE %s OR action ILIKE %s OR event_type ILIKE %s OR ip_address ILIKE %s OR table_name ILIKE %s)")
+        params.extend([like, like, like, like, like])
+
+    query = """
+        WITH events AS (
+            SELECT al.id, al.action, al.event_type, al.table_name, al.record_id::text AS record_id,
+                   COALESCE(al.ip_address, '') AS ip_address, al.created_at,
+                   COALESCE(u.username, '') AS username, al.user_id,
+                   COALESCE(al.severity, 'INFO') AS severity, al.new_values
+            FROM audit.audit_logs al
+            LEFT JOIN security.users u ON u.id = al.user_id
+            UNION ALL
+            SELECT lh.id,
+                   CASE WHEN lh.is_successful THEN 'LOGIN_SUCCESS' ELSE 'LOGIN_FAILED' END,
+                   'LOGIN', 'security.user_login_history', lh.user_id::text,
+                   COALESCE(lh.ip_address, ''), lh.login_time,
+                   COALESCE(u.username, substring(lh.failure_reason from '^User not found: (.*)$'), ''), lh.user_id,
+                   CASE WHEN lh.is_successful THEN 'INFO' ELSE 'WARNING' END,
+                   jsonb_build_object('failure_reason', lh.failure_reason, 'login_method', lh.login_method)
+            FROM security.user_login_history lh
+            LEFT JOIN security.users u ON u.id = lh.user_id
+        )
+        SELECT id, action, event_type, table_name, record_id, ip_address, created_at,
+               username, user_id, severity, new_values, COUNT(*) OVER () AS total
+        FROM events
+        WHERE """ + " AND ".join(where) + """
+        ORDER BY created_at DESC
+        LIMIT %s OFFSET %s;
+    """
 
     logs = []
+    total = 0
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                query = """
-                    SELECT 
-                        al.id, al.action, al.event_type, al.table_name, al.record_id,
-                        al.ip_address, al.user_agent, al.created_at,
-                        u.username, al.user_id, al.severity, al.new_values
-                    FROM audit.audit_logs al
-                    LEFT JOIN security.users u ON u.id = al.user_id
-                    WHERE 1=1
-                """
-                params = []
-                if action_type:
-                    query += " AND al.action ILIKE %s"
-                    params.append(f"%{action_type}%")
-                if user_filter:
-                    query += " AND (al.user_id::text = %s OR u.username = %s)"
-                    params.extend([str(user_filter), str(user_filter)])
-
-                query += " ORDER BY al.created_at DESC LIMIT %s;"
-                params.append(limit)
-
-                cur.execute(query, tuple(params))
+                # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- WHERE is built from fixed strings; every value is a bound parameter
+                cur.execute(query, tuple(params + [limit, offset]))
                 for row in cur.fetchall():
-                    log_id, act, evt, tbl, rec_id, ip, agent, c_at, uname, uid, sev, new_v = row
+                    log_id, act, evt, tbl, rec_id, ip, c_at, uname, uid, sev, new_v, tot = row
+                    total = tot
                     logs.append({
                         "id": str(log_id),
                         "action": act,
                         "event_type": evt,
                         "table_name": tbl,
-                        "record_id": str(rec_id) if rec_id else None,
+                        "record_id": rec_id,
                         "ip_address": ip or "",
-                        "user_name": uname or str(uid or "מערכת"),
-                        "severity": sev or "INFO",
+                        "user_name": uname or (str(uid) if uid else "מערכת"),
+                        "severity": (sev or "INFO").upper(),
                         "details": new_v if isinstance(new_v, dict) else {},
                         "created_at": c_at.isoformat() if hasattr(c_at, "isoformat") else str(c_at)
                     })
+                if not logs and offset:
+                    # Past the last page: still report the real total.
+                    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query -- same fixed WHERE, bound parameters
+                    cur.execute(query.replace("LIMIT %s OFFSET %s", "LIMIT %s"), tuple(params + [1]))
+                    r = cur.fetchone()
+                    total = r[-1] if r else 0
     except Exception as e:
         logger.error(f"Error fetching support audit logs: {e}", exc_info=True)
         return jsonify({"error": "Failed to fetch audit activity"}), 500
 
-    return jsonify({"success": True, "activity": logs}), 200
+    return jsonify({"success": True, "activity": logs, "total": total}), 200
 
 
 # ── 8. EMPLOYEE DELETION REQUESTS ─────────────────────────────────────────────
