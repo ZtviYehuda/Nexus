@@ -296,8 +296,8 @@ class DashboardService:
 
     def _get_pending_transfers_count(self, unit_id: str) -> int:
         query = """
-            SELECT COUNT(*) FROM workforce.transfer_requests
-            WHERE (source_org_unit_id = %s OR target_org_unit_id = %s) AND status = 'PENDING';
+            SELECT COUNT(*) FROM workforce.employee_transfers
+            WHERE (from_unit_id = %s OR to_unit_id = %s) AND status = 'PENDING';
         """
         try:
             with get_db_connection() as conn:
