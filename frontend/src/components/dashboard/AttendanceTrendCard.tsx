@@ -386,6 +386,8 @@ export const AttendanceTrendCard = forwardRef(
       return HEBREW_MONTHS[endM];
     }, [effectiveDate]);
 
+    const showToday = !isAtCurrentPeriod || currentMode === "month";
+
     const periodLabel = useMemo(() => {
       if (range === 7) {
         // Weekly: show date span
@@ -471,10 +473,13 @@ export const AttendanceTrendCard = forwardRef(
             }
             tags={filterTags}
             className="flex-col sm:flex-row"
+            actionsClassName="w-full sm:w-auto"
           >
-            <div className="no-export flex items-center gap-2 flex-wrap">
+            {/* Phones: a full-width row, the period selector stretches and the range toggle sits beside it.
+                With the "היום" button there is no room for three, so the selector takes its own row. */}
+            <div className="no-export flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
               {/* Jump to today (only when not on current period) */}
-              {(!isAtCurrentPeriod || currentMode === "month") && (
+              {showToday && (
                 <button
                   type="button"
                   onClick={() => {
@@ -483,18 +488,22 @@ export const AttendanceTrendCard = forwardRef(
                     onRangeChange?.(30);
                     onDateSelect?.(new Date());
                   }}
-                  className={cn(dashboardStyles.textButton, dashboardStyles.focusRing)}
+                  className={cn(dashboardStyles.textButton, dashboardStyles.focusRing, "order-2 sm:order-none")}
                 >
                   היום
                 </button>
               )}
-                <div className="inline-flex items-center h-9 sm:h-7 rounded-lg border border-border/60 bg-card/70 dark:bg-card/50 overflow-hidden shrink-0">
+                <div className={cn(
+                  "flex-1 sm:flex-none min-w-0 inline-flex items-center justify-between h-9 sm:h-7 rounded-lg border border-border/60 bg-card/70 dark:bg-card/50 overflow-hidden order-1 sm:order-none",
+                  showToday && "basis-full sm:basis-auto",
+                )}>
                   {/* תקופה קודמת (visually right in RTL) */}
                   <button
                     type="button"
                     onClick={handleNavPrev}
-                    className="w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="w-9 h-9 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     title="תקופה קודמת"
+                    aria-label="תקופה קודמת"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -505,13 +514,13 @@ export const AttendanceTrendCard = forwardRef(
                       <button
                         type="button"
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-1 h-9 sm:h-7 text-xs font-medium text-foreground transition-colors cursor-pointer select-none hover:text-primary",
+                          "flex-1 sm:flex-none min-w-0 inline-flex items-center justify-center gap-1.5 px-1 h-9 sm:h-7 text-xs font-medium text-foreground transition-colors cursor-pointer select-none hover:text-primary",
                           calendarOpen && "text-primary"
                         )}
                         title="בחר תקופה או חודש ספציפי"
                       >
-                        <CalendarIcon className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
-                        <span className="tabular-nums">{periodLabel}</span>
+                        <CalendarIcon className="w-3.5 h-3.5 shrink-0 text-muted-foreground max-[379px]:hidden" aria-hidden="true" />
+                        <span className="tabular-nums truncate">{periodLabel}</span>
                       </button>
                     </PopoverTrigger>
                     <PopoverContent
@@ -663,18 +672,20 @@ export const AttendanceTrendCard = forwardRef(
                     onClick={handleNavNext}
                     disabled={isAtCurrentPeriod}
                     className={cn(
-                      "w-9 h-9 sm:w-7 sm:h-7 flex items-center justify-center transition-colors",
+                      "w-9 h-9 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center transition-colors",
                       isAtCurrentPeriod
                         ? "text-muted-foreground/25 cursor-default"
                         : "text-muted-foreground hover:text-foreground cursor-pointer"
                     )}
                     title="תקופה הבאה"
+                    aria-label="תקופה הבאה"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
               <SegmentedControl
+                className="order-3 sm:order-none ms-auto sm:ms-0"
                 label="טווח התצוגה"
                 value={range}
                 onChange={(value) => {

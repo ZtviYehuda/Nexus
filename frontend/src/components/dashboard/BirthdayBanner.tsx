@@ -10,6 +10,8 @@ interface BirthdayEmployee {
   birth_date?: string;
   day: number;
   month: number;
+  /** Date of the birthday inside the shown range (YYYY-MM-DD), sent by the server */
+  raw_date?: string;
 }
 
 interface BirthdayBannerProps {
@@ -50,7 +52,14 @@ export function BirthdayBanner({ birthdays, selectedDate, className }: BirthdayB
 
         {/* Responsive Grid Layout — wraps naturally, completely visible */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 w-full">
-          {birthdays.map((emp) => {
+          {[...birthdays]
+            // Chronological: the date inside the shown week, year included (sent by the server), then day/month
+            .sort((a, b) =>
+              a.raw_date && b.raw_date
+                ? String(a.raw_date).localeCompare(String(b.raw_date))
+                : a.month - b.month || a.day - b.day,
+            )
+            .map((emp) => {
             const today = new Date(
               referenceDate.getFullYear(),
               referenceDate.getMonth(),

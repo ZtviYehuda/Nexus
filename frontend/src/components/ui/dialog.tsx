@@ -258,6 +258,10 @@ function DialogContent({
           // Desktop fade animation (override mobile)
           "sm:data-[state=open]:animate-in sm:data-[state=closed]:animate-out sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           className,
+          // Phones always get the full-width bottom sheet. Several dialogs pass a width (w-[95vw]) or
+          // all-round corners for desktop without the sm: prefix, which made the sheet narrower than
+          // the screen, stuck to one side and floating. These come after className, so they win below sm.
+          "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-full max-sm:min-w-0 max-sm:translate-x-0 max-sm:rounded-t-[2.2rem] max-sm:rounded-b-none max-sm:mx-0",
         )}
         {...props}
       >
