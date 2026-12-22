@@ -6,6 +6,8 @@ import { useAuthContext } from "@/context/AuthContext";
 import { useNotifications } from "@/hooks/useNotifications";
 import {
   LayoutDashboard,
+  Sun,
+  Moon,
   Users,
   ArrowLeftRight,
   CalendarDays,
@@ -166,7 +168,7 @@ function getAlertConfig(alert: {
 export default function MainLayout() {
   const { user, logout } = useAuthContext();
   const { openFeedback } = useFeedback();
-  const { showAiSupport } = useTheme();
+  const { showAiSupport, theme, setTheme } = useTheme();
 
   const {
     alerts,
@@ -684,6 +686,24 @@ export default function MainLayout() {
               </button>
             )
           )}
+
+          {/* Light / dark mode: in the sidebar on small screens and phones; desktop keeps it in the header */}
+          <button
+            type="button"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className={cn(
+              "lg:hidden rounded-xl text-xs font-semibold flex items-center transition-colors cursor-pointer select-none text-foreground hover:bg-muted/60",
+              isSidebarOpen ? "w-full h-9 px-3 gap-2" : "w-9 h-9 justify-center",
+            )}
+            title={theme === "dark" ? "מעבר למצב בהיר" : "מעבר למצב כהה"}
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 shrink-0 text-amber-500" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            )}
+            {isSidebarOpen && <span className="flex-1 text-right">{theme === "dark" ? "מצב בהיר" : "מצב כהה"}</span>}
+          </button>
 
           {/* Feedback & Suggestions Button in Sidebar (Hidden in Support Workspace) */}
           {!isSupportWorkspace &&
@@ -1482,7 +1502,7 @@ export default function MainLayout() {
               {/* Theme Toggle Button */}
               <ThemeToggle
                 variant="minimal"
-                className="w-10 h-10 lg:w-9 lg:h-9 rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground cursor-pointer flex items-center justify-center transition-all"
+                className="hidden lg:flex w-10 h-10 lg:w-9 lg:h-9 rounded-lg text-muted-foreground hover:bg-muted/70 hover:text-foreground cursor-pointer items-center justify-center transition-all"
               />
 
               {/* Logout Button */}

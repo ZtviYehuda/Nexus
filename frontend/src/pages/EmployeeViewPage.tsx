@@ -23,7 +23,7 @@ import { BirthdayGreetingsModal } from "@/components/dashboard/BirthdayGreetings
 import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import { LoadingScreen } from "@/components/layout/LoadingScreen";
-import { UnitPicker, Field, EditField, Section, DeactivateConfirmModal, MobileProfileHeader, ActionFooter } from "@/components/employees/profile/EmployeeProfileParts";
+import { UnitPicker, Field, EditField, Section, OrgTree, DeactivateConfirmModal, MobileProfileHeader, ActionFooter } from "@/components/employees/profile/EmployeeProfileParts";
 import { DeletionRequestDialog, type DeletionRequest } from "@/components/employees/profile/DeletionRequestDialog";
 
 export default function EmployeeViewPage() {
@@ -1449,9 +1449,9 @@ export default function EmployeeViewPage() {
                 >
                   {/* PERSONAL TAB */}
                   {activeTab === "personal" && (
-                    <div className="space-y-6 sm:space-y-7">
+                    <div className="space-y-6 sm:space-y-7 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border/50 max-sm:[&>*]:py-5 max-sm:[&>*:first-child]:pt-1">
                       <Section title="פרטים אישיים" icon={UserIcon}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-5 sm:gap-8">
                           <Field
                             label="שם מלא *"
                             value={`${employee.first_name || ""} ${employee.last_name || ""}`}
@@ -1486,9 +1486,9 @@ export default function EmployeeViewPage() {
                         </div>
                       </Section>
 
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-7">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-7 max-sm:gap-0 max-sm:divide-y max-sm:divide-border/50 max-sm:[&>*:not(:first-child)]:pt-5 max-sm:[&>*:not(:last-child)]:pb-5">
                         <Section title="פרטי קשר" icon={Phone}>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-6">
                             <Field
                               label="טלפון נייד"
                               value={employee.phone_number || employee.phone}
@@ -1502,6 +1502,7 @@ export default function EmployeeViewPage() {
                               label="דואר אלקטרוני"
                               value={employee.email || employee.personal_email}
                               href={`mailto:${employee.email || employee.personal_email}`}
+                              className="max-sm:col-span-2"
                               icon={Mail}
                               fieldKey="email"
                               onSave={handleInlineFieldSave}
@@ -1513,7 +1514,7 @@ export default function EmployeeViewPage() {
                           title="איש קשר לחירום"
                           icon={HeartHandshake}
                         >
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-6">
                             <Field
                               label="שם וקרבה"
                               value={
@@ -1548,58 +1549,47 @@ export default function EmployeeViewPage() {
 
                   {/* PRO TAB */}
                   {activeTab === "pro" && (
-                    <div className="space-y-6 sm:space-y-7">
+                    <div className="space-y-6 sm:space-y-7 max-sm:space-y-0 max-sm:divide-y max-sm:divide-border/50 max-sm:[&>*]:py-5 max-sm:[&>*:first-child]:pt-1">
                       <Section title="שיבוץ וסטטוס ארגוני" icon={Building2}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
-                          <Field
-                            label="מחלקה"
-                            value={cleanUnitName(employee.department_name)}
-                            icon={MapPin}
+                        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 md:gap-10">
+                          <OrgTree
+                            levels={[
+                              { label: "מחלקה", value: cleanUnitName(employee.department_name) },
+                              { label: "מדור", value: cleanUnitName(employee.section_name) },
+                              { label: "חוליה", value: cleanUnitName(employee.team_name) },
+                            ]}
                           />
-                          <Field
-                            label="מדור"
-                            value={cleanUnitName(employee.section_name)}
-                            icon={MapPin}
-                          />
-                          <Field
-                            label="חוליה"
-                            value={cleanUnitName(employee.team_name)}
-                            icon={MapPin}
-                          />
-                          <Field
-                            label="מעמד ארגוני"
-                            value={activeServiceTypeName || "לא הוגדר"}
-                            icon={Briefcase}
-                          />
-                          <Field
-                            label="תאריך גיוס"
-                            value={
-                              employee.enlistment_date
-                                ? format(
-                                    new Date(employee.enlistment_date),
-                                    "dd/MM/yyyy",
-                                  )
-                                : null
-                            }
-                            icon={Calendar}
-                          />
-                          <Field
-                            label="תאריך שחרור"
-                            value={
-                              employee.discharge_date
-                                ? format(
-                                    new Date(employee.discharge_date),
-                                    "dd/MM/yyyy",
-                                  )
-                                : null
-                            }
-                            icon={Calendar}
-                          />
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-5 sm:gap-8 max-sm:pt-5 max-sm:border-t max-sm:border-border/50">
+                            <Field
+                              label="מעמד ארגוני"
+                              value={activeServiceTypeName || "לא הוגדר"}
+                              icon={Briefcase}
+                              className="max-sm:col-span-2"
+                            />
+                            <Field
+                              label="תאריך גיוס"
+                              value={
+                                employee.enlistment_date
+                                  ? format(new Date(employee.enlistment_date), "dd/MM/yyyy")
+                                  : null
+                              }
+                              icon={Calendar}
+                            />
+                            <Field
+                              label="תאריך שחרור"
+                              value={
+                                employee.discharge_date
+                                  ? format(new Date(employee.discharge_date), "dd/MM/yyyy")
+                                  : null
+                              }
+                              icon={Calendar}
+                            />
+                          </div>
                         </div>
                       </Section>
 
                       <Section title="הגדרות תפקיד והרשאות" icon={Shield}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+                        <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-8">
                           <Field
                             label="דרגת פיקוד"
                             value={

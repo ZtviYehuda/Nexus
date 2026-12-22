@@ -56,6 +56,7 @@ export const Field = ({
   valueClassName,
   fieldKey,
   onSave,
+  className,
 }: {
   label: string;
   value?: string | null | React.ReactNode;
@@ -65,6 +66,7 @@ export const Field = ({
   valueClassName?: string;
   fieldKey?: string;
   onSave?: (key: string, value: string) => void;
+  className?: string;
 }) => {
   const hasValue =
     value !== undefined && value !== null && value !== "" && value !== "-";
@@ -136,7 +138,7 @@ export const Field = ({
   // ── Inline edit mode ─────────────────────────────────────────────────────
   if (editing) {
     return (
-      <div className="space-y-1.5 p-3 rounded-lg bg-primary/5 border border-primary/20">
+      <div className={cn("space-y-1.5 p-3 rounded-lg bg-primary/5 border border-primary/20", className)}>
         <span className="text-xs sm:text-sm font-medium text-muted-foreground">{label}</span>
         <div className="flex items-center gap-2">
           <input
@@ -171,8 +173,9 @@ export const Field = ({
     <div
       onDoubleClick={handleDoubleClick}
       className={cn(
-        "space-y-1.5 transition-colors group relative rounded-lg p-3 -m-3",
+        "space-y-1.5 transition-colors group relative rounded-lg p-3 -m-3 min-w-0",
         isEditable && "hover:bg-muted/40 cursor-pointer",
+        className,
       )}
       title={isEditable ? "לחץ פעמיים לעריכה מהירה" : undefined}
     >
@@ -277,10 +280,11 @@ export const Section = ({
   <div
     className={cn(
       "rounded-xl border border-border/50 bg-card/50 dark:bg-card/20 backdrop-blur-xs overflow-hidden shadow-2xs",
+      "max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:backdrop-blur-none max-sm:overflow-visible",
       className,
     )}
   >
-    <div className="flex items-center justify-between px-6 sm:px-7 py-4 sm:py-4.5 border-b border-border/40 bg-muted/20">
+    <div className="flex items-center justify-between px-6 sm:px-7 py-4 sm:py-4.5 border-b border-border/40 bg-muted/20 max-sm:px-1 max-sm:pt-1 max-sm:pb-2 max-sm:bg-transparent">
       <div className="flex items-center gap-2.5">
         {Icon && <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-primary" />}
         <span className="text-sm sm:text-base font-bold text-foreground">
@@ -289,9 +293,63 @@ export const Section = ({
       </div>
       {action}
     </div>
-    <div className={cn("p-6 sm:p-8", contentClassName)}>{children}</div>
+    <div className={cn("p-6 sm:p-8 max-sm:px-1 max-sm:pt-4 max-sm:pb-0", contentClassName)}>{children}</div>
   </div>
 );
+
+// ── Organization tree: department -> section -> team ────────────────────────
+export const OrgTree = ({
+  levels,
+}: {
+  levels: { label: string; value?: string | null }[];
+}) => {
+  const nodes = levels.filter((l) => l.value && l.value.trim() && l.value !== "-");
+  if (!nodes.length) {
+    return <p className="text-sm text-muted-foreground">לא שובץ ליחידה</p>;
+  }
+  return (
+    <ol className="relative" aria-label="שיוך ארגוני">
+      {nodes.map((node, i) => {
+        const isLast = i === nodes.length - 1;
+        return (
+          <li
+            key={node.label}
+            className="relative flex items-start gap-3"
+            style={{ paddingInlineStart: `${i * 1.25}rem` }}
+          >
+            {i > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-[1.9rem] h-[2.65rem] w-4 border-b-2 border-s-2 border-primary/25 rounded-es-lg"
+                style={{ insetInlineStart: `calc(${(i - 1) * 1.25 + 0.375}rem - 1px)` }}
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "relative z-10 mt-1.5 w-3 h-3 rounded-full shrink-0 ring-4 ring-background",
+                isLast ? "bg-primary" : "bg-primary/35",
+              )}
+            />
+            <div className={cn("min-w-0", !isLast && "pb-3")}>
+              <div className="text-[11px] font-medium text-muted-foreground leading-tight">
+                {node.label}
+              </div>
+              <div
+                className={cn(
+                  "font-bold leading-snug truncate",
+                  isLast ? "text-base text-foreground" : "text-sm text-foreground/80",
+                )}
+              >
+                {node.value}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
 
 // ── Active Status Popover ───────────────────────────────────────────────────
 export const ActiveStatusPopover = ({ isActive, onChange, disabled }: any) => {
