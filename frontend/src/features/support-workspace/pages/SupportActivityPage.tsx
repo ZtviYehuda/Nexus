@@ -25,6 +25,20 @@ import {
 import { supportApi } from "../api";
 import type { SupportActivityItem } from "../types";
 
+const ACTION_LABELS: Record<string, string> = {
+  LOGIN_SUCCESS: "התחברות מוצלחת",
+  LOGIN_FAILED: "ניסיון כניסה כושל",
+};
+
+const describeLogin = (details: Record<string, unknown>) => {
+  const reason = String(details?.failure_reason || "");
+  if (!reason) return "";
+  if (/password/i.test(reason)) return "סיסמה שגויה";
+  if (/lock/i.test(reason)) return "חשבון נעול";
+  if (/not found/i.test(reason)) return "משתמש לא קיים";
+  return reason;
+};
+
 export const SupportActivityPage: React.FC = () => {
   const [activity, setActivity] = useState<SupportActivityItem[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -137,8 +151,8 @@ export const SupportActivityPage: React.FC = () => {
             <TableBody>
               {activity.map((act) => (
                 <TableRow key={act.id} className="border-border/30 hover:bg-muted/10 text-xs">
-                  <TableCell className="font-mono font-semibold text-foreground">
-                    {act.action}
+                  <TableCell className="font-semibold text-foreground">
+                    {ACTION_LABELS[act.action] ?? <span className="font-mono">{act.action}</span>}
                   </TableCell>
                   <TableCell className="font-medium text-foreground">
                     {act.user_name || "מערכת"}
@@ -169,7 +183,7 @@ export const SupportActivityPage: React.FC = () => {
                     {new Date(act.created_at).toLocaleString("he-IL")}
                   </TableCell>
                   <TableCell className="text-left font-mono text-[10px] text-muted-foreground max-w-xs truncate">
-                    {JSON.stringify(act.details || {})}
+                    {act.event_type === "LOGIN" ? describeLogin(act.details) : JSON.stringify(act.details || {})}
                   </TableCell>
                 </TableRow>
               ))}
