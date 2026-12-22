@@ -26,6 +26,7 @@ import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { SecuritySettings } from "@/components/settings/SecuritySettings";
 import { NotificationSettings } from "@/components/settings/NotificationSettings";
 import { StatusAndServiceSettings } from "@/components/settings/StatusAndServiceSettings";
+import { AvailabilitySettings } from "@/components/settings/AvailabilitySettings";
 
 export default function SettingsPage() {
   const { user, refreshUser } = useAuthContext();
@@ -491,16 +492,19 @@ export default function SettingsPage() {
           )}
 
           {activeTab === "appearance" && (
-            <AppearanceSettings
-              theme={theme}
-              setTheme={setTheme}
-              accentColor={accentColor}
-              setAccentColor={setAccentColor}
-              fontSize={fontSize}
-              setFontSize={setFontSize}
-              showAiSupport={showAiSupport}
-              setShowAiSupport={setShowAiSupport}
-            />
+            <div className="space-y-6 sm:space-y-8 pb-24 lg:pb-0">
+              <AppearanceSettings
+                theme={theme}
+                setTheme={setTheme}
+                accentColor={accentColor}
+                setAccentColor={setAccentColor}
+                fontSize={fontSize}
+                setFontSize={setFontSize}
+                showAiSupport={showAiSupport}
+                setShowAiSupport={setShowAiSupport}
+              />
+              <AvailabilitySettings />
+            </div>
           )}
 
           {activeTab === "security" && !user?.is_temp_commander && (

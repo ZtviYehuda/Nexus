@@ -165,6 +165,11 @@ const StatusCard = ({
   );
 };
 
+/** Status codes counted as present, as in PRESENT_STATUS_CODES in the backend. */
+const PRESENT_STATUS_CODES = new Set([
+  "AVAILABLE", "PRESENT", "ACTIVE", "OFFICE", "נוכח", "TRAINING", "COURSE", "REINFORCEMENT", "MISSION", "UNIT_DAY",
+]);
+
 export default function RosterPage() {
   const { getRosterMatrix, getStatusTypes, getStructure, logBulkStatus } =
     useEmployees();
@@ -734,6 +739,18 @@ export default function RosterPage() {
     });
   }, [employees, user, searchTerm, statusFilter, logs, statusTypes, today]);
 
+  // A report counts as presence by its status type, a sub-status of it ("מהבית", "שטח"), or, when the
+  // status list did not load, by the status code the server sent with the report.
+  const isPresenceLog = (log: { status_type_id?: unknown; status_code?: string }) => {
+    const st = statusTypes.find((s) => String(s.id) === String(log.status_type_id));
+    if (st) return !!st.is_presence;
+    const sub = statusTypes
+      .flatMap((s) => s.sub_statuses || [])
+      .find((s) => String(s.id) === String(log.status_type_id));
+    if (sub) return sub.is_presence !== false;
+    return PRESENT_STATUS_CODES.has(log.status_code ?? "");
+  };
+
   const dailyTotals = useMemo(() => {
     const totals: Record<
       string,
@@ -748,8 +765,7 @@ export default function RosterPage() {
       filteredEmployees.forEach((emp) => {
         const log = getLogForCell(emp.id, day);
         if (log) {
-          const st = statusTypes.find((s) => s.id === log.status_type_id);
-          if (st?.is_presence) present++;
+          if (isPresenceLog(log)) present++;
           else absent++;
         }
       });

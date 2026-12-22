@@ -28,37 +28,28 @@ interface StatCardsProps {
   totalEmployees: number;
   selectedStatusId?: number | null;
   onCardSelect?: (statusId: number | null, statusName: string, statusColor: string) => void;
+  /** Whether a status counts as operational availability, by the user's choice in the settings */
+  isAvailable: (statusName?: string | null) => boolean;
 }
 
 export const StatCards = ({ 
   stats = [], 
   totalEmployees = 0, 
   selectedStatusId = null, 
-  onCardSelect 
+  onCardSelect,
+  isAvailable,
 }: StatCardsProps) => {
   // Find specific stats
   const notReported = stats.find(s => s.status_name === "לא דווח" || s.status_name === "לא דיווח")?.count || 0;
   
-  // Use is_presence flag from database (with fallback to keywords for safety)
-  const unavailableCount = stats
-    .filter(s => {
-      if (s.is_presence !== undefined && s.is_presence !== null) {
-        return s.is_presence === false && s.status_name !== "לא דווח" && s.status_id !== null;
-      }
-      const unavailableKeywords = ["חופשה", "מחלה", "חולה", "מושעה", "גימל", "בלתי מורשה", "נפקד", "לא זמין"];
-      return unavailableKeywords.some(kw => s.status_name?.includes(kw));
-    })
-    .reduce((acc, curr) => acc + (curr.count || 0), 0);
-  
+  // Available = the statuses the user counts as availability; unavailable = everyone else who reported
   const presentCount = stats
-    .filter(s => {
-      if (s.is_presence !== undefined && s.is_presence !== null) {
-        return s.is_presence === true;
-      }
-      const presentKeywords = ["נוכח", "משרד", "תגבור", "קורס", "הדרכה", "משימה", "פעיל"];
-      return presentKeywords.some(kw => s.status_name?.includes(kw));
-    })
+    .filter((s) => isAvailable(s.status_name))
     .reduce((acc, curr) => acc + (curr.count || 0), 0);
+  const reportedCount = stats
+    .filter((s) => s.status_name && s.status_name !== "לא דווח" && s.status_name !== "לא דיווח")
+    .reduce((acc, curr) => acc + (curr.count || 0), 0);
+  const unavailableCount = Math.max(reportedCount - presentCount, 0);
 
   const availabilityPct = totalEmployees > 0 
     ? Math.round((presentCount / totalEmployees) * 100) 
@@ -88,7 +79,7 @@ export const StatCards = ({
       id: -4,
       label: "סה\"כ שוטרים",
       value: totalEmployees,
-      detail: "במצבה",
+      detail: "",
       colorHex: "#6366f1",
       icon: Users,
     },
@@ -96,7 +87,7 @@ export const StatCards = ({
       id: -2,
       label: "לא זמינים",
       value: unavailableCount,
-      detail: totalEmployees > 0 ? `${unavailablePct}% מהמצבה` : "אין נתונים",
+      detail: totalEmployees > 0 ? `${unavailablePct}%` : "אין נתונים",
       colorHex: "#f59e0b",
       icon: UserX,
     },
@@ -104,7 +95,8 @@ export const StatCards = ({
       id: -1,
       label: "טרם דיווחו",
       value: notReported,
-      detail: totalEmployees === 0 ? "אין נתונים" : allReported ? "כולם דיווחו" : "ממתינים",
+      // The count says it: 0 means everyone reported
+      detail: totalEmployees === 0 ? "אין נתונים" : "",
       colorHex: allReported ? "#10b981" : "#3b82f6",
       icon: allReported ? CheckCircle2 : Clock,
       iconClass: allReported
@@ -116,7 +108,7 @@ export const StatCards = ({
   ];
 
   return (
-    <div id="stats-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+    <div id="stats-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {cards.map(({ id, label, value, detail, colorHex, icon: Icon, iconClass }) => {
         const isActive = selectedStatusId === id;
         return (
@@ -126,7 +118,7 @@ export const StatCards = ({
             aria-pressed={isActive}
             onClick={() => onCardSelect?.(isActive ? null : id, label, colorHex)}
             className={cn(
-              "flex items-center gap-2.5 sm:gap-4 min-w-0 rounded-xl border px-3 py-2.5 sm:px-5 sm:py-[18px] text-right cursor-pointer select-none transition-colors",
+              "flex items-center gap-3 sm:gap-4 min-w-0 rounded-xl border px-3.5 py-3.5 sm:px-5 sm:py-[18px] text-right cursor-pointer select-none transition-colors",
               "outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
               isActive ? "bg-primary/[0.08]" : "bg-card hover:bg-muted/50",
             )}
@@ -142,7 +134,7 @@ export const StatCards = ({
               <span className={cn("block text-xs leading-4 truncate", isActive ? "text-primary font-medium" : "text-muted-foreground")}>{label}</span>
               <span className="mt-0.5 sm:mt-1 flex items-baseline gap-2 min-w-0">
                 <span className="text-xl font-semibold tabular-nums text-foreground leading-6">{value}</span>
-                <span className="text-[11px] sm:text-xs text-muted-foreground tabular-nums truncate">{detail}</span>
+                {detail && <span className="text-[11px] sm:text-xs text-muted-foreground tabular-nums truncate">{detail}</span>}
               </span>
             </span>
           </button>

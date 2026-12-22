@@ -61,6 +61,7 @@ import {
   ExportReportDialog,
 } from "@/components/employees/modals";
 import type { Employee } from "@/types/employee.types";
+import { getUnitAssignment } from "@/lib/unitAssignment";
 
 export default function AttendancePage() {
   const { user } = useAuthContext();
@@ -365,6 +366,8 @@ export default function AttendancePage() {
   // "Not Reported" = NO status entry at all
   const isReportedOnDate = (emp: any, date: Date) => {
     if (!emp.status_id) return false;
+    // The list is loaded for the selected day, with the day each status applies to
+    if (emp.status_date) return emp.status_date === format(date, "yyyy-MM-dd");
 
     const targetDateStr = date.toDateString();
     const startDate = emp.last_status_update
@@ -645,13 +648,22 @@ export default function AttendancePage() {
   const getProfessionalTitle = (emp: Employee) => {
     if (emp.is_admin && emp.is_commander) return "מנהל מערכת בכיר";
     if (emp.is_commander) {
-      if (emp.team_name && emp.team_name !== "מטה") return "מפקד חוליה";
-      if (emp.section_name && emp.section_name !== "מטה") return "מפקד מדור";
-      if (emp.department_name && emp.department_name !== "מטה")
-        return "מפקד מחלקה";
+      // The level the commander belongs to, by the same rule as the dashboard table
+      const { level } = getUnitAssignment(emp);
+      if (level === "team") return "מפקד חוליה";
+      if (level === "section") return "מפקד מדור";
+      if (level === "department") return "מפקד מחלקה";
       return "מפקד יחידה";
     }
     return "שוטר";
+  };
+
+  /** When the report was made: "היום, 07:45", or the date and time if it was made on another day. */
+  const formatReportTime = (reportedAt?: string | null) => {
+    if (!reportedAt) return format(selectedDate, "dd/MM");
+    const at = new Date(reportedAt);
+    const time = at.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+    return `${at.toDateString() === new Date().toDateString() ? "היום" : format(at, "dd/MM")}, ${time}`;
   };
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1247,67 +1259,20 @@ export default function AttendancePage() {
                                 <div
                                   className="w-2 h-2 rounded-full"
                                   style={{
-                                    backgroundColor: (() => {
-                                      const isToday =
-                                        selectedDate.toDateString() ===
-                                        new Date().toDateString();
-
-                                      const rawName =
-                                        emp.status_name?.trim() || "";
-                                      const statusName =
-                                        rawName === "חופשה חול" ||
-                                        rawName === 'חופשה חו"ל'
-                                          ? "חו' חול"
-                                          : rawName;
-                                      const isDefaultStatus = [
-                                        "משרד",
-                                        "נוכח",
-                                        "ביחידה",
-                                        "בבסיס",
-                                        "רגיל",
-                                      ].some((s) => statusName.includes(s));
-
-                                      if (!isToday && isDefaultStatus) {
-                                        return "var(--muted-foreground)"; // Gray for unreported
-                                      }
-                                      return (
-                                        emp.status_color ||
-                                        "var(--muted-foreground)"
-                                      );
-                                    })(),
+                                    backgroundColor: isUpdatedToday
+                                      ? emp.status_color || "var(--muted-foreground)"
+                                      : "var(--muted-foreground)",
                                   }}
                                 />
                                 <Badge
                                   variant="outline"
                                   className="text-[11px] font-semibold border-none bg-muted/60 py-0.5 px-2 text-foreground/80"
                                 >
-                                  {(() => {
-                                    const isToday =
-                                      selectedDate.toDateString() ===
-                                      new Date().toDateString();
-
-                                    // Check if status is "Default" (Office/Present)
-                                    const rawName =
-                                      emp.status_name?.trim() || "";
-                                    const statusName =
-                                      rawName === "חופשה חול" ||
-                                      rawName === 'חופשה חו"ל'
-                                        ? "חו' חול"
-                                        : rawName;
-                                    const isDefaultStatus = [
-                                      "משרד",
-                                      "נוכח",
-                                      "ביחידה",
-                                      "בבסיס",
-                                      "רגיל",
-                                    ].some((s) => statusName.includes(s));
-
-                                    // Logic: If NOT today, and status is default -> It's a placeholder -> Show Unreported
-                                    if (!isToday && isDefaultStatus) {
-                                      return "לא דווח";
-                                    }
-                                    return statusName || "לא מדווח";
-                                  })()}
+                                  {!isUpdatedToday
+                                    ? "לא דווח"
+                                    : emp.status_name?.trim() === "חופשה חול" || emp.status_name?.trim() === 'חופשה חו"ל'
+                                    ? "חו' חול"
+                                    : emp.status_name?.trim() || "לא דווח"}
                                 </Badge>
                               </div>
                             </TableCell>
@@ -1317,26 +1282,7 @@ export default function AttendancePage() {
                                   <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     <span className="text-xs font-semibold">
-                                      {selectedDate.toDateString() ===
-                                      new Date().toDateString()
-                                        ? "היום"
-                                        : format(selectedDate, "dd/MM")}
-                                      ,{" "}
-                                      {activeEmployees.find(
-                                        (e) =>
-                                          e.id === emp.id &&
-                                          new Date(
-                                            e.last_status_update!,
-                                          ).toDateString() !==
-                                            selectedDate.toDateString(),
-                                      )
-                                        ? "08:00"
-                                        : new Date(
-                                            emp.last_status_update!,
-                                          ).toLocaleTimeString("he-IL", {
-                                            hour: "2-digit",
-                                            minute: "2-digit",
-                                          })}
+                                      {formatReportTime(emp.last_status_update)}
                                     </span>
                                   </div>
                                 ) : (

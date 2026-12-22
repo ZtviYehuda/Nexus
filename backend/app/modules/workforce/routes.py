@@ -153,6 +153,14 @@ def _enrich_employees_batch(serialized_list: list) -> list:
                     """, (user_id_list,))
                     for row in cur.fetchall():
                         cmd_roles.add(str(row[0]))
+
+                # Employees assigned as the commander of a unit
+                cur.execute("""
+                    SELECT ouc.commander_id::text FROM core.organization_unit_commanders ouc
+                    JOIN core.organization_units ou ON ou.id = ouc.org_unit_id
+                    WHERE ouc.is_active = TRUE AND ou.deleted_at IS NULL;
+                """)
+                unit_commanders = {row[0] for row in cur.fetchall()}
                 
                 for s in serialized_list:
                     if not isinstance(s, dict):
@@ -164,7 +172,7 @@ def _enrich_employees_batch(serialized_list: list) -> list:
                     prefs = prefs_map.get(target_uid, {}) if target_uid else {}
                     has_cmd = (target_uid in cmd_roles) if target_uid else False
                     
-                    is_cmd = bool(has_cmd or prefs.get("is_commander", False))
+                    is_cmd = bool(has_cmd or prefs.get("is_commander", False) or str(s.get("id")) in unit_commanders)
                     s["is_commander"] = is_cmd
                     s["security_clearance"] = bool(prefs.get("security_clearance", False))
                     s["police_license"] = bool(prefs.get("police_license", False))
@@ -203,7 +211,8 @@ def _add_daily_status(serialized_list: list, day) -> None:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    SELECT d.employee_id, s.id, s.code, s.name, s.category, s.color, d.notes
+                    SELECT d.employee_id, s.id, s.code, s.name, s.category, s.color, d.notes,
+                           COALESCE(d.updated_at, d.created_at)
                     FROM workforce.employee_daily_schedule d
                     JOIN workforce.schedule_statuses s ON s.id = d.status_id
                     WHERE d.schedule_date = %s;
@@ -214,8 +223,10 @@ def _add_daily_status(serialized_list: list, day) -> None:
         return
     for s in serialized_list:
         entry = by_employee.get(str(s.get("id")))
-        st_id, code, name, category, color, note = entry or (None,) * 6
+        st_id, code, name, category, color, note, reported_at = entry or (None,) * 7
         s["status_id"] = str(st_id) if entry else None
+        s["status_date"] = day.isoformat() if entry else None
+        s["last_status_update"] = reported_at.isoformat() if reported_at else None
         s["status_name"] = _daily_status_name({"code": code, "name": name}, note, None) if entry else None
         s["status_color"] = color
         s["status_is_presence"] = _counts_as_present(code, category) if entry else None
@@ -1237,16 +1248,21 @@ def _matches_age_filter(age, min_a, max_a, a_ranges):
 _get_org_hierarchy_map = get_org_hierarchy_map
 
 
+UNREPORTED_STATUS_NAME = "לא דווח"
+UNREPORTED_STATUS_COLOR = "#94A3B8"
+
+
 def _daily_status_name(st_info, note, employee_status):
-    """Display name of an employee's status on a day, as the dashboard groups it."""
-    st_code = st_info["code"] if st_info else (employee_status or "AVAILABLE")
+    """Display name of an employee's status on a day, as the dashboard groups it.
+    An employee with no report for the day is "לא דווח": a missing report is never counted as present."""
+    if not st_info:
+        return UNREPORTED_STATUS_NAME
+    st_code = st_info["code"]
     if note and (st_code == "OTHER" or (st_info and st_info.get("name") == "אחר")):
         return note
     if st_code == "MISSION" or (st_info and st_info.get("name") == "משימה"):
         return "יום יחידה"
-    if st_info:
-        return st_info["name"]
-    return "משרד" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "חופשה"
+    return st_info["name"]
 
 
 def _status_group_id(status_name):
@@ -1319,6 +1335,7 @@ def get_attendance_stats():
     absent = 0
     vacation = 0
     sick = 0
+    unreported = 0
     status_counts = {}
     age_buckets = {label: 0 for label, _ in AGE_GROUPS}
     ages = []
@@ -1466,12 +1483,14 @@ def get_attendance_stats():
 
                     total += 1
 
-                    st_color = st_info["color"] if st_info else ("#10B981" if st_code in ('PRESENT', 'AVAILABLE', 'ACTIVE', 'נוכח', 'OFFICE') else "#F59E0B")
-                    st_cat = st_info.get("category", "PRESENT") if st_info else "PRESENT"
+                    st_color = st_info["color"] if st_info else UNREPORTED_STATUS_COLOR
+                    st_cat = st_info.get("category", "PRESENT") if st_info else None
 
-                    is_pres = _counts_as_present(st_code, st_cat)
+                    is_pres = bool(st_info) and _counts_as_present(st_code, st_cat)
 
-                    if is_pres:
+                    if not st_info:
+                        unreported += 1
+                    elif is_pres:
                         present += 1
                     elif st_code in ('SICK', 'מחלה') or st_cat == 'SICK':
                         sick += 1
@@ -1505,6 +1524,7 @@ def get_attendance_stats():
         "absent": absent,
         "vacation": vacation,
         "sick": sick,
+        "unreported": unreported,
         "operational_readiness": op_readiness,
         "status_distribution": list(status_counts.values()),
         "stats": list(status_counts.values()),
@@ -1671,9 +1691,9 @@ def get_attendance_stats_trend():
 
                     statuses = [status_map.get(st_id, ("AVAILABLE", None)) for st_id in reported.values()]
                     if cur_d == today:
-                        # Same rule as the headline numbers: no row for today means the employee's own status
+                        # Same rule as the headline numbers: whoever has not reported today is not counted as present
                         statuses += [
-                            (default, None) for e_id, default in emp_default_status.items() if e_id not in reported
+                            (None, None) for e_id in emp_default_status if e_id not in reported
                         ]
 
                     present_c = sum(1 for code, category in statuses if _counts_as_present(code, category))
@@ -1756,7 +1776,6 @@ def get_attendance_stats_comparison():
                 for emp in all_emp:
                     emp_id = str(emp[0])
                     emp_org = str(emp[1])
-                    st_fallback = emp[2] or "AVAILABLE"
                     b_ct, b_nonce, b_tag = emp[3], emp[4], emp[5]
                     s_type = emp[6]
 
@@ -1791,8 +1810,7 @@ def get_attendance_stats_comparison():
                     else:
                         assigned_team = str(h_info["team_id"])
 
-                    st_code = st_info["code"] if st_info else st_fallback
-                    is_pres = st_code in ('AVAILABLE', 'PRESENT', 'ACTIVE', 'OFFICE', 'נוכח', 'TRAINING', 'COURSE', 'REINFORCEMENT', 'MISSION', 'UNIT_DAY')
+                    is_pres = bool(st_info) and _counts_as_present(st_info["code"])
 
                     if assigned_team not in team_stats:
                         team_stats[assigned_team] = {"total": 0, "present": 0, "absent": 0}
@@ -1936,28 +1954,113 @@ def get_attendance_stats_comparison():
     }), 200
 
 
+# Status ids of the attendance settings (OFFICE, COURSE...) -> codes in workforce.schedule_statuses
+FRONT_STATUS_CODES = {
+    "OFFICE": "AVAILABLE",
+    "COURSE": "TRAINING",
+    "UNIT_DAY": "MISSION",
+    "HOME": "AVAILABLE",
+    "EXTERNAL_FACILITY": "AVAILABLE",
+    "FIELD": "AVAILABLE",
+    "ABROAD": "UNAVAILABLE",
+    "VACATION": "VACATION",
+    "SICK": "SICK",
+    "REINFORCEMENT": "REINFORCEMENT",
+    "OTHER": "OTHER",
+}
+
+
+def _find_status_uuid(status_rows, st_val):
+    """Id in workforce.schedule_statuses for a status sent by the client (its id, settings id, code or name), or None."""
+    if not st_val:
+        return None
+    st_str = str(st_val).strip()
+    by_id = {str(r[0]) for r in status_rows}
+    if st_str in by_id:
+        return st_str
+    by_code = {r[1]: str(r[0]) for r in status_rows}
+    mapped_code = FRONT_STATUS_CODES.get(st_str, st_str)
+    if mapped_code in by_code:
+        return by_code[mapped_code]
+    by_name = {r[2]: str(r[0]) for r in status_rows}
+    return by_name.get(st_str)
+
+
+def _save_daily_statuses(cur, tenant_id, employee_id, status_uuid, start_d, end_d, note):
+    """Writes the employee's status for every day from start_d to end_d. Returns the number of days written."""
+    count = 0
+    curr = start_d
+    while curr <= end_d:
+        cur.execute("""
+            INSERT INTO workforce.employee_daily_schedule (
+                id, tenant_id, employee_id, organization_unit_id, schedule_date,
+                status_id, notes, created_at, updated_at
+            ) VALUES (
+                %s, %s, %s, (SELECT org_unit_id FROM workforce.employees WHERE id = %s), %s, %s, %s, NOW(), NOW()
+            )
+            ON CONFLICT (employee_id, schedule_date) DO UPDATE SET
+                status_id = EXCLUDED.status_id,
+                notes = EXCLUDED.notes,
+                updated_at = NOW();
+        """, (str(uuid.uuid4()), tenant_id, str(employee_id), str(employee_id), curr, status_uuid, note))
+        curr += timedelta(days=1)
+        count += 1
+    return count
+
+
 @workforce_bp.route("/attendance/log", methods=["POST"])
 @jwt_required(optional=True)
 def log_attendance_endpoint():
-    """Logs individual employee attendance status update."""
+    """Saves one employee's attendance status for a day or a range of days."""
     data = request.get_json() or {}
     employee_id = data.get("employee_id")
     status_type_id = data.get("status_type_id")
-    start_date = data.get("start_date")
-    end_date = data.get("end_date")
-    note = data.get("note")
+    note = (data.get("note") or "").strip()
 
-    logger.info(f"Attendance log updated for employee {employee_id}: status={status_type_id}")
+    if not employee_id or not status_type_id:
+        return jsonify({"success": False, "error": "חסר עובד או סטטוס"}), 400
+    try:
+        start_d = datetime.strptime(str(data.get("start_date") or date.today().isoformat())[:10], "%Y-%m-%d").date()
+        end_d = datetime.strptime(str(data.get("end_date") or start_d.isoformat())[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({"success": False, "error": "תאריך לא תקין"}), 400
+    if end_d < start_d:
+        return jsonify({"success": False, "error": "תאריך הסיום לפני תאריך ההתחלה"}), 400
+    if (end_d - start_d).days > 366:
+        return jsonify({"success": False, "error": "טווח התאריכים ארוך משנה"}), 400
+
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, code, name FROM workforce.schedule_statuses;")
+                status_uuid = _find_status_uuid(cur.fetchall(), status_type_id)
+                if not status_uuid:
+                    return jsonify({"success": False, "error": "סטטוס לא מוכר"}), 400
+                cur.execute("SELECT 1 FROM workforce.employees WHERE id::text = %s AND deleted_at IS NULL;", (str(employee_id),))
+                if not cur.fetchone():
+                    return jsonify({"success": False, "error": "העובד לא נמצא"}), 404
+                # Same tenant as the bulk update writes
+                cur.execute("SELECT id FROM core.tenants LIMIT 1;")
+                t_row = cur.fetchone()
+                if not t_row:
+                    return jsonify({"success": False, "error": "שמירת הסטטוס נכשלה"}), 500
+                days = _save_daily_statuses(cur, str(t_row[0]), employee_id, status_uuid, start_d, end_d, note)
+                conn.commit()
+    except Exception as e:
+        logger.error(f"Error saving attendance status: {e}", exc_info=True)
+        return jsonify({"success": False, "error": "שמירת הסטטוס נכשלה"}), 500
+
+    logger.info(f"Attendance status saved for employee {employee_id}: {status_type_id}, {days} day(s)")
     return jsonify({
         "success": True,
         "message": "הסטטוס עודכן בהצלחה",
         "data": {
-            "id": 1,
             "employee_id": employee_id,
             "status_type_id": status_type_id,
-            "start_date": start_date,
-            "end_date": end_date,
-            "note": note
+            "start_date": start_d.isoformat(),
+            "end_date": end_d.isoformat(),
+            "note": note,
+            "days": days,
         }
     }), 200
 

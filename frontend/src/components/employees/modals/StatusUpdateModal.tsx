@@ -233,7 +233,8 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
     setLoading(true);
     const result = await logStatus({
       employee_id: employee.id,
-      status_type_id: parseInt(formData.status_type_id),
+      // Status ids are codes such as "SICK"; parseInt turned them into NaN and nothing was saved
+      status_type_id: formData.status_type_id,
       start_date: formData.start_date || undefined,
       end_date: formData.end_date || undefined,
       note: formData.note || undefined,
@@ -260,6 +261,8 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
 
       if (isDelegating && delegateId) await refreshUser();
       if (onSuccess) onSuccess();
+    } else {
+      toast.error("עדכון הסטטוס נכשל, נסה שוב");
     }
     setLoading(false);
   };
@@ -452,7 +455,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                       )}
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-2">
                       {visibleParents.map((type: any) => {
                         const Icon = getStatusIcon(type.name);
                         const sel = activeParentId === type.id.toString();
@@ -467,7 +470,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                               }))
                             }
                             className={cn(
-                              "flex flex-col items-center justify-center gap-0.5 sm:gap-1.5 p-1 sm:p-2 rounded-xl sm:rounded-2xl border transition-all text-center h-full min-h-[50px] sm:min-h-[80px] group relative overflow-visible",
+                              "flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-1.5 px-3.5 py-2.5 sm:p-2 rounded-2xl border transition-all text-right sm:text-center h-full min-h-[58px] sm:min-h-[80px] group relative overflow-visible",
                               sel
                                 ? "border-transparent text-white scale-[1.01]"
                                 : "bg-background/50 dark:bg-slate-900/40 border-border/40 text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/30",
@@ -483,7 +486,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                           >
                             <div
                               className={cn(
-                                "w-6.5 h-6.5 sm:w-9.5 sm:h-9.5 rounded-full flex items-center justify-center shrink-0 transition-all",
+                                "w-9 h-9 sm:w-9.5 sm:h-9.5 rounded-full flex items-center justify-center shrink-0 transition-all",
                                 sel
                                   ? "bg-white/20 rotate-12"
                                   : "bg-muted/70 group-hover:bg-primary/10 group-hover:scale-110",
@@ -491,7 +494,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                             >
                               <Icon
                                 className={cn(
-                                  "w-3 h-3 sm:w-4.5 sm:h-4.5 transition-colors",
+                                  "w-4.5 h-4.5 transition-colors",
                                   sel
                                     ? "text-white"
                                     : "text-muted-foreground group-hover:text-primary",
@@ -501,7 +504,7 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
                             <div className="flex flex-col gap-0.5 min-w-0">
                               <span
                                 className={cn(
-                                  "text-[9.5px] sm:text-[11px] font-black leading-tight tracking-tight px-0.5",
+                                  "text-sm sm:text-[11px] font-black leading-tight tracking-tight px-0.5",
                                   sel ? "text-white" : "text-foreground/80",
                                 )}
                               >

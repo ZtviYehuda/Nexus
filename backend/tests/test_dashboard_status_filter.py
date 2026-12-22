@@ -14,6 +14,8 @@ OFFICE, SICK = "s-office", "s-sick"
 class Cursor:
     """Serves the employee, schedule and status queries of the dashboard endpoints."""
 
+    schedule = [("e1", SICK, ""), ("e2", OFFICE, ""), ("e3", OFFICE, "")]
+
     def __enter__(self): return self
     def __exit__(self, *_): return False
 
@@ -27,7 +29,7 @@ class Cursor:
                 return [(i, i, "א", "ב", "1001", None, None, None, "", "", "קבע", "ACTIVE", None, None, None, None) for i in ids]
             return [(i, "1001", "ACTIVE", None, None, None, "קבע") for i in ids]
         if "employee_daily_schedule" in self.sql:
-            return [("e1", SICK, ""), ("e2", OFFICE, ""), ("e3", OFFICE, "")]
+            return self.schedule
         if "schedule_statuses" in self.sql:
             rows = [(OFFICE, "AVAILABLE", "משרד", "AVAILABLE", "#1"), (SICK, "SICK", "מחלה", "SICK", "#2")]
             return rows if "color" in self.sql else [r[:3] for r in rows]
@@ -71,3 +73,13 @@ def test_comparison_uses_the_same_status_ids(get):
     body = get("/api/attendance/stats/comparison", status_id=sick)
     departments = body["all_levels"]["departments"] if isinstance(body, dict) else body
     assert sum(d["total_count"] for d in departments) == 1
+
+
+def test_employee_without_a_report_is_not_counted_as_present(get, monkeypatch):
+    monkeypatch.setattr(Cursor, "schedule", [("e1", SICK, ""), ("e2", OFFICE, "")])
+    body = get("/api/attendance/stats")
+    assert (body["total"], body["present"], body["unreported"]) == (3, 1, 1)
+    counts = {s["status_name"]: s["count"] for s in body["stats"]}
+    assert counts == {"מחלה": 1, "משרד": 1, "לא דווח": 1}
+    departments = get("/api/attendance/stats/comparison")["all_levels"]["departments"]
+    assert sum(d["present_count"] for d in departments) == 1

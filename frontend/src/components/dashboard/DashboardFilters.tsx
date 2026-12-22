@@ -784,9 +784,8 @@ export const DashboardFilters = ({
                     key={statusIdStr || type?.name}
                     type="button"
                     onClick={() => {
-                      const newStatusIds = isSelected
-                        ? stagedFilters.statusIds.filter((id) => id !== statusIdStr)
-                        : [...stagedFilters.statusIds, statusIdStr];
+                      // One status at a time, like clicking a status in the charts
+                      const newStatusIds = isSelected ? [] : [statusIdStr];
                       setStagedFilters((prev) => ({
                         ...prev,
                         statusIds: newStatusIds,
