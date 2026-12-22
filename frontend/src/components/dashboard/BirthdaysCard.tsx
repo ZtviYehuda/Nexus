@@ -24,6 +24,8 @@ interface BirthdayEmployee {
   phone_number?: string;
   day: number;
   month: number;
+  /** Date of the birthday inside the shown range (YYYY-MM-DD), sent by the server */
+  raw_date?: string;
   day_of_week?: string;
   date?: string;
 }
@@ -123,6 +125,8 @@ export const BirthdaysCard = forwardRef(
       );
 
       return [...birthdays].sort((a, b) => {
+        // The server sends the birthday's date inside the shown range, year included: most reliable order
+        if (a.raw_date && b.raw_date) return String(a.raw_date).localeCompare(String(b.raw_date));
         const aDay = getEmpDay(a) || 1;
         const aMonth = getEmpMonth(a) || 1;
         const bDay = getEmpDay(b) || 1;

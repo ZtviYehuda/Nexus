@@ -28,6 +28,9 @@ import { useSearchParams } from "react-router-dom";
 import { GlobalEventModal } from "@/components/employees/modals/GlobalEventModal";
 import { pageStyles } from "@/components/layout/PageLayout";
 import { getJewishHoliday } from "@/lib/hebrewDate";
+import { groupsInRange, toggleAgeGroup } from "@/lib/ageGroups";
+import { statusGroupId } from "@/lib/statusGroups";
+import { useAvailability, UNREPORTED_STATUS } from "@/lib/availability";
 
 // Helper types for structure
 interface Team {
@@ -107,7 +110,6 @@ export default function DashboardPage() {
   const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>(
     [],
   );
-  const [selectedAgeRanges, setSelectedAgeRanges] = useState<string[]>([]);
   const [selectedAgeRange, setSelectedAgeRange] = useState<{
     min?: number;
     max?: number;
@@ -242,8 +244,10 @@ export default function DashboardPage() {
           const val = filters.teamId;
           setSelectedTeamId(Array.isArray(val) ? (val[0] ? String(val[0]) : "") : (val ? String(val) : ""));
         }
-        if (filters.statusId !== undefined) setSelectedStatusId(filters.statusId);
-        if (filters.statusData !== undefined) setSelectedStatusData(filters.statusData);
+        // Status ids used to be 1, 2, 3... per response; a saved one no longer matches any status
+        const isLegacyStatus = filters.statusId > 0 && filters.statusId < 1000;
+        if (filters.statusId !== undefined && !isLegacyStatus) setSelectedStatusId(filters.statusId);
+        if (filters.statusData !== undefined && !isLegacyStatus) setSelectedStatusData(filters.statusData);
         if (filters.serviceTypes !== undefined) setSelectedServiceTypes(filters.serviceTypes);
         if (filters.ageRange !== undefined) setSelectedAgeRange(filters.ageRange);
       } catch (e) {
@@ -429,7 +433,7 @@ export default function DashboardPage() {
           serviceTypes: selectedServiceTypes.join(","),
           min_age: selectedAgeRange.min,
           max_age: selectedAgeRange.max,
-          status_id: (selectedStatusId !== null && selectedStatusId > 0) ? selectedStatusId.toString() : undefined,
+          // No status filter here: the chart shows the whole unit and highlights the selected status
         });
 
         if (data) {
@@ -472,13 +476,23 @@ export default function DashboardPage() {
     selectedAgeRange,
     getDashboardStats,
     selectedDate,
-    selectedStatusId,
   ]);
 
-  // Derived stats for the chart (Client-side drilling)
+  const { isAvailable } = useAvailability();
+
+  // The summary cards narrow the status chart: available (by the user's choice in the settings),
+  // unavailable (reported, not available) or not reported. A single status keeps the whole unit.
   const chartStats = useMemo(() => {
+    const isUnreported = (s: { status_name?: string }) => !s.status_name || s.status_name === UNREPORTED_STATUS;
+    if (selectedStatusId === -3) return stats.filter((s) => isAvailable(s.status_name));
+    if (selectedStatusId === -2) return stats.filter((s) => !isUnreported(s) && !isAvailable(s.status_name));
+    if (selectedStatusId === -1) return stats.filter(isUnreported);
     return stats;
-  }, [stats]);
+  }, [stats, selectedStatusId, isAvailable]);
+  const chartTotal =
+    selectedStatusId === -1 || selectedStatusId === -2 || selectedStatusId === -3
+      ? chartStats.reduce((acc, s) => acc + (s.count || 0), 0)
+      : totalEmployees;
 
   const handleFilterChange = (
     type:
@@ -519,7 +533,6 @@ export default function DashboardPage() {
       setSelectedStatusData(null);
       setSelectedStatusId(null);
       setSelectedServiceTypes([]);
-      setSelectedAgeRanges([]);
       setSelectedAgeRange({});
       setFilterOpen(false);
 
@@ -530,41 +543,8 @@ export default function DashboardPage() {
     }
 
     if (type === "ageRange") {
-      let nextRanges: string[] = [];
-      if (Array.isArray(value)) {
-        nextRanges = value;
-      } else if (value === "all" || !value) {
-        nextRanges = [];
-      } else {
-        const strVal = String(value);
-        if (selectedAgeRanges.includes(strVal)) {
-          nextRanges = selectedAgeRanges.filter((r) => r !== strVal);
-        } else {
-          nextRanges = [...selectedAgeRanges, strVal];
-        }
-      }
-      setSelectedAgeRanges(nextRanges);
-
-      if (nextRanges.length === 0) {
-        setSelectedAgeRange({});
-      } else {
-        let min = 999;
-        let max = 0;
-        for (const r of nextRanges) {
-          if (r === "50+") {
-            min = Math.min(min, 50);
-            max = Math.max(max, 120);
-          } else if (r.includes("-")) {
-            const parts = r.split("-");
-            min = Math.min(min, parseInt(parts[0]));
-            max = Math.max(max, parseInt(parts[1]));
-          }
-        }
-        setSelectedAgeRange({
-          min: min === 999 ? undefined : min,
-          max: max === 0 ? undefined : max,
-        });
-      }
+      const [min, max] = String(value ?? "").split("-").map(Number);
+      setSelectedAgeRange(min && max ? { min, max } : {});
     }
 
     if (type === "serviceType") {
@@ -607,6 +587,23 @@ export default function DashboardPage() {
         : (value !== undefined && value !== null && value !== "" && value !== "all" ? [String(value)] : []);
       const teamId = teamIds.join(",");
       setSelectedTeamId(teamId);
+    } else if (type === "status" && Array.isArray(value)) {
+      // From the filter window: ids of status types. The data is grouped by status name, so the
+      // chosen type is turned into the id of its group.
+      const statusType = allStatusTypes.find((s) => String(s.id) === String(value[0]));
+      if (!statusType) {
+        setSelectedStatusId(null);
+        setSelectedStatusData(null);
+        return;
+      }
+      const group = stats.find((s) => s.status_name === statusType.name);
+      const groupId = group?.status_id ?? statusGroupId(statusType.name);
+      setSelectedStatusId(groupId);
+      setSelectedStatusData({
+        id: groupId,
+        name: statusType.name,
+        color: statusType.color || group?.color || "#94a3b8",
+      });
     } else if (type === "status") {
       // If clicking the same status, deselect it
       if (selectedStatusId === (value ? parseInt(value) : null)) {
@@ -989,7 +986,7 @@ export default function DashboardPage() {
       className="w-full relative lg:pb-2"
       dir="rtl"
     >
-      <div className="relative z-10 space-y-2.5 sm:space-y-4 max-w-full mx-auto">
+      <div className="relative z-10 space-y-4 max-w-full mx-auto">
 
         {/* Mobile Top Bar: Context on Right, DateHeader on Left */}
         <div className="flex sm:hidden items-center justify-between gap-2 w-full min-h-8">
@@ -1088,7 +1085,7 @@ export default function DashboardPage() {
                 selectedDeptId={selectedDeptId}
                 selectedSectionId={selectedSectionId}
                 selectedTeamId={selectedTeamId}
-                selectedStatusId={selectedStatusId?.toString()}
+                selectedStatuses={selectedStatusData && selectedStatusData.id > 0 ? [selectedStatusData.name] : []}
                 serviceTypes={serviceTypes}
                 selectedServiceTypes={selectedServiceTypes}
                 selectedAgeRange={selectedAgeRange}
@@ -1162,7 +1159,7 @@ export default function DashboardPage() {
         </div>
 
 
-        <div className="space-y-2.5 sm:space-y-4 relative">
+        <div className="space-y-4 relative">
 
           {/* Archive Lock Banner - shown when navigating to date older than 3 months */}
           {isArchivedDate && (
@@ -1203,6 +1200,7 @@ export default function DashboardPage() {
             stats={stats} 
             totalEmployees={totalEmployees} 
             selectedStatusId={selectedStatusId}
+            isAvailable={isAvailable}
             onCardSelect={(statusId) => {
               if (statusId === null) {
                 setSelectedStatusId(null);
@@ -1221,7 +1219,7 @@ export default function DashboardPage() {
           />
 
           {/* Desktop: trend (2/3) + statuses (1/3), then three equal cards. Tablet: two columns. */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4 items-stretch lg:auto-rows-[minmax(max(250px,28vh),auto)]">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch lg:auto-rows-[minmax(max(250px,28vh),auto)]">
             {/* Attendance trend */}
             <div className="min-w-0 md:col-span-2 order-2 md:order-1">
               <AttendanceTrendCard 
@@ -1252,19 +1250,8 @@ export default function DashboardPage() {
                 averageAge={averageAge}
                 totalEmployees={selectedStatusId !== null && Array.isArray(ageDistribution) ? ageDistribution.reduce((acc, curr) => acc + (curr?.count || 0), 0) : totalEmployees}
                 filterTags={activeFilterTags}
-                onRangeSelect={(range) => handleFilterChange("ageRange", range)}
-                selectedRanges={selectedAgeRanges}
-                selectedRange={
-                  selectedAgeRanges.length === 1
-                    ? selectedAgeRanges[0]
-                    : selectedAgeRanges.length > 1
-                    ? selectedAgeRanges.join(", ")
-                    : selectedAgeRange?.min
-                    ? selectedAgeRange.max
-                      ? `${selectedAgeRange.min}-${selectedAgeRange.max}`
-                      : `${selectedAgeRange.min}+`
-                    : "all"
-                }
+                onRangeSelect={(range) => setSelectedAgeRange(toggleAgeGroup(selectedAgeRange, range))}
+                selectedRanges={groupsInRange(selectedAgeRange)}
               />
             </div>
 
@@ -1286,7 +1273,7 @@ export default function DashboardPage() {
               <EmployeesChart
                 ref={snapshotRef}
                 stats={chartStats}
-                total={totalEmployees}
+                total={chartTotal}
                 totalEmployeesInScope={totalEmployees}
                 onStatusClick={handleStatusClick}
                 hasArchiveAccess={true}
@@ -1345,6 +1332,7 @@ export default function DashboardPage() {
           {!user?.is_temp_commander && (
             <div id="status-details-table" className="w-full">
               <DashboardStatusTable
+                isAvailable={isAvailable}
                 statusId={selectedStatusData?.id || null}
                 statusName={selectedStatusData?.name || ""}
                 statusColor={selectedStatusData?.color || ""}
@@ -1395,7 +1383,7 @@ export default function DashboardPage() {
               selectedDeptId={selectedDeptId}
               selectedSectionId={selectedSectionId}
               selectedTeamId={selectedTeamId}
-              selectedStatusId={selectedStatusId?.toString()}
+              selectedStatuses={selectedStatusData && selectedStatusData.id > 0 ? [selectedStatusData.name] : []}
               serviceTypes={serviceTypes}
               selectedServiceTypes={selectedServiceTypes}
               selectedAgeRange={selectedAgeRange}

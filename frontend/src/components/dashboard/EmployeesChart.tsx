@@ -126,6 +126,11 @@ const EmployeesChartComponent = (
     }
   }, [selectedStatusId, stats]);
 
+  // Office is a group only when there is something to break down (home, field, external...)
+  const hasOfficeBreakdown =
+    (stats || []).filter((s) => OFFICE_SUB_STATUSES.includes(s.status_name) && s.count > 0).length > 1;
+  const showOfficeBreakdown = isOfficeSelected && hasOfficeBreakdown;
+
   const { chartData, officeSubItems, displayTotal } = useMemo(() => {
     let activeStats = stats || [];
 
@@ -155,7 +160,7 @@ const EmployeesChartComponent = (
     const mainOfficeColor =
       officeItems.find((s) => s.status_name === "משרד")?.color || "#22c55e";
 
-    if (isOfficeSelected) {
+    if (showOfficeBreakdown) {
       const data = officeItems.map((item) => {
         const rawName = item.status_name?.trim() || "";
         const name = rawName || "לא דווח";
@@ -178,8 +183,9 @@ const EmployeesChartComponent = (
 
     const processedStats = [
       ...nonOfficeItems,
-      ...(totalOfficeCount > 0
-        ? [
+      ...(!hasOfficeBreakdown
+        ? officeItems
+        : [
             {
               status_id: -999,
               status_name: OFFICE_GROUP_NAME,
@@ -187,8 +193,7 @@ const EmployeesChartComponent = (
               color: mainOfficeColor,
               isGroup: true,
             },
-          ]
-        : []),
+          ]),
     ];
 
     const sortedStats = processedStats.sort(
@@ -219,7 +224,7 @@ const EmployeesChartComponent = (
       officeSubItems: officeItems,
       displayTotal: total && total > 0 ? total : baseTotal,
     };
-  }, [stats, isOfficeSelected, total]);
+  }, [stats, showOfficeBreakdown, hasOfficeBreakdown, total]);
 
   const slices = chartData.filter((entry) => entry.value > 0);
 
@@ -232,23 +237,26 @@ const EmployeesChartComponent = (
   const selectedEntry = slices.find(isEntrySelected) ?? null;
   const focusEntry = hoveredEntry ?? selectedEntry;
 
-  const handleStatusInteraction = (entry: any) => {
-    if (entry.isGroup) {
-      setIsOfficeSelected(true);
-      onStatusClick?.(entry.id, entry.name, entry.fill);
-    } else {
-      onStatusClick?.(entry.id, entry.name, entry.fill);
-    }
+  const showWholeUnit = () => {
+    onStatusClick?.(null as any, "", "");
+    setIsOfficeSelected(false);
+    setHoveredEntry(null);
   };
 
-  const backButton = isOfficeSelected && (
+  const handleStatusInteraction = (entry: any) => {
+    // A second click on the selected status goes back to the whole unit
+    if (isEntrySelected(entry)) {
+      showWholeUnit();
+      return;
+    }
+    if (entry.isGroup) setIsOfficeSelected(true);
+    onStatusClick?.(entry.id, entry.name, entry.fill);
+  };
+
+  const backButton = showOfficeBreakdown && (
     <button
       type="button"
-      onClick={() => {
-        onStatusClick?.(null as any, "", "");
-        setIsOfficeSelected(false);
-        setHoveredEntry(null);
-      }}
+      onClick={showWholeUnit}
       className={cn("no-export", dashboardStyles.textButton, dashboardStyles.focusRing)}
     >
       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -280,7 +288,7 @@ const EmployeesChartComponent = (
         </div>
       ) : (
         <DashboardCardHeader
-          title={isOfficeSelected ? "פירוט משרד" : title}
+          title={showOfficeBreakdown ? "פירוט משרד" : title}
           subtitle={`${unitName} · ${format(selectedDate, "dd/MM/yyyy")}`}
           tags={filterTags.filter((tag) => tag !== unitName)}
         >
@@ -292,7 +300,7 @@ const EmployeesChartComponent = (
       {slices.length === 0 ? (
         <DashboardEmpty icon={PieChartIcon} title="אין נתונים להצגה" />
       ) : (
-        <div className="flex-1 flex items-center justify-center gap-3 @sm:gap-8 px-2 pt-3 pb-3 sm:px-4 sm:py-5">
+        <div className="flex-1 flex items-center justify-center gap-3 @sm:gap-8 px-2 pt-4 pb-4 sm:px-4 sm:py-5">
           {chartType === "pie" && (
             <div className="relative w-[128px] h-[128px] @md:w-[172px] @md:h-[172px] mr-2 shrink-0" dir="ltr">
               <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 128, height: 128 }}>

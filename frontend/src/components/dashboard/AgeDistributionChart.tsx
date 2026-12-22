@@ -53,7 +53,7 @@ export const AgeDistributionChart = ({
       {groups.length === 0 ? (
         <DashboardEmpty icon={Users} title="אין נתוני גיל להצגה" />
       ) : (
-        <div className="flex-1 flex flex-col px-2 pt-2.5 pb-2.5 sm:px-3 sm:pt-3.5 sm:pb-4">
+        <div className="flex-1 flex flex-col px-2 pt-3.5 pb-3.5 sm:px-3 sm:pt-3.5 sm:pb-4">
             {groups.map(({ range, count }) => {
               const selected = activeRanges.includes(range);
               return (

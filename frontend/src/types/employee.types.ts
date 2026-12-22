@@ -44,8 +44,10 @@ export interface Employee {
   status_name?: string | null;
   status_color?: string | null;
   status_is_persistent?: boolean;
-  status_is_presence?: boolean;
+  status_is_presence?: boolean | null;
   last_status_update?: string | null;
+  /** Day the status applies to, when the list was loaded for a day. */
+  status_date?: string | null;
   status_end_datetime?: string | null;
   start_date?: string | null;
   end_date?: string | null;

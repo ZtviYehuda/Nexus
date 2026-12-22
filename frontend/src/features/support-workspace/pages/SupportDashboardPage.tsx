@@ -19,6 +19,7 @@ import {
 import apiClient from "@/config/api.client";
 import { supportApi } from "../api";
 import type { SupportDashboardStats, Announcement } from "../types";
+import { cn } from "@/lib/utils";
 
 interface Ticket {
   id: string;
@@ -31,6 +32,14 @@ interface Ticket {
   sender_name?: string;
   department_name?: string;
 }
+
+/** Icon tile colors by state. The state is also written in the card text, never shown by color alone. */
+const KPI_TONE: Record<string, string> = {
+  neutral: "bg-muted text-muted-foreground",
+  info: "bg-primary/10 text-primary",
+  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  critical: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+};
 
 const categoryLabels: Record<string, string> = {
   archive_restore: "שחזור מארכיון",
@@ -95,30 +104,30 @@ export const SupportDashboardPage: React.FC = () => {
 
   const kpis = [
     {
-      title: "פניות שירות פתוחות",
+      title: "פניות פתוחות",
       value: pendingTickets.length || stats?.open_tickets_count || 0,
-      subtext: "ממתינות למענה במערכת",
+      subtext: "ממתינות למענה",
       icon: LifeBuoy,
       status: (pendingTickets.length || stats?.open_tickets_count || 0) > 0 ? "warning" : "neutral",
     },
     {
-      title: "בקשות שחזור מארכיון",
+      title: "בקשות שחזור",
       value: pendingRestoreCount,
-      subtext: pendingRestoreCount > 0 ? "ממתינות לאישור מיידי" : "אין בקשות ממתינות",
+      subtext: pendingRestoreCount > 0 ? "ממתינות לאישור" : "אין ממתינות",
       icon: Archive,
       status: pendingRestoreCount > 0 ? "critical" : "neutral",
     },
     {
-      title: "משתמשים מחוברים כעת",
+      title: "מחוברים כעת",
       value: stats?.active_sessions_count ?? 1,
-      subtext: "סשנים פעילים כעת במערכת",
+      subtext: "סשנים פעילים",
       icon: Users,
       status: "info",
     },
     {
-      title: "נסיונות התחברות כושלים (24 שעות)",
+      title: "התחברויות כושלות",
       value: stats?.failed_logins_24h ?? 0,
-      subtext: (stats?.failed_logins_24h ?? 0) > 5 ? "חריגה באבטחה" : "מאובטח | ללא חריגות",
+      subtext: (stats?.failed_logins_24h ?? 0) > 5 ? "ב-24 שעות · חריגה" : "ב-24 שעות · תקין",
       icon: ShieldAlert,
       status: (stats?.failed_logins_24h ?? 0) > 5 ? "warning" : "neutral",
     },
@@ -152,22 +161,30 @@ export const SupportDashboardPage: React.FC = () => {
       </div>
 
       {/* 4 Clean Operational KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpis.map((kpi, idx) => {
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={idx} className="p-4 space-y-2 border-border/40 bg-card shadow-xs">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-semibold leading-none">{kpi.title}</span>
-                <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
-              </div>
-              <div className="text-2xl font-black text-foreground">
-                {kpi.value}
-              </div>
-              <div className="text-[11px] text-muted-foreground truncate">
-                {kpi.subtext}
-              </div>
-            </Card>
+            <div
+              key={kpi.title}
+              className="flex items-center gap-2.5 sm:gap-4 min-w-0 rounded-xl border border-border/40 bg-card px-3 py-2.5 sm:px-5 sm:py-[18px]"
+            >
+              <span
+                className={cn(
+                  "w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0",
+                  KPI_TONE[kpi.status],
+                )}
+              >
+                <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={1.9} aria-hidden="true" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-xs leading-4 text-muted-foreground truncate">{kpi.title}</span>
+                <span className="mt-0.5 sm:mt-1 flex items-baseline gap-2 min-w-0">
+                  <span className="text-xl font-semibold tabular-nums text-foreground leading-6">{kpi.value}</span>
+                  <span className="text-[11px] sm:text-xs text-muted-foreground truncate">{kpi.subtext}</span>
+                </span>
+              </span>
+            </div>
           );
         })}
       </div>
@@ -176,7 +193,7 @@ export const SupportDashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (2 cols): Pending Tickets & Restores */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="border-border/40 shadow-xs">
+          <Card className="gap-0 py-0 border-border/40 shadow-xs">
             <CardHeader className="p-4 pb-3 flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -255,7 +272,7 @@ export const SupportDashboardPage: React.FC = () => {
         {/* Right Column (1 col): Actions & Broadcasts */}
         <div className="space-y-6">
           {/* Quick Support Actions */}
-          <Card className="border-border/40 shadow-xs">
+          <Card className="gap-0 py-0 border-border/40 shadow-xs">
             <CardHeader className="p-4 pb-3">
               <CardTitle className="text-sm font-semibold text-foreground">
                 פעולות תמיכה מהירות
@@ -313,7 +330,7 @@ export const SupportDashboardPage: React.FC = () => {
           </Card>
 
           {/* Active System Announcements Card */}
-          <Card className="border-border/40 shadow-xs">
+          <Card className="gap-0 py-0 border-border/40 shadow-xs">
             <CardHeader className="p-4 pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Megaphone className="w-4 h-4 text-amber-500" />

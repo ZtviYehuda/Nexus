@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn, cleanUnitName } from "@/lib/utils";
+import { AGE_GROUPS, AGE_MAX, AGE_MIN } from "@/lib/ageGroups";
 import { useEmployeeContext } from "@/context/EmployeeContext";
 import {
   format, addWeeks, subWeeks, addMonths, subMonths,
@@ -141,16 +142,6 @@ interface DayStats {
   }[];
   missing: { id: number; name: string; deptName?: string }[];
 }
-
-const AGE_RANGES = [
-  { label: "18-21", min: 18, max: 21 },
-  { label: "22-25", min: 22, max: 25 },
-  { label: "26-30", min: 26, max: 30 },
-  { label: "31-35", min: 31, max: 35 },
-  { label: "36-40", min: 36, max: 40 },
-  { label: "41-50", min: 41, max: 50 },
-  { label: "51+", min: 51, max: 120 },
-];
 
 const HEB_DAYS = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'"];
 
@@ -728,10 +719,10 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
         if (!emp.birth_date) return false;
         const currentYear = new Date().getFullYear();
         const birthYear = new Date(emp.birth_date).getFullYear();
-        const age = currentYear - birthYear;
+        const age = Math.min(Math.max(currentYear - birthYear, AGE_MIN), AGE_MAX);
         
         const matchesAge = ageFilters.some(label => {
-          const range = AGE_RANGES.find(r => r.label === label);
+          const range = AGE_GROUPS.find(r => r.label === label);
           if (!range) return false;
           return age >= range.min && age <= range.max;
         });
@@ -1019,7 +1010,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                       קבוצות גיל
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {AGE_RANGES.map((range) => {
+                      {AGE_GROUPS.map((range) => {
                         const active = ageFilters.includes(range.label);
                         return (
                           <button
