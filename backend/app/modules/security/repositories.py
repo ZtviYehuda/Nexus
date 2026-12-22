@@ -639,6 +639,16 @@ class UserPreferenceRepository:
                 if k in data:
                     disp_prefs[k] = data[k]
                     merged[k] = data[k]
+            # Statuses this user counts as operational availability on the dashboard (status names)
+            if "availability_statuses" in (data or {}):
+                names = data["availability_statuses"]
+                if isinstance(names, list):
+                    names = [str(n).strip()[:60] for n in names if str(n).strip()][:50]
+                    disp_prefs["availability_statuses"] = names
+                    merged["availability_statuses"] = names
+                elif names is None:
+                    disp_prefs.pop("availability_statuses", None)
+                    merged.pop("availability_statuses", None)
             merged["display_preferences"] = disp_prefs
 
             with get_db_connection() as conn:

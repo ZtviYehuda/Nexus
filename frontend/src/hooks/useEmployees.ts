@@ -293,8 +293,8 @@ export const useEmployees = () => {
 
   // Log Attendance Status
   const logStatus = async (payload: {
-    employee_id: number;
-    status_type_id: number;
+    employee_id: number | string;
+    status_type_id: number | string;
     note?: string;
     start_date?: string;
     end_date?: string;

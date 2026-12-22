@@ -191,6 +191,26 @@ export default function MainLayout() {
   const navigate = useNavigate();
   // Sidebar closed by default on mobile and desktop
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
+  const mainRef = React.useRef<HTMLElement>(null);
+  const [isLargeScreen, setIsLargeScreen] = React.useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
+  );
+  React.useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsLargeScreen(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  // Page title in the header: on large screens it scrolls the page to the top (the owl opens the
+  // sidebar there); on phones, where the sidebar has no owl button, it opens the menu.
+  const handlePageTitleClick = () => {
+    if (isLargeScreen) {
+      mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      setIsSidebarOpen(true);
+    }
+  };
   const [notificationTab, setNotificationTab] = React.useState<
     "active" | "history" | "messages"
   >("active");
@@ -614,6 +634,57 @@ export default function MainLayout() {
             </div>
           )}
 
+          {/* Admin Mode Switcher in Sidebar (Support <-> Commander) */}
+          {user?.is_admin && !isImpersonating && (
+            isSidebarOpen ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.innerWidth < 1024) setIsSidebarOpen(false);
+                  isSupportWorkspace ? switchToCommanderMode() : switchToSupportMode();
+                }}
+                className={cn(
+                  "w-full h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer select-none active:scale-[0.98]",
+                  isSupportWorkspace
+                    ? "bg-primary/10 hover:bg-primary/15 border border-primary/20 text-primary"
+                    : "bg-muted/60 hover:bg-muted border border-border/50 text-foreground",
+                )}
+              >
+                {isSupportWorkspace ? (
+                  <>
+                    <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate flex-1 text-right">תצוגת מפקד (מבט על)</span>
+                  </>
+                ) : (
+                  <>
+                    <LifeBuoy className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="truncate flex-1 text-right">מרכז תמיכה וניהול</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  isSupportWorkspace ? switchToCommanderMode() : switchToSupportMode()
+                }
+                title={isSupportWorkspace ? "תצוגת מפקד (מבט על)" : "מרכז תמיכה וניהול"}
+                className={cn(
+                  "w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer",
+                  isSupportWorkspace
+                    ? "bg-primary/10 text-primary hover:bg-primary/15"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                )}
+              >
+                {isSupportWorkspace ? (
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <LifeBuoy className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            )
+          )}
+
           {/* Feedback & Suggestions Button in Sidebar (Hidden in Support Workspace) */}
           {!isSupportWorkspace &&
             (isSidebarOpen ? (
@@ -723,10 +794,10 @@ export default function MainLayout() {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 pr-0 z-10">
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(true)}
+              onClick={handlePageTitleClick}
               className="group flex items-center gap-2 text-right focus:outline-none cursor-pointer active:scale-95 transition-transform"
-              title="פתח תפריט"
-              aria-label="פתח תפריט"
+              title={isLargeScreen ? "חזרה לראש העמוד" : "פתח תפריט"}
+              aria-label={isLargeScreen ? `${currentPageName} - חזרה לראש העמוד` : "פתח תפריט"}
             >
               <h1 className="text-base sm:text-lg font-semibold text-foreground leading-none truncate group-hover:text-primary transition-colors">
                 {currentPageName}
@@ -840,27 +911,29 @@ export default function MainLayout() {
             )}
 
             <div className="flex items-center gap-1 sm:gap-2">
-              {/* Mode Switcher Pill Button for Admin (Desktop only) */}
+              {/* Mode Switcher Pill Button for Admin (Mobile & Desktop) */}
               {user?.is_admin &&
                 (isSupportWorkspace ? (
                   <button
                     type="button"
                     onClick={switchToCommanderMode}
-                    className="hidden md:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-xs font-medium transition-colors cursor-pointer"
-                    title="חזור לתצוגת מפקד"
+                    className="flex items-center gap-1.5 px-2.5 md:px-3 h-8 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 text-[11px] md:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    title="מעבר לתצוגת מפקד (מבט על)"
                   >
-                    <Eye className="w-4 h-4" />
-                    <span>תצוגת מפקד (מבט על)</span>
+                    <Eye className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden md:inline">תצוגת מפקד (מבט על)</span>
+                    <span className="md:hidden">תצוגת מפקד</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={switchToSupportMode}
-                    className="hidden md:flex items-center gap-1.5 px-3 h-8 rounded-lg bg-muted text-foreground hover:bg-muted/70 text-xs font-medium transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 md:px-3 h-8 rounded-lg bg-muted text-foreground hover:bg-muted/70 text-[11px] md:text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     title="מעבר למרכז תמיכה וניהול"
                   >
-                    <LifeBuoy className="w-4 h-4 shrink-0 text-muted-foreground" />
-                    <span>מרכז תמיכה וניהול</span>
+                    <LifeBuoy className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="hidden md:inline">מרכז תמיכה וניהול</span>
+                    <span className="md:hidden">תמיכה</span>
                   </button>
                 ))}
               {/* Unified Messages & Notifications Popover */}
@@ -1427,6 +1500,7 @@ export default function MainLayout() {
 
         {/* Content Page */}
         <main
+          ref={mainRef}
           className={cn(
             "flex-grow bg-background custom-scrollbar px-3 sm:px-4 lg:px-5 pt-3 lg:pt-4",
             isMessagesPage

@@ -233,7 +233,8 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
     setLoading(true);
     const result = await logStatus({
       employee_id: employee.id,
-      status_type_id: parseInt(formData.status_type_id),
+      // Status ids are codes such as "SICK"; parseInt turned them into NaN and nothing was saved
+      status_type_id: formData.status_type_id,
       start_date: formData.start_date || undefined,
       end_date: formData.end_date || undefined,
       note: formData.note || undefined,
@@ -260,6 +261,8 @@ export const StatusUpdateModal: React.FC<StatusUpdateModalProps> = ({
 
       if (isDelegating && delegateId) await refreshUser();
       if (onSuccess) onSuccess();
+    } else {
+      toast.error("עדכון הסטטוס נכשל, נסה שוב");
     }
     setLoading(false);
   };
