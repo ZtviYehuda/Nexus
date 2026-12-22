@@ -18,7 +18,9 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # The setuptools bundled with the image vendors vulnerable jaraco.context and wheel copies.
-RUN pip install --no-cache-dir --upgrade pip "setuptools>=84.2"
+# ensurepip keeps its own setuptools 70.3.0 wheel (CVE-2025-47273); nothing uses it at runtime.
+RUN pip install --no-cache-dir --upgrade pip "setuptools>=84.2" \
+    && rm -f /usr/local/lib/python3.11/ensurepip/_bundled/setuptools-*.whl
 
 # Install python dependencies
 COPY backend/requirements.txt /app/
