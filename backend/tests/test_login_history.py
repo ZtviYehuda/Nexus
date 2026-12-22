@@ -25,7 +25,7 @@ def test_unknown_username_login_is_recorded(client):
     history = repo.create.call_args[0][0]
     assert history.user_id is None
     assert history.is_successful is False
-    assert history.failure_reason == "User not found"
+    assert history.failure_reason == "User not found: ghost"
 
 
 def _cursor_with_login_row(mock_get_conn, executed):
