@@ -1,4 +1,4 @@
-"""The dashboard's four age groups cover the filter's whole 18-67 range and match the filter."""
+"""The dashboard's five age groups cover the filter's whole 18-67 range and match the filter."""
 from pathlib import Path
 import re
 
@@ -8,8 +8,9 @@ from app.modules.workforce.routes import AGE_GROUPS, _age_group, _matches_age_fi
 
 
 @pytest.mark.parametrize("age, label", [
-    (17, "18-25"), (18, "18-25"), (25, "18-25"), (26, "26-35"), (35, "26-35"),
-    (36, "36-45"), (45, "36-45"), (46, "46-67"), (67, "46-67"), (70, "46-67"),
+    (17, "18-24"), (18, "18-24"), (24, "18-24"), (25, "25-34"), (34, "25-34"),
+    (35, "35-44"), (44, "35-44"), (45, "45-54"), (54, "45-54"), (55, "55-67"),
+    (67, "55-67"), (70, "55-67"),
 ])
 def test_filtering_by_a_group_finds_exactly_its_ages(age, label):
     assert _age_group(age) == label

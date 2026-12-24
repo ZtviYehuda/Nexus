@@ -1,5 +1,5 @@
 import { pageStyles } from "@/components/layout/PageLayout";
-import { AGE_GROUPS, AGE_MAX, AGE_MIN } from "@/lib/ageGroups";
+import { AGE_GROUPS, AGE_MAX, AGE_MIN, ageGroupDisplay, groupsInRange, toggleAgeGroup } from "@/lib/ageGroups";
 import {
   Select,
   SelectContent,
@@ -775,7 +775,7 @@ export const DashboardFilters = ({
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 sm:gap-2.5">
               {(allStatusTypes || []).map((type: any) => {
                 const statusIdStr = String(type?.status_id ?? type?.id ?? "");
                 const isSelected = stagedFilters.statusIds.includes(statusIdStr);
@@ -784,15 +784,17 @@ export const DashboardFilters = ({
                     key={statusIdStr || type?.name}
                     type="button"
                     onClick={() => {
-                      // One status at a time, like clicking a status in the charts
-                      const newStatusIds = isSelected ? [] : [statusIdStr];
+                      // Several statuses can be chosen together
+                      const newStatusIds = isSelected
+                        ? stagedFilters.statusIds.filter((id) => id !== statusIdStr)
+                        : [...stagedFilters.statusIds, statusIdStr];
                       setStagedFilters((prev) => ({
                         ...prev,
                         statusIds: newStatusIds,
                       }));
                     }}
                     className={cn(
-                      "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-2 cursor-pointer",
+                      "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-2 cursor-pointer sm:h-12 sm:px-4 sm:rounded-xl sm:text-sm sm:gap-2.5",
                       isSelected
                         ? "bg-primary text-primary-foreground border-primary font-semibold"
                         : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground"
@@ -800,7 +802,7 @@ export const DashboardFilters = ({
                   >
                     {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
                     <div
-                      className="w-2 h-2 rounded-full"
+                      className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: type?.color || "#3b82f6" }}
                     />
                     <span>{type?.name || type?.status_name}</span>
@@ -828,7 +830,7 @@ export const DashboardFilters = ({
                 {stagedFilters.serviceTypes.length === 0 ? "✓ כל המעמדות" : "איפוס מעמדות"}
               </button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-3 sm:gap-2.5">
               {serviceTypes.map((type) => {
                 const isActive = stagedFilters.serviceTypes.includes(type.name);
                 return (
@@ -847,7 +849,7 @@ export const DashboardFilters = ({
                       });
                     }}
                     className={cn(
-                      "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5 cursor-pointer",
+                      "h-8 px-3 rounded-lg text-xs font-medium transition-all border flex items-center gap-1.5 cursor-pointer sm:h-12 sm:px-4 sm:rounded-xl sm:text-sm sm:justify-center",
                       isActive
                         ? "bg-primary text-primary-foreground border-primary font-semibold"
                         : "bg-muted/40 text-foreground/85 border-border/60 hover:bg-muted hover:text-foreground",
@@ -862,108 +864,115 @@ export const DashboardFilters = ({
           </div>
         )}
 
-        {activeTab === "age" && (
-          <div id="age-range-section" className="space-y-8" dir="rtl">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right block">
-                טווח גילאים
-              </Label>
-              <Badge variant="secondary" className="text-xs font-bold text-primary bg-primary/10">
-                {stagedFilters.ageRange?.min || 18} - {stagedFilters.ageRange?.max || 67}
-              </Badge>
-            </div>
-
-            <div className="relative h-10 flex items-center px-2">
-              {/* Track Background */}
-              <div className="absolute left-2 right-2 h-1.5 bg-muted rounded-full" />
-
-              {/* Active Range Highlight */}
-              <div
-                className="absolute h-1.5 bg-primary rounded-full transition-all"
-                style={{
-                  right: `calc(2px + ${(((stagedFilters.ageRange?.min || 18) - 18) / (67 - 18)) * 100}%)`,
-                  left: `calc(2px + ${100 - (((stagedFilters.ageRange?.max || 67) - 18) / (67 - 18)) * 100}%)`,
-                }}
-              />
-
-              {/* Dual Inputs */}
+        {activeTab === "age" && (() => {
+          const range = stagedFilters.ageRange || {};
+          const minAge = range.min ?? AGE_MIN;
+          const maxAge = range.max ?? AGE_MAX;
+          const isAll = range.min === undefined && range.max === undefined;
+          const activeGroups = groupsInRange(range);
+          const setRange = (min: number, max: number) => {
+            const lo = Math.max(AGE_MIN, Math.min(min, AGE_MAX));
+            const hi = Math.max(lo, Math.min(max, AGE_MAX));
+            setStagedFilters({
+              ...stagedFilters,
+              ageRange: lo === AGE_MIN && hi === AGE_MAX ? {} : { min: lo, max: hi },
+            });
+          };
+          const summary = isAll
+            ? "כל הגילאים"
+            : maxAge === AGE_MAX
+              ? `${minAge}+`
+              : `${minAge}–${maxAge}`;
+          // A plain render helper (not a component) so the input keeps focus between renders.
+          const ageField = (label: string, value: number, onChange: (v: number) => void) => (
+            <label className="flex-1 flex items-center justify-between gap-2 h-12 px-3 rounded-xl border border-border/60 bg-muted/30 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
+              <span className="text-xs font-medium text-muted-foreground shrink-0">{label}</span>
               <input
-                type="range"
-                min="18"
-                max="67"
-                value={stagedFilters.ageRange?.min || 18}
-                onChange={(e) => {
-                  const val = Math.min(
-                    parseInt(e.target.value),
-                    (stagedFilters.ageRange?.max || 67) - 1,
-                  );
-                  setStagedFilters({
-                    ...stagedFilters,
-                    ageRange: { ...stagedFilters.ageRange, min: val },
-                  });
+                type="number"
+                inputMode="numeric"
+                min={AGE_MIN}
+                max={AGE_MAX}
+                key={value}
+                defaultValue={value}
+                // Committed on blur / Enter, so typing "35" is not clamped at "3"
+                onBlur={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  if (Number.isNaN(v)) e.target.value = String(value);
+                  else if (v !== value) onChange(v);
                 }}
-                className="absolute inset-0 w-full h-1.5 bg-transparent appearance-none pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:shadow-md"
-              />
-              <input
-                type="range"
-                min="18"
-                max="67"
-                value={stagedFilters.ageRange?.max || 67}
-                onChange={(e) => {
-                  const val = Math.max(
-                    parseInt(e.target.value),
-                    (stagedFilters.ageRange?.min || 18) + 1,
-                  );
-                  setStagedFilters({
-                    ...stagedFilters,
-                    ageRange: { ...stagedFilters.ageRange, max: val },
-                  });
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                 }}
-                className="absolute inset-0 w-full h-1.5 bg-transparent appearance-none pointer-events-none z-20 [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:shadow-md"
+                className="w-14 bg-transparent text-left text-base font-bold tabular-nums text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                dir="ltr"
               />
-
-              <div className="absolute -bottom-6 left-0 right-0 flex justify-between px-2 text-[10px] font-medium text-muted-foreground">
-                <span>18</span>
-                <span>67</span>
+            </label>
+          );
+          return (
+            <div id="age-range-section" className="space-y-5" dir="rtl">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right block">
+                  קבוצות גיל
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => setStagedFilters({ ...stagedFilters, ageRange: {} })}
+                  className={cn(
+                    "text-xs transition-colors cursor-pointer",
+                    isAll ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {isAll ? "✓ כל הגילאים" : "איפוס גילאים"}
+                </button>
               </div>
-            </div>
 
-            {/* Quick Age Presets */}
-            <div className="space-y-2 pt-6">
-              <span className="text-[11px] font-semibold text-muted-foreground">טווחים נפוצים</span>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { label: "הכל", min: AGE_MIN, max: AGE_MAX },
-                  ...AGE_GROUPS,
-                ].map((preset) => {
-                  const isPresetActive =
-                    (stagedFilters.ageRange?.min ?? AGE_MIN) === preset.min &&
-                    (stagedFilters.ageRange?.max ?? AGE_MAX) === preset.max;
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
+                {AGE_GROUPS.map((group) => {
+                  const active = activeGroups.includes(group.label);
                   return (
                     <button
-                      key={preset.label}
+                      key={group.label}
                       type="button"
                       onClick={() =>
-                        setStagedFilters({
-                          ...stagedFilters,
-                          ageRange: preset.label === "הכל" ? {} : { min: preset.min, max: preset.max },
-                        })
+                        setStagedFilters({ ...stagedFilters, ageRange: toggleAgeGroup(range, group.label) })
                       }
                       className={cn(
-                        "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer",
-                        isPresetActive
-                          ? "bg-primary text-primary-foreground border-primary font-semibold"
-                          : "bg-muted/40 text-foreground/80 border-border/60 hover:bg-muted hover:text-foreground"
+                        "h-14 sm:h-16 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer",
+                        active
+                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                          : "bg-muted/40 text-foreground border-border/60 hover:bg-muted hover:border-border",
                       )}
                     >
-                      <bdi dir="ltr">{preset.label.replace("-", "–")}</bdi>
+                      <bdi dir="ltr" className="text-sm sm:text-base font-bold tabular-nums">
+                        {ageGroupDisplay(group.label)}
+                      </bdi>
+                      <span className={cn("text-[10px] font-medium", active ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                        שנים
+                      </span>
                     </button>
                   );
                 })}
               </div>
+
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted-foreground">טווח מותאם</span>
+                  <span className="text-xs font-bold text-primary bg-primary/10 rounded-md px-2 py-0.5">
+                    <bdi dir="ltr">{summary}</bdi>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  {ageField("מגיל", minAge, (v) => setRange(v, Math.max(v, maxAge)))}
+                  <span className="text-muted-foreground/60 text-sm shrink-0">—</span>
+                  {ageField("עד גיל", maxAge, (v) => setRange(Math.min(minAge, v), v))}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  בחרו קבוצה אחת או כמה קבוצות סמוכות, או הקלידו טווח בין {AGE_MIN} ל-{AGE_MAX}.
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Footer */}
