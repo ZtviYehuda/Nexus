@@ -527,6 +527,8 @@ def update_feedback_ticket(ticket_id):
                 if new_status == "approved" and is_archive:
                     if access_duration == "24h":
                         expires_at = now + timedelta(hours=24)
+                    elif access_duration == "48h":
+                        expires_at = now + timedelta(hours=48)
                     elif access_duration == "7d":
                         expires_at = now + timedelta(days=7)
                     elif access_duration == "30d":
@@ -558,6 +560,14 @@ def update_feedback_ticket(ticket_id):
                             str(alias), str(t_id), grant_start, grant_end,
                             access_duration, expires_at, str(raw_admin_id)
                         ))
+
+                # A rejected archive request loses any access granted earlier.
+                if is_archive and new_status == "rejected":
+                    cur.execute("""
+                        UPDATE support.archive_access_grants
+                        SET expires_at = NOW()
+                        WHERE ticket_id = %s AND (expires_at IS NULL OR expires_at > NOW());
+                    """, (str(t_id),))
 
                 # Update the ticket
                 cur.execute("""

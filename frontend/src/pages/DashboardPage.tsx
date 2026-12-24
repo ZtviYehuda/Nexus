@@ -22,6 +22,7 @@ import { AgeDistributionChart } from "@/components/dashboard/AgeDistributionChar
 import { Button } from "@/components/ui/button";
 import { ReportHub } from "@/components/dashboard/ReportHub";
 import { RestorationRequestDialog } from "@/components/dashboard/RestorationRequestDialog";
+import { useArchiveAccess } from "@/hooks/useArchiveAccess";
 import { WhatsAppBroadcastModal } from "@/components/employees/modals/WhatsAppBroadcastModal";
 import { MessageSquare, Filter, Calendar, Lock, Archive, FileText, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -156,7 +157,11 @@ export default function DashboardPage() {
   const [trendMonth, setTrendMonth] = useState<Date>(new Date());
 
   const threeMonthsAgo = useMemo(() => subMonths(startOfDay(new Date()), 3), []);
-  const isArchivedDate = useMemo(() => isBefore(selectedDate, threeMonthsAgo), [selectedDate, threeMonthsAgo]);
+  const { isDateAllowed, getActiveGrantForDate } = useArchiveAccess();
+  const isOlderThanArchive = useMemo(() => isBefore(selectedDate, threeMonthsAgo), [selectedDate, threeMonthsAgo]);
+  // Locked unless the user holds a valid, unexpired grant covering this date.
+  const isArchivedDate = isOlderThanArchive && !isDateAllowed(selectedDate);
+  const activeArchiveGrant = isOlderThanArchive && !user?.is_admin ? getActiveGrantForDate(selectedDate) : null;
 
   const isOldDate = useMemo(() => {
     const today = new Date();
@@ -852,8 +857,12 @@ export default function DashboardPage() {
   const activeFilters = useMemo(() => {
     const list: { id: string; label: string; onRemove: () => void }[] = [];
 
-    // Org filters
-    if (cleanTeamId) {
+    // Org filters. A commander's own unit is their whole view, not a filter.
+    const homeTeamId = !user?.is_admin ? String(user?.commands_team_id || user?.assigned_team_id || "") : "";
+    const homeSectionId = !user?.is_admin && !user?.commands_team_id ? String(user?.commands_section_id || user?.assigned_section_id || "") : "";
+    if (cleanTeamId && cleanTeamId === homeTeamId) {
+      // own team: no chip
+    } else if (cleanTeamId) {
       const ids = cleanTeamId.split(",");
       const label = ids.length > 1 ? `${ids.length} חוליות` : currentTeam ? formatUnitName("team", currentTeam.name) : `חוליה ${cleanTeamId}`;
       list.push({
@@ -861,7 +870,7 @@ export default function DashboardPage() {
         label,
         onRemove: () => handleFilterChange("team", ""),
       });
-    } else if (cleanSectionId) {
+    } else if (cleanSectionId && cleanSectionId !== homeSectionId) {
       const ids = cleanSectionId.split(",");
       const label = ids.length > 1 ? `${ids.length} מדורים` : currentSection ? formatUnitName("section", currentSection.name) : `מדור ${cleanSectionId}`;
       list.push({
@@ -1195,6 +1204,19 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {activeArchiveGrant && (
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-foreground flex items-center gap-2">
+              <Archive className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                צפייה בנתוני ארכיון אושרה
+                {activeArchiveGrant.expires_at && activeArchiveGrant.duration !== "permanent"
+                  ? ` עד ${format(new Date(activeArchiveGrant.expires_at), "dd/MM/yyyy HH:mm")}`
+                  : " לצמיתות"}
+              </span>
+            </div>
+          )}
+
+          {!isArchivedDate && (<>
           {/* Headline numbers */}
           <StatCards 
             stats={stats} 
@@ -1352,6 +1374,7 @@ export default function DashboardPage() {
               />
             </div>
           )}
+          </>)}
         </div>
 
         <WhatsAppReportDialog

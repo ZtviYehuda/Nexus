@@ -14,22 +14,14 @@ import {
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   RefreshCw,
   Check,
   Calendar,
   Clock,
-  MapPin,
-  FileText,
   Copy,
   Sparkles,
-  AlertCircle,
-  CalendarDays,
-  Plus,
-  X,
   ChevronDown,
-  ChevronUp,
   ArrowRight,
   Edit3,
 } from "lucide-react";
@@ -115,6 +107,35 @@ export function parseAndFormatHebrewDateInput(input: string): string {
   return input;
 }
 
+type SectionId = "topic" | "details" | "tone" | "preview";
+
+function AccordionSection({
+  id, title, summary, open, done, onToggle, action, children,
+}: {
+  id: SectionId; title: string; summary: React.ReactNode; open: boolean; done?: boolean;
+  onToggle: (id: SectionId) => void; action?: React.ReactNode; children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("rounded-2xl border transition-colors", open ? "border-primary/30 bg-card" : "border-border/50 bg-muted/10")}>
+      <div className="flex items-center gap-2 pe-2">
+        <button
+          type="button"
+          onClick={() => onToggle(id)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-right"
+        >
+          <span className={cn("size-2 shrink-0 rounded-full", done ? "bg-primary" : "bg-muted-foreground/30")} />
+          <span className="text-sm font-bold text-foreground shrink-0">{title}</span>
+          {!open && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
+          <ChevronDown className={cn("ms-auto size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+        </button>
+        {action}
+      </div>
+      {open && <div className="px-4 pb-4 animate-in fade-in slide-in-from-top-1 duration-200">{children}</div>}
+    </div>
+  );
+}
+
 export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps> = ({
   onApplyMessage,
   onCancel,
@@ -132,6 +153,8 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
   const [highlights, setHighlights] = useState<string[]>([]);
   const [newHighlight, setNewHighlight] = useState("");
   const [tone, setTone] = useState<MessageTone>("official");
+  const [openSection, setOpenSection] = useState<SectionId | null>("topic");
+  const toggleSection = (id: SectionId) => setOpenSection((cur) => (cur === id ? null : id));
 
   const [variationIndex, setVariationIndex] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -300,6 +323,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
   const handlePresetClick = (p: QuickPreset) => {
     setTopic(p.topic);
     setTone(p.suggestedTone);
+    setOpenSection("preview");
     setVariationIndex(0);
     if (!day) {
       const today = new Date();
@@ -357,24 +381,17 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
             <h3 className="text-base font-black text-foreground">
               מחולל הודעות AI חכם
             </h3>
-            <p className="text-xs text-muted-foreground hidden sm:block">
-              הזן פרטים בסיסיים, והמערכת תייצר עבורך נוסח הודעה מסודר ומדויק
-            </p>
           </div>
         </div>
       </div>
 
-      {/* 2-Column Responsive Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch flex-1">
-        {/* Controls & Form */}
-        <div className="md:col-span-7 space-y-3.5 flex flex-col justify-between">
-          {/* Quick Presets */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-muted-foreground">
-                נושאים מהירים לבחירה:
-              </label>
-            </div>
+      {/* Accordion: one section open at a time */}
+      <div className="flex-1 space-y-2">
+        <AccordionSection
+          id="topic" title="נושא" open={openSection === "topic"} onToggle={toggleSection}
+          summary={topic || "בחרו נושא מוכן או כתבו נושא"} done={!!topic.trim()}
+        >
+          <div className="space-y-3">
             <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1">
               {PRESETS.map((p) => (
                 <button
@@ -392,22 +409,21 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Form Fields */}
-          <div className="space-y-3 bg-muted/10 p-4 sm:p-4.5 rounded-2xl border border-border/40 flex-1 flex flex-col justify-between">
-            <div>
-              <label className="text-xs font-bold text-foreground mb-1.5 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-primary" /> נושא ההודעה <span className="text-destructive">*</span>
-              </label>
+          
               <Input
                 placeholder="תדריך בוקר / ישיבת צוות..."
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 className="h-10 text-xs sm:text-sm font-bold bg-background border-border/40 rounded-xl"
               />
-            </div>
+          </div>
+        </AccordionSection>
 
+        <AccordionSection
+          id="details" title="מתי ואיפה" open={openSection === "details"} onToggle={toggleSection}
+          summary={[day, time, location].filter(Boolean).join(" · ") || "אופציונלי"} done={!!(day || time || location)}
+        >
+          <div className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               {/* Date Input with Free Typing + Smart Parsing & Popover Picker */}
               <div>
@@ -503,10 +519,13 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                 className="h-9.5 text-xs sm:text-sm font-bold bg-background border-border/40 rounded-xl"
               />
             </div>
+          </div>
+        </AccordionSection>
 
-            {/* Tone selector */}
-            <div>
-              <label className="text-xs font-bold text-muted-foreground mb-1.5 block">סגנון ניסוח:</label>
+        <AccordionSection
+          id="tone" title="סגנון" open={openSection === "tone"} onToggle={toggleSection}
+          summary={{ official: "רשמי ומלא", short: "קצר וממוקד", urgent: "דחוף ומבצעי", event: "אירוע / מפגש" }[tone]} done
+        >
               <div className="grid grid-cols-4 gap-1.5">
                 {(["official", "short", "urgent", "event"] as MessageTone[]).map((t) => (
                   <button
@@ -524,17 +543,12 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-        </div>
+        </AccordionSection>
 
-        {/* Live Preview & Editable Card Column */}
-        <div className="md:col-span-5 flex flex-col justify-between space-y-3 min-h-0 h-full">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-primary" /> תצוגת הנוסח שנוצר:
-            </label>
-            {generatedResult && (
+        <AccordionSection
+          id="preview" title="הנוסח" open={openSection === "preview"} onToggle={toggleSection}
+          summary={generatedResult ? editedTitle || "מוכן" : "יופיע אחרי בחירת נושא"} done={!!generatedResult}
+          action={openSection === "preview" && generatedResult ? (
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
@@ -558,12 +572,10 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                   {copied ? "הועתק!" : "העתק"}
                 </Button>
               </div>
-            )}
-          </div>
-
-          {/* Live Editable Preview Card */}
+          ) : null}
+        >
           {generatedResult ? (
-            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 text-right space-y-3 flex-1 min-h-[260px] flex flex-col justify-between transition-all">
+            <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 text-right space-y-3 min-h-[220px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between border-b border-border/30 pb-2 gap-2">
                 <input
                   type="text"
@@ -584,12 +596,16 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               />
             </div>
           ) : (
-            <div className="p-5 rounded-2xl bg-muted/10 border border-dashed border-border/60 text-center text-xs sm:text-sm text-muted-foreground flex items-center justify-center flex-1 min-h-[260px]">
+            <div className="p-5 rounded-2xl bg-muted/10 border border-dashed border-border/60 text-center text-xs sm:text-sm text-muted-foreground flex items-center justify-center min-h-[120px]">
               בחר נושא או הזן פרטים כדי לצפות בניסוח החכם
             </div>
           )}
 
-          {/* Action Buttons */}
+        </AccordionSection>
+      </div>
+
+      <div className="sticky bottom-0 bg-card pt-1">
+
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/30">
             {onCancel && (
               <Button
@@ -614,7 +630,6 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
               השתמש בנוסח זה
             </Button>
           </div>
-        </div>
       </div>
     </div>
   );
