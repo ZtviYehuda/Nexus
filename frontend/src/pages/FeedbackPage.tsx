@@ -636,7 +636,7 @@ const FeedbackPage = () => {
     isAdmin,
   ]);
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, accessExpiresAt?: string | null) => {
     const configs: any = {
       received: {
         label: "ממתין לטיפול",
@@ -683,7 +683,12 @@ const FeedbackPage = () => {
         classes: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
       },
     };
-    const config = configs[status] || configs.received;
+    // An approved archive request whose access window has passed.
+    const accessExpired =
+      status === "approved" && !!accessExpiresAt && new Date(accessExpiresAt).getTime() <= Date.now();
+    const config = accessExpired
+      ? { label: "אושר · פג תוקף", classes: "bg-muted text-muted-foreground border-border/40" }
+      : configs[status] || configs.received;
     return (
       <span
         className={cn(
@@ -1359,7 +1364,7 @@ const FeedbackPage = () => {
                                       })}
                                     </span>
                                   </div>
-                                  {getStatusBadge(item.status)}
+                                  {getStatusBadge(item.status, "access_expires_at" in item ? item.access_expires_at : null)}
                                   <ChevronLeft className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary group-hover:-translate-x-1 transition-all" />
                                 </div>
                               </div>
@@ -1496,7 +1501,7 @@ const FeedbackPage = () => {
                                   )}
                                 </div>
                                 <div className="self-start sm:self-center shrink-0">
-                                  {getStatusBadge(ticket.status)}
+                                  {getStatusBadge(ticket.status, ticket.access_expires_at)}
                                 </div>
                               </Card>
                             );
@@ -2117,7 +2122,7 @@ const FeedbackPage = () => {
         <FeedbackDetailDrawer
           item={selectedItem}
           authorName={selectedItem ? getAuthorName(selectedItem.data) : ""}
-          statusBadge={selectedItem ? getStatusBadge(selectedItem.data.status) : null}
+          statusBadge={selectedItem ? getStatusBadge(selectedItem.data.status, selectedItem.data.access_expires_at) : null}
           reply={replyText}
           onReplyChange={setReplyText}
           archiveDuration={archiveDuration}

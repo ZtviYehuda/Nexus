@@ -8,11 +8,62 @@ import {
   DialogDragHandle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, Send, Edit2, RotateCcw, Save, PartyPopper } from "lucide-react";
+import { Check, Send, Edit2, RotateCcw, Save, PartyPopper, Sparkles, RefreshCw } from "lucide-react";
 import { useAuthContext } from "@/context/AuthContext";
 import { useEmployees } from "@/hooks/useEmployees";
 import { cn, getWhatsAppUrl } from "@/lib/utils";
 import { WhatsAppIcon } from "@/components/common/WhatsAppIcon";
+
+// Birthday greeting writer: combines openers, wishes and closings per style.
+type GreetingTone = "warm" | "formal" | "short" | "fun";
+const GREETING_TONES: { id: GreetingTone; label: string }[] = [
+  { id: "warm", label: "חם ואישי" },
+  { id: "formal", label: "רשמי" },
+  { id: "short", label: "קצר" },
+  { id: "fun", label: "הומוריסטי" },
+];
+const GREETING_PARTS: Record<GreetingTone, { open: string[]; wish: string[]; close: string[] }> = {
+  warm: {
+    open: ["[שם] יקר/ה, מזל טוב! 🎉", "היי [שם], יום הולדת שמח! 🎂", "[שם], מזל טוב ליום הולדתך! 🥳"],
+    wish: [
+      "מאחלים לך שנה מלאה בבריאות, אושר והצלחה, בעבודה ובבית.",
+      "שתהיה לך שנה של שקט, שמחה והגשמת כל מה שאתה/את רוצה.",
+      "תודה על כל מה שאתה/את מביא/ה ליחידה. מגיעה לך שנה נפלאה.",
+    ],
+    close: ["באהבה,\n[שם_המפקד] וכל היחידה", "חיבוק גדול,\n[שם_המפקד]", "שלך,\n[שם_המפקד]"],
+  },
+  formal: {
+    open: ["[שם] שלום רב,", "לכבוד [שם],", "[שם],"],
+    wish: [
+      "בשמי ובשם היחידה, ברכות חמות לרגל יום הולדתך. מאחלים לך בריאות, הצלחה ושנת שירות מספקת.",
+      "לרגל יום הולדתך, אני מבקש/ת להודות לך על תרומתך ולאחל לך שנה של בריאות והישגים.",
+    ],
+    close: ["בברכה,\n[שם_המפקד]", "בהערכה,\n[שם_המפקד]"],
+  },
+  short: {
+    open: ["[שם], מזל טוב! 🎂", "יום הולדת שמח [שם]! 🎉"],
+    wish: ["שנה מצוינת!", "בריאות ואושר!", "המון הצלחה השנה!"],
+    close: ["[שם_המפקד]"],
+  },
+  fun: {
+    open: ["[שם]! עוד שנה עברה ואתה/את עדיין הכי שווה ביחידה 😎🎉", "הודעה דחופה ל[שם]: היום יום הולדתך! 🚨🎂"],
+    wish: [
+      "מאחלים לך שנה עם פחות דיווחים ויותר עוגות.",
+      "שהשנה הזו תהיה מלאה בחופשות ארוכות ומשמרות קצרות.",
+      "החשוד העיקרי במסיבה של היום: אתה/את. מזל טוב!",
+    ],
+    close: ["חוגגים איתך,\n[שם_המפקד] והחבר'ה", "[שם_המפקד] 🥳"],
+  },
+};
+const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
+function writeGreeting(tone: GreetingTone, previous: string): string {
+  const parts = GREETING_PARTS[tone];
+  let text = previous;
+  for (let i = 0; i < 6 && text === previous; i++) {
+    text = `${pick(parts.open)}\n${pick(parts.wish)}\n\n${pick(parts.close)}`;
+  }
+  return text;
+}
 
 interface BirthdayEmployee {
   id: number;
@@ -95,6 +146,13 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
   const [template, setTemplate] = useState(INITIAL_PRESETS[0].text);
   const [sentList, setSentList] = useState<number[]>([]);
   const [isEditing, setIsEditing] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTone, setAiTone] = useState<GreetingTone>("warm");
+  const runAi = (tone: GreetingTone) => {
+    setAiTone(tone);
+    setTemplate((prev) => writeGreeting(tone, prev));
+    setIsEditing(true);
+  };
   const [viewMode, setViewMode] = useState<"today" | "week">("today");
 
   useEffect(() => {
@@ -432,6 +490,19 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                   <span>תוכן הברכה</span>
                 </span>
 
+                <div className="flex items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (!aiOpen) runAi(aiTone);
+                    setAiOpen((v) => !v);
+                  }}
+                  className={cn("h-7 px-2.5 gap-1 text-violet-600 hover:bg-violet-500/10 dark:text-violet-400", aiOpen && "bg-violet-500/10")}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>נסח עם AI</span>
+                </Button>
                 {isEditing ? (
                   <Button
                     size="sm"
@@ -452,7 +523,36 @@ export const BirthdayGreetingsModal: React.FC<BirthdayGreetingsModalProps> = ({
                     <span>ערוך</span>
                   </Button>
                 )}
+                </div>
               </div>
+
+              {aiOpen && (
+                <div className="flex flex-wrap items-center gap-1.5 px-1">
+                  {GREETING_TONES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => runAi(t.id)}
+                      className={cn(
+                        "h-7 px-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer",
+                        aiTone === t.id
+                          ? "bg-violet-600 text-white border-violet-600"
+                          : "bg-muted/40 text-foreground/80 border-border/60 hover:bg-muted",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => runAi(aiTone)}
+                    className="h-7 px-2 rounded-lg text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:bg-violet-500/10 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    נוסח אחר
+                  </button>
+                </div>
+              )}
 
               {/* Tier 3: Template Box Container (fixed height 360px, matches Tier 3 on right) */}
               <div className="h-[360px] p-3.5 rounded-2xl border border-border/60 bg-card/80 dark:bg-card/50 backdrop-blur-xs flex flex-col justify-between shadow-2xs">

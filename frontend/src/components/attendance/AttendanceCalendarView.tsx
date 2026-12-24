@@ -15,7 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn, cleanUnitName } from "@/lib/utils";
-import { AGE_GROUPS, AGE_MAX, AGE_MIN } from "@/lib/ageGroups";
+import { AGE_GROUPS, AGE_MAX, AGE_MIN, ageGroupDisplay } from "@/lib/ageGroups";
 import { useEmployeeContext } from "@/context/EmployeeContext";
 import {
   format, addWeeks, subWeeks, addMonths, subMonths,
@@ -1024,7 +1024,7 @@ export function AttendanceCalendarView({ statusTypes, scopeEmployees, onClose, d
                                 : "bg-muted/40 text-foreground/80 border-border/50 hover:bg-muted"
                             )}
                           >
-                            {range.label}
+                            <bdi dir="ltr">{ageGroupDisplay(range.label)}</bdi>
                           </button>
                         );
                       })}
