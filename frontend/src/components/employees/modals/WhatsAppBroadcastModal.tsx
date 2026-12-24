@@ -21,6 +21,8 @@ import {
   Edit2,
   Loader2,
   CheckCircle2,
+  Check,
+  ChevronLeft,
   Zap,
   Bell,
 } from "lucide-react";
@@ -91,6 +93,8 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
 
   // Inline AI Generator View State
   const [showAiView, setShowAiView] = useState(false);
+  // Two steps: 1 = who receives the message, 2 = what to send
+  const [step, setStep] = useState<1 | 2>(1);
   const [sendingInApp, setSendingInApp] = useState(false);
 
   // Storage key matching WhatsAppBroadcastTab.tsx
@@ -189,6 +193,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
       setIsAutoSending(false);
       setCurrentSendIndex(0);
       setAudience("all");
+      setStep(1);
       setTargetType("employees");
       setMessage("");
     }
@@ -325,6 +330,26 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
       return matchesSearch;
     });
   }, [employees, search]);
+
+  // Employees grouped by team (or section), for the picker list
+  const [pickView, setPickView] = useState<"all" | "selected">("all");
+  const employeeSections = useMemo(() => {
+    const source = pickView === "selected" ? filteredEmployees.filter((e) => selectedIds.has(e.id)) : filteredEmployees;
+    const map = new Map<string, typeof source>();
+    source.forEach((emp) => {
+      const key = emp.team_name || emp.section_name || emp.department_name || "ללא שיוך";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(emp);
+    });
+    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b, "he"));
+  }, [filteredEmployees, pickView, selectedIds]);
+  const toggleSection = (members: { id: number; phone_number?: string | null }[]) => {
+    const ids = members.filter((m) => !!m.phone_number).map((m) => m.id);
+    const allOn = ids.length > 0 && ids.every((id) => selectedIds.has(id));
+    const next = new Set(selectedIds);
+    ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+    setSelectedIds(next);
+  };
 
   const filteredGroups = useMemo(() => {
     return allGroups.filter((grp) =>
@@ -591,6 +616,12 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   const isGroups = audience === "groups";
   const waCount = isGroups ? selectedGroupsList.length : selectedEmployeesList.length;
   const canSend = message.trim().length > 0 && waCount > 0;
+  const recipientCount = isGroups ? selectedGroupsList.length : Math.max(waCount, inAppRecipients.length);
+  const recipientSummary = isGroups
+    ? `${recipientCount} קבוצות`
+    : audience === "all"
+      ? `כל היחידה · ${recipientCount} שוטרים`
+      : `${recipientCount} שוטרים נבחרו`;
   const autoMode = gatewayStatus === "connected";
 
   const waLabel = isGroups
@@ -618,7 +649,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
           onOpenChange(val);
         }}
       >
-        <AppModalContent size="lg">
+        <AppModalContent size="xl" className="h-[90dvh] sm:h-[min(740px,88vh)]">
           <AppModalHeader
             icon={Send}
             title="הודעה ליחידה"
@@ -699,10 +730,52 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
               />
             ) : (
               <>
+                {/* Step indicator */}
+                <div className="flex items-center gap-2" aria-label="שלבי שליחה">
+                  {[
+                    { n: 1 as const, label: "למי לשלוח" },
+                    { n: 2 as const, label: "מה לשלוח" },
+                  ].map(({ n, label }, idx) => (
+                    <React.Fragment key={n}>
+                      {idx > 0 && <div className={cn("h-px flex-1", step === 2 ? "bg-primary/50" : "bg-border")} />}
+                      <button
+                        type="button"
+                        onClick={() => (n === 1 || recipientCount > 0) && setStep(n)}
+                        className={cn(
+                          "flex items-center gap-2 text-sm font-semibold transition-colors",
+                          step === n ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "size-6 rounded-full text-xs font-bold flex items-center justify-center",
+                            step === n ? "bg-primary text-primary-foreground" : step > n ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {step > n ? <Check className="size-3.5" /> : n}
+                        </span>
+                        {label}
+                      </button>
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                {step === 2 && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-muted/30 px-3.5 py-2.5">
+                    <span className="text-sm">
+                      <span className="text-muted-foreground">נמענים: </span>
+                      <span className="font-semibold">{recipientSummary}</span>
+                    </span>
+                    <button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-primary hover:underline shrink-0">
+                      שינוי
+                    </button>
+                  </div>
+                )}
+
                 {/* 1 — Who */}
-                <section className="space-y-2.5">
+                {step === 1 && <section className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className={sectionLabel}>למי לשלוח</span>
+                    <span className={sectionLabel}>בחירת נמענים</span>
                     {waCount > 0 && (
                       <button type="button" onClick={handleCopyNumbers} className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
                         <Copy className="size-3" />
@@ -769,7 +842,28 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                           </button>
                         )}
                       </div>
-                      <div className="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border/30">
+                      {!isGroups && (
+                        <div className="flex items-center gap-1 px-3 py-2 border-b border-border/40 bg-muted/20">
+                          {([
+                            { id: "all", label: "כל השוטרים", count: employees.length },
+                            { id: "selected", label: "נבחרו", count: selectedIds.size },
+                          ] as const).map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => setPickView(v.id)}
+                              className={cn(
+                                "h-7 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer",
+                                pickView === v.id ? "bg-background text-foreground shadow-sm border border-border/60" : "text-muted-foreground hover:text-foreground",
+                              )}
+                            >
+                              {v.label}
+                              <span className="tabular-nums text-[11px] text-muted-foreground">{v.count}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div className={cn("overflow-y-auto custom-scrollbar", isGroups ? "max-h-56 divide-y divide-border/30" : "max-h-[min(340px,42vh)]")}>
                         {loading && !isGroups ? (
                           <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
                         ) : isGroups ? (
@@ -810,45 +904,82 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                               );
                             })
                           )
-                        ) : filteredEmployees.length === 0 ? (
-                          <p className="py-6 text-center text-sm text-muted-foreground">לא נמצאו שוטרים</p>
+                        ) : employeeSections.length === 0 ? (
+                          <p className="py-8 text-center text-sm text-muted-foreground">
+                            {pickView === "selected" ? "עוד לא נבחרו שוטרים" : "לא נמצאו שוטרים"}
+                          </p>
                         ) : (
-                          filteredEmployees.map((emp) => {
-                            const on = selectedIds.has(emp.id);
-                            const noPhone = !emp.phone_number;
+                          employeeSections.map(([sectionName, members]) => {
+                            const withPhone = members.filter((m) => !!m.phone_number);
+                            const onCount = withPhone.filter((m) => selectedIds.has(m.id)).length;
+                            const allOn = withPhone.length > 0 && onCount === withPhone.length;
                             return (
-                              <div
-                                key={emp.id}
-                                role="checkbox"
-                                aria-checked={on}
-                                aria-disabled={noPhone}
-                                tabIndex={noPhone ? -1 : 0}
-                                onClick={() => !noPhone && toggleSelectEmployee(emp.id)}
-                                onKeyDown={(e) => !noPhone && (e.key === " " || e.key === "Enter") && toggleSelectEmployee(emp.id)}
-                                className={cn(
-                                  "flex items-center gap-3 px-3 py-2.5 transition-colors",
-                                  noPhone ? "opacity-50" : "cursor-pointer",
-                                  on ? "bg-primary/5" : !noPhone && "hover:bg-muted/40",
-                                )}
-                              >
-                                <Checkbox checked={on} disabled={noPhone} className="pointer-events-none" />
-                                <p className="min-w-0 flex-1 text-sm font-medium truncate">
-                                  {emp.first_name} {emp.last_name}
-                                </p>
-                                <span className="text-xs text-muted-foreground tabular-nums shrink-0" dir="ltr">
-                                  {emp.phone_number || "אין טלפון"}
-                                </span>
-                              </div>
+                              <section key={sectionName}>
+                                <div className="sticky top-0 z-10 flex items-center justify-between gap-2 px-3 py-1.5 bg-background/95 backdrop-blur-sm border-b border-border/40">
+                                  <span className="flex items-center gap-2 min-w-0 text-xs font-bold text-foreground/80">
+                                    <span className="truncate">{sectionName}</span>
+                                    <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums" dir="ltr">
+                                      {onCount}/{withPhone.length}
+                                    </span>
+                                  </span>
+                                  {withPhone.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleSection(members)}
+                                      className="text-[11px] font-semibold text-primary hover:underline shrink-0"
+                                    >
+                                      {allOn ? "בטל בחירה" : "בחר את כולם"}
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2">
+                                  {members.map((emp) => {
+                                    const on = selectedIds.has(emp.id);
+                                    const noPhone = !emp.phone_number;
+                                    return (
+                                      <div
+                                        key={emp.id}
+                                        role="checkbox"
+                                        aria-checked={on}
+                                        aria-disabled={noPhone}
+                                        tabIndex={noPhone ? -1 : 0}
+                                        onClick={() => !noPhone && toggleSelectEmployee(emp.id)}
+                                        onKeyDown={(e) => !noPhone && (e.key === " " || e.key === "Enter") && toggleSelectEmployee(emp.id)}
+                                        className={cn(
+                                          "flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-all",
+                                          noPhone ? "opacity-50 border-transparent" : "cursor-pointer",
+                                          on ? "border-primary/40 bg-primary/5" : !noPhone && "border-border/40 hover:border-border hover:bg-muted/40",
+                                        )}
+                                      >
+                                        <span
+                                          className={cn(
+                                            "size-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors",
+                                            on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                                          )}
+                                        >
+                                          {on ? <Check className="size-4" /> : `${emp.first_name?.[0] ?? ""}${emp.last_name?.[0] ?? ""}`}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-sm font-medium truncate leading-tight">{emp.first_name} {emp.last_name}</p>
+                                          <p className="text-[11px] text-muted-foreground tabular-nums truncate text-right" dir={noPhone ? undefined : "ltr"}>
+                                            {emp.phone_number || "אין טלפון"}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </section>
                             );
                           })
                         )}
                       </div>
                     </div>
                   )}
-                </section>
+                </section>}
 
                 {/* 2 — What */}
-                <section className="space-y-2.5">
+                {step === 2 && <section className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className={sectionLabel}>ההודעה</span>
                     <span className="text-xs text-muted-foreground tabular-nums">{message.length} תווים</span>
@@ -871,7 +1002,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                         נסח עם AI
                       </Button>
                       <div className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
-                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                      <div className="flex flex-wrap gap-1.5">
                         {TEMPLATE_PRESETS.map((preset) => (
                           <button
                             key={preset.id}
@@ -885,14 +1016,24 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
                       </div>
                     </div>
                   </div>
-                </section>
+                </section>}
               </>
             )}
           </AppModalBody>
 
           {!showAiView && !isAutoSending && (
             <AppModalFooter>
-              {broadcastMode ? (
+              {step === 1 && !broadcastMode ? (
+                <Button
+                  onClick={() => setStep(2)}
+                  disabled={recipientCount === 0}
+                  className="h-11 w-full gap-2"
+                >
+                  המשך לכתיבת ההודעה
+                  <span className="text-xs opacity-80 tabular-nums">({recipientSummary})</span>
+                  <ChevronLeft className="size-4" />
+                </Button>
+              ) : broadcastMode ? (
                 <div className="flex w-full gap-2">
                   <Button variant="outline" onClick={() => setBroadcastMode(false)} className="h-11 flex-1">
                     עצור

@@ -107,6 +107,18 @@ export default function DashboardPage() {
     name: string;
     color: string;
   } | null>(null);
+  // More statuses chosen together in the filter window (selectedStatusData is the first one).
+  const [extraStatuses, setExtraStatuses] = useState<{ id: number; name: string; color: string }[]>([]);
+  const statusParam = useMemo(() => {
+    const ids = [selectedStatusData, ...extraStatuses]
+      .filter((st): st is { id: number; name: string; color: string } => !!st && st.id > 0)
+      .map((st) => st.id);
+    return ids.length > 0 ? ids.join(",") : undefined;
+  }, [selectedStatusData, extraStatuses]);
+  const selectedStatusNames = useMemo(
+    () => [selectedStatusData, ...extraStatuses].filter((st) => !!st && st.id > 0).map((st) => st!.name),
+    [selectedStatusData, extraStatuses],
+  );
   const [serviceTypes, setServiceTypes] = useState<any[]>([]);
   const [selectedServiceTypes, setSelectedServiceTypes] = useState<string[]>(
     [],
@@ -204,7 +216,7 @@ export default function DashboardPage() {
         const trendData = await getTrendStats(apiDays, formattedDate, {
           department_id: selectedDeptId,
           section_id: selectedSectionId,
-          status_id: (selectedStatusData?.id && selectedStatusData.id > 0) ? selectedStatusData.id.toString() : undefined,
+          status_id: statusParam,
           serviceTypes: selectedServiceTypes.join(","),
           min_age: selectedAgeRange.min,
           max_age: selectedAgeRange.max,
@@ -226,7 +238,7 @@ export default function DashboardPage() {
     selectedDeptId,
     selectedSectionId,
     selectedTeamId,
-    selectedStatusData?.id,
+    statusParam,
     selectedServiceTypes,
     selectedAgeRange,
   ]);
@@ -396,7 +408,7 @@ export default function DashboardPage() {
           department_id: selectedDeptId,
           section_id: selectedSectionId,
           team_id: selectedTeamId,
-          status_id: (selectedStatusData?.id && selectedStatusData.id > 0) ? selectedStatusData.id.toString() : undefined,
+          status_id: statusParam,
           serviceTypes: selectedServiceTypes.join(","),
           min_age: selectedAgeRange.min,
           max_age: selectedAgeRange.max,
@@ -418,7 +430,7 @@ export default function DashboardPage() {
     selectedDeptId,
     selectedSectionId,
     selectedTeamId,
-    selectedStatusData?.id,
+    statusParam,
     selectedServiceTypes,
     selectedAgeRange,
   ]);
@@ -595,21 +607,25 @@ export default function DashboardPage() {
     } else if (type === "status" && Array.isArray(value)) {
       // From the filter window: ids of status types. The data is grouped by status name, so the
       // chosen type is turned into the id of its group.
-      const statusType = allStatusTypes.find((s) => String(s.id) === String(value[0]));
-      if (!statusType) {
+      const chosen = value
+        .map((v) => allStatusTypes.find((s) => String(s.id) === String(v)))
+        .filter((st): st is NonNullable<typeof st> => !!st)
+        .map((statusType) => {
+          const group = stats.find((s) => s.status_name === statusType.name);
+          const groupId = group?.status_id ?? statusGroupId(statusType.name);
+          return { id: groupId, name: statusType.name, color: statusType.color || group?.color || "#94a3b8" };
+        });
+      if (chosen.length === 0) {
         setSelectedStatusId(null);
         setSelectedStatusData(null);
+        setExtraStatuses([]);
         return;
       }
-      const group = stats.find((s) => s.status_name === statusType.name);
-      const groupId = group?.status_id ?? statusGroupId(statusType.name);
-      setSelectedStatusId(groupId);
-      setSelectedStatusData({
-        id: groupId,
-        name: statusType.name,
-        color: statusType.color || group?.color || "#94a3b8",
-      });
+      setSelectedStatusId(chosen[0].id);
+      setSelectedStatusData(chosen[0]);
+      setExtraStatuses(chosen.slice(1));
     } else if (type === "status") {
+      setExtraStatuses([]);
       // If clicking the same status, deselect it
       if (selectedStatusId === (value ? parseInt(value) : null)) {
         setSelectedStatusId(null);
@@ -888,18 +904,33 @@ export default function DashboardPage() {
       });
     }
 
-    // Status filter
+    // Status filter: one chip per chosen status
     if (selectedStatusData) {
       list.push({
         id: "status",
         label: selectedStatusData.name,
         onRemove: () => {
+          if (extraStatuses.length > 0) {
+            // Promote the next chosen status
+            const [next, ...rest] = extraStatuses;
+            setSelectedStatusId(next.id);
+            setSelectedStatusData(next);
+            setExtraStatuses(rest);
+            return;
+          }
           setSelectedStatusId(null);
           setSelectedStatusData(null);
           handleFilterChange("status", null);
         },
       });
     }
+    extraStatuses.forEach((st) => {
+      list.push({
+        id: `status-${st.id}`,
+        label: st.name,
+        onRemove: () => setExtraStatuses((prev) => prev.filter((x) => x.id !== st.id)),
+      });
+    });
 
     // Service types
     if (selectedServiceTypes.length > 0) {
@@ -941,6 +972,7 @@ export default function DashboardPage() {
     currentDept,
     user,
     selectedStatusData,
+    extraStatuses,
     selectedServiceTypes,
     selectedAgeRange,
     handleFilterChange,
@@ -953,6 +985,7 @@ export default function DashboardPage() {
     statusName: string,
     statusColor: string,
   ) => {
+    setExtraStatuses([]);
     // Toggle behavior: clicking the same status (or passing none) clears the selection.
     if (statusId == null || selectedStatusId === statusId) {
       setSelectedStatusId(null);
@@ -973,8 +1006,8 @@ export default function DashboardPage() {
     team_id: selectedTeamId,
     serviceTypes: selectedServiceTypes,
     unitName: unitName,
-    status_id: selectedStatusId?.toString()
-  }), [selectedDeptId, selectedSectionId, selectedTeamId, selectedServiceTypes, unitName, selectedStatusId]);
+    status_id: extraStatuses.length > 0 ? statusParam : selectedStatusId?.toString()
+  }), [selectedDeptId, selectedSectionId, selectedTeamId, selectedServiceTypes, unitName, selectedStatusId, extraStatuses.length, statusParam]);
 
   const commandsAll = !!user?.is_admin || !!user?.is_division_commander;
   const canSelectDept = commandsAll;
@@ -1094,7 +1127,7 @@ export default function DashboardPage() {
                 selectedDeptId={selectedDeptId}
                 selectedSectionId={selectedSectionId}
                 selectedTeamId={selectedTeamId}
-                selectedStatuses={selectedStatusData && selectedStatusData.id > 0 ? [selectedStatusData.name] : []}
+                selectedStatuses={selectedStatusNames}
                 serviceTypes={serviceTypes}
                 selectedServiceTypes={selectedServiceTypes}
                 selectedAgeRange={selectedAgeRange}
@@ -1406,7 +1439,7 @@ export default function DashboardPage() {
               selectedDeptId={selectedDeptId}
               selectedSectionId={selectedSectionId}
               selectedTeamId={selectedTeamId}
-              selectedStatuses={selectedStatusData && selectedStatusData.id > 0 ? [selectedStatusData.name] : []}
+              selectedStatuses={selectedStatusNames}
               serviceTypes={serviceTypes}
               selectedServiceTypes={selectedServiceTypes}
               selectedAgeRange={selectedAgeRange}

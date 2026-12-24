@@ -21,7 +21,6 @@ import {
   Clock,
   Copy,
   Sparkles,
-  ChevronDown,
   ArrowRight,
   Edit3,
 } from "lucide-react";
@@ -115,24 +114,16 @@ function AccordionSection({
   id: SectionId; title: string; summary: React.ReactNode; open: boolean; done?: boolean;
   onToggle: (id: SectionId) => void; action?: React.ReactNode; children: React.ReactNode;
 }) {
+  // Flat section: always open, a title row and the content (no collapsing)
+  void id; void summary; void open; void done; void onToggle;
   return (
-    <div className={cn("rounded-2xl border transition-colors", open ? "border-primary/30 bg-card" : "border-border/50 bg-muted/10")}>
-      <div className="flex items-center gap-2 pe-2">
-        <button
-          type="button"
-          onClick={() => onToggle(id)}
-          aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-right"
-        >
-          <span className={cn("size-2 shrink-0 rounded-full", done ? "bg-primary" : "bg-muted-foreground/30")} />
-          <span className="text-sm font-bold text-foreground shrink-0">{title}</span>
-          {!open && <span className="min-w-0 truncate text-xs text-muted-foreground">{summary}</span>}
-          <ChevronDown className={cn("ms-auto size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
-        </button>
+    <section className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2 min-h-7">
+        <span className="text-xs font-semibold text-muted-foreground">{title}</span>
         {action}
       </div>
-      {open && <div className="px-4 pb-4 animate-in fade-in slide-in-from-top-1 duration-200">{children}</div>}
-    </div>
+      <div>{children}</div>
+    </section>
   );
 }
 
@@ -385,14 +376,15 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
         </div>
       </div>
 
-      {/* Accordion: one section open at a time */}
-      <div className="flex-1 space-y-2">
+      {/* Settings on one side, the live preview on the other (one column on phones) */}
+      <div className="flex-1 grid gap-6 md:grid-cols-2 md:items-start">
+        <div className="space-y-5 min-w-0">
         <AccordionSection
           id="topic" title="נושא" open={openSection === "topic"} onToggle={toggleSection}
           summary={topic || "בחרו נושא מוכן או כתבו נושא"} done={!!topic.trim()}
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1">
+            <div className="flex flex-wrap items-center gap-2">
               {PRESETS.map((p) => (
                 <button
                   key={p.id}
@@ -424,7 +416,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
           summary={[day, time, location].filter(Boolean).join(" · ") || "אופציונלי"} done={!!(day || time || location)}
         >
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr] md:grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-3">
               {/* Date Input with Free Typing + Smart Parsing & Popover Picker */}
               <div>
                 <label className="text-xs font-bold text-muted-foreground mb-1.5 block">יום / תאריך</label>
@@ -522,6 +514,9 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
           </div>
         </AccordionSection>
 
+
+        </div>
+        <div className="min-w-0 space-y-5 md:sticky md:top-0">
         <AccordionSection
           id="tone" title="סגנון" open={openSection === "tone"} onToggle={toggleSection}
           summary={{ official: "רשמי ומלא", short: "קצר וממוקד", urgent: "דחוף ומבצעי", event: "אירוע / מפגש" }[tone]} done
@@ -544,11 +539,10 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
                 ))}
               </div>
         </AccordionSection>
-
         <AccordionSection
           id="preview" title="הנוסח" open={openSection === "preview"} onToggle={toggleSection}
           summary={generatedResult ? editedTitle || "מוכן" : "יופיע אחרי בחירת נושא"} done={!!generatedResult}
-          action={openSection === "preview" && generatedResult ? (
+          action={generatedResult ? (
               <div className="flex items-center gap-1.5">
                 <Button
                   type="button"
@@ -577,11 +571,11 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
           {generatedResult ? (
             <div className="p-4 rounded-2xl bg-primary/5 border border-primary/20 text-right space-y-3 min-h-[220px] flex flex-col justify-between transition-all">
               <div className="flex items-center justify-between border-b border-border/30 pb-2 gap-2">
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   value={editedTitle}
                   onChange={(e) => setEditedTitle(e.target.value)}
-                  className="font-black text-sm sm:text-base text-foreground bg-transparent border-none outline-none w-full focus:bg-primary/10 rounded px-1"
+                  className="font-black text-sm sm:text-base leading-snug text-foreground bg-transparent border-none outline-none w-full resize-none focus:bg-primary/10 rounded px-1"
                   placeholder="כותרת ההודעה..."
                 />
                 <span className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full shrink-0 flex items-center gap-1">
@@ -602,6 +596,7 @@ export const AiMessageGeneratorContent: React.FC<AiMessageGeneratorContentProps>
           )}
 
         </AccordionSection>
+        </div>
       </div>
 
       <div className="sticky bottom-0 bg-card pt-1">

@@ -1189,7 +1189,7 @@ def get_attendance_status_types():
 
 
 # Dashboard age groups (label, oldest age). The same groups are in frontend/src/lib/ageGroups.ts.
-AGE_GROUPS = (("18-25", 25), ("26-35", 35), ("36-45", 45), ("46-67", 67))
+AGE_GROUPS = (("18-24", 24), ("25-34", 34), ("35-44", 44), ("45-54", 54), ("55-67", 67))
 MIN_AGE, MAX_AGE = 18, 67
 
 
@@ -1470,7 +1470,7 @@ def get_attendance_stats():
                     st_name = _daily_status_name(st_info, st_note, emp[11])
 
                     # If status filter is active, only include matching employees
-                    if status_id_param and str(_status_group_id(st_name)) != status_id_param:
+                    if status_id_param and str(_status_group_id(st_name)) not in status_id_param.split(","):
                         continue
 
                     total += 1
@@ -1793,7 +1793,7 @@ def get_attendance_stats_comparison():
                     st_info = status_meta.get(st_id)
 
                     # Filter by status if requested
-                    if status_id_param and str(_status_group_id(_daily_status_name(st_info, st_note, emp[2]))) != status_id_param:
+                    if status_id_param and str(_status_group_id(_daily_status_name(st_info, st_note, emp[2]))) not in status_id_param.split(","):
                         continue
 
                     h_info = org_map.get(emp_org)

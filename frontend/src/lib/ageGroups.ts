@@ -3,11 +3,16 @@ export const AGE_MAX = 67;
 
 /** The age groups of the whole system. The dashboard API returns the same labels (AGE_GROUPS in workforce/routes.py). */
 export const AGE_GROUPS = [
-  { label: "18-25", min: AGE_MIN, max: 25 },
-  { label: "26-35", min: 26, max: 35 },
-  { label: "36-45", min: 36, max: 45 },
-  { label: "46-67", min: 46, max: AGE_MAX },
+  { label: "18-24", min: AGE_MIN, max: 24 },
+  { label: "25-34", min: 25, max: 34 },
+  { label: "35-44", min: 35, max: 44 },
+  { label: "45-54", min: 45, max: 54 },
+  { label: "55-67", min: 55, max: AGE_MAX },
 ];
+
+/** How a group is shown: the last one is open-ended ("55+"). */
+export const ageGroupDisplay = (label: string): string =>
+  label.endsWith(`-${AGE_MAX}`) ? `${label.split("-")[0]}+` : label.replace("-", "–");
 
 export interface AgeRange {
   min?: number;
