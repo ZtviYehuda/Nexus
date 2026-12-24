@@ -98,10 +98,25 @@ export default function SettingsPage() {
   const [systemSettings, setSystemSettings] = useState<Record<string, any>>({});
 
   useEffect(() => {
-    if (activeTab === "notifications" && user?.is_admin) {
+    // System settings belong to the real admin (the server refuses them while impersonating)
+    if (activeTab === "notifications" && user?.is_admin && !user?.is_impersonated) {
       apiClient
         .get("/admin/settings")
-        .then((res) => setSystemSettings(res.data))
+        .then((res) => {
+          // The API returns a list of { key, value }; the page works with a key → value map
+          const body = res.data as unknown;
+          const list = Array.isArray(body)
+            ? body
+            : Array.isArray((body as { data?: unknown })?.data)
+              ? (body as { data: unknown[] }).data
+              : null;
+          if (!list) return setSystemSettings((body as Record<string, unknown>) || {});
+          const map: Record<string, unknown> = {};
+          (list as { key: string; value: unknown }[]).forEach((s) => {
+            if (s?.key) map[s.key] = s.value;
+          });
+          setSystemSettings(map);
+        })
         .catch((err) => console.error("Failed to load system settings", err));
     }
   }, [activeTab, user]);
@@ -110,7 +125,7 @@ export default function SettingsPage() {
     // Optimistic update
     setSystemSettings((prev) => ({ ...prev, [key]: value }));
     try {
-      await apiClient.post("/admin/settings", { key, value });
+      await apiClient.put("/admin/settings", { settings: [{ key, value: String(value) }] });
       toast.success("הגדרת מערכת עודכנה");
     } catch {
       toast.error("שגיאה בשמירת הגדרת מערכת");

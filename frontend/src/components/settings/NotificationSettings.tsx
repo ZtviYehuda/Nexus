@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Compass } from "lucide-react";
+import { startSystemTour } from "@/components/common/TourWelcomeCard";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -229,7 +231,7 @@ export function NotificationSettings({
           </SectionCard>
 
           {/* Commander Daily Report Deadline Section */}
-          {user?.is_admin && (
+          {user?.is_admin && !user?.is_impersonated && (
             <SectionCard
               icon={Clock}
               title="תזכורת דיווח יומי למפקדים"
@@ -307,6 +309,16 @@ export function NotificationSettings({
             </div>
           </SectionCard>
         </div>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground">סיור מודרך במערכת</p>
+          <p className="text-xs text-muted-foreground">מעבר צעד אחר צעד על כל חלקי המערכת והסבר על כל אחד מהם.</p>
+        </div>
+        <Button id="settings-tour-btn" variant="outline" size="sm" className="h-8 gap-1.5" onClick={startSystemTour}>
+          <Compass className="size-3.5" aria-hidden="true" />
+          התחלת סיור
+        </Button>
       </div>
     </div>
   );

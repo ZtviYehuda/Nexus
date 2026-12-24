@@ -35,7 +35,7 @@ export const DateHeader: React.FC<{ className?: string }> = ({ className }) => {
 
   return (
     <>
-      <div className={cn("flex items-center gap-1.5", className)}>
+      <div data-date-header className={cn("flex items-center gap-1.5", className)}>
         <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
           <PopoverTrigger asChild>
             <button

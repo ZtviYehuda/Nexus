@@ -34,6 +34,7 @@ import {
   ShieldAlert,
   Archive,
 } from "lucide-react";
+import { TourWelcomeCard } from "@/components/common/TourWelcomeCard";
 import { cn, getWhatsAppUrl } from "@/lib/utils";
 import {
   Popover,
@@ -563,7 +564,7 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-grow p-2.5 space-y-1 overflow-y-auto no-scrollbar custom-scrollbar">
+        <nav id="sidebar-nav" className="flex-grow p-2.5 space-y-1 overflow-y-auto no-scrollbar custom-scrollbar">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             const Icon = item.icon;
@@ -572,6 +573,7 @@ export default function MainLayout() {
               <Link
                 key={item.path}
                 to={item.path}
+                data-tour={`nav-${item.path}`}
                 onDoubleClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -1520,6 +1522,7 @@ export default function MainLayout() {
 
         {/* Content Page */}
         <main
+          id="main-content"
           ref={mainRef}
           className={cn(
             "flex-grow bg-background custom-scrollbar px-3 sm:px-4 lg:px-5 pt-3 lg:pt-4",
@@ -1718,6 +1721,7 @@ export default function MainLayout() {
           </DialogContent>
         </Dialog>
         <GlobalAiSupport />
+        {!isSupportWorkspace && <TourWelcomeCard userId={user?.id} firstLogin={!!user?.is_first_login} disabled={!!user?.is_impersonated} />}
         <ChatSidebar />
         <PwaInstallPrompt />
         <GroupMessageModal open={isGroupModalOpen} onClose={closeGroupModal} />
