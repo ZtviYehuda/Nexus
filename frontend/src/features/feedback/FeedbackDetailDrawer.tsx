@@ -182,7 +182,7 @@ export function FeedbackDetailDrawer({
         <DialogPrimitive.Content
           dir="rtl"
           aria-describedby={undefined}
-          className="fixed inset-y-0 right-0 z-[250] flex h-full w-full flex-col bg-background shadow-xl outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right sm:max-w-[480px] sm:border-l sm:border-border/60"
+          className="fixed z-[250] flex flex-col overflow-hidden bg-background shadow-2xl outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[1.75rem] data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom sm:inset-auto sm:left-1/2 sm:top-1/2 sm:bottom-auto sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:max-h-[88vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[1.75rem] sm:border sm:border-border/60 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:zoom-out-95"
         >
           {/* Header */}
           <header className="space-y-3 border-b border-border/60 px-6 py-5">

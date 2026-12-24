@@ -975,7 +975,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
 
     setSendingInternal(true);
     try {
-      await apiClient.post("/messages/broadcast", {
+      await apiClient.post("/notifications/send", {
         recipient_ids: resolvedRecipients,
         title: messageTitle.trim() || "הודעה יחידתית",
         description: messageBody.trim(),

@@ -1,8 +1,7 @@
-import { pageStyles } from "@/components/layout/PageLayout";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { authFetch } from "@/config/api.client";
+import apiClient, { authFetch } from "@/config/api.client";
 import { getEndpoint, whatsappApi, type GatewayStatus } from "@/features/whatsapp/whatsappShared";
-import { WhatsAppConnectDialog, WhatsAppConnectionBar } from "@/features/whatsapp/WhatsAppConnectDialog";
+import { WhatsAppConnectDialog } from "@/features/whatsapp/WhatsAppConnectDialog";
 import type { DepartmentNode } from "@/types/employee.types";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AppModalContent, AppModalHeader, AppModalBody, AppModalFooter } from "@/components/common/AppModal";
@@ -11,21 +10,19 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  MessageSquare,
   Users,
   Search,
   Send,
   Copy,
   Sparkles,
-  FileText,
   MessageCircle,
-  ExternalLink,
   Plus,
   Trash2,
   Edit2,
   Loader2,
   CheckCircle2,
   Zap,
+  Bell,
 } from "lucide-react";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
@@ -83,7 +80,6 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState("");
-  const [scope, setScope] = useState<"team" | "section" | "department">("team");
   
   // WhatsApp Gateway Status
   const [gatewayStatus, setGatewayStatus] = useState<"connected" | "disconnected" | "checking">("checking");
@@ -95,6 +91,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
 
   // Inline AI Generator View State
   const [showAiView, setShowAiView] = useState(false);
+  const [sendingInApp, setSendingInApp] = useState(false);
 
   // Storage key matching WhatsAppBroadcastTab.tsx
   const customGroupsStorageKey = useMemo(() => {
@@ -111,8 +108,9 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupLink, setNewGroupLink] = useState("");
 
-  // Wizard States: 1 = Target, 2 = Message, 3 = Sending
-  const [step, setStep] = useState<1 | 2>(1);
+  // Audience: whole unit, a hand-picked list, or WhatsApp groups
+  type Audience = "all" | "pick" | "groups";
+  const [audience, setAudience] = useState<Audience>("all");
   const [broadcastMode, setBroadcastMode] = useState(false);
   const [currentSendIndex, setCurrentSendIndex] = useState(0);
 
@@ -190,7 +188,9 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
       setShowAiView(false);
       setIsAutoSending(false);
       setCurrentSendIndex(0);
-      setStep(1);
+      setAudience("all");
+      setTargetType("employees");
+      setMessage("");
     }
   }, [open, fetchEmployees, getStructure, loadStoredGroups, checkGatewayStatus]);
 
@@ -352,6 +352,50 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
     setSelectedIds(next);
   };
 
+  const chooseAudience = (next: Audience) => {
+    setAudience(next);
+    setSearch("");
+    setTargetType(next === "groups" ? "groups" : "employees");
+    if (next === "all") setSelectedIds(new Set(employees.filter((e) => !!e.phone_number).map((e) => e.id)));
+  };
+
+  // In-app message + push to every selected employee (phone not needed).
+  const inAppRecipients = useMemo(
+    () =>
+      employees
+        .filter((e) => e.is_active !== false && (audience === "all" || selectedIds.has(e.id)))
+        .map((e) => e.id),
+    [employees, selectedIds, audience],
+  );
+
+  const handleSendInApp = async () => {
+    if (!message.trim()) return toast.error("יש להזין תוכן להודעה");
+    if (inAppRecipients.length === 0) return toast.error("לא נבחרו נמענים");
+    setSendingInApp(true);
+    try {
+      await apiClient.post("/notifications/send", {
+        recipient_ids: inAppRecipients,
+        title: "הודעה יחידתית",
+        description: message.trim(),
+      });
+      toast.success(`ההודעה נשלחה במערכת ל-${inAppRecipients.length} שוטרים`);
+    } catch {
+      toast.error("שליחת ההודעה במערכת נכשלה");
+    } finally {
+      setSendingInApp(false);
+    }
+  };
+
+  const handleCopyMessage = async () => {
+    if (!message.trim()) return;
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success("ההודעה הועתקה");
+    } catch {
+      toast.error("ההעתקה נכשלה");
+    }
+  };
+
   const toggleSelectGroup = (id: string) => {
     const next = new Set(selectedGroupIds);
     if (next.has(id)) next.delete(id);
@@ -468,7 +512,7 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
           toast.success(`ההודעה נשלחה באופן אוטומטי ל-${sentCount} קבוצות וואטסאפ! 🚀`);
           onOpenChange(false);
         }
-      } catch (err) {
+      } catch {
         toast.error("שגיאה בתקשורת עם שרת הוואטסאפ האוטומטי");
       } finally {
         setIsAutoSending(false);
@@ -537,12 +581,29 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
     } else {
       toast.success("כל ההודעות בסבב נשלחו בהצלחה!");
       setBroadcastMode(false);
-      setStep(1);
       onOpenChange(false);
     }
   };
 
   if (!user) return null;
+
+  const phoneCount = employees.filter((e) => !!e.phone_number).length;
+  const isGroups = audience === "groups";
+  const waCount = isGroups ? selectedGroupsList.length : selectedEmployeesList.length;
+  const canSend = message.trim().length > 0 && waCount > 0;
+  const autoMode = gatewayStatus === "connected";
+
+  const waLabel = isGroups
+    ? autoMode ? `שליחה אוטומטית ל-${waCount} קבוצות` : `פתיחת ${waCount} קבוצות בוואטסאפ`
+    : autoMode ? `שליחה אוטומטית ל-${waCount}` : waCount === 1 ? "שליחה בוואטסאפ" : `שליחה בוואטסאפ ל-${waCount}`;
+
+  const audienceOptions: { id: Audience; label: string; count: number; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: "all", label: "כל היחידה", count: phoneCount, icon: Users },
+    { id: "pick", label: "בחירה", count: selectedIds.size, icon: CheckCircle2 },
+    { id: "groups", label: "קבוצות", count: allGroups.length, icon: MessageCircle },
+  ];
+
+  const sectionLabel = "text-xs font-semibold text-muted-foreground";
 
   return (
     <>
@@ -553,594 +614,331 @@ export const WhatsAppBroadcastModal: React.FC<WhatsAppBroadcastModalProps> = ({
             setBroadcastMode(false);
             setShowAiView(false);
             setIsAutoSending(false);
-            setStep(1);
           }
           onOpenChange(val);
         }}
       >
-        <AppModalContent
-          size={showAiView ? "full" : "lg"}
-        >
-          {/* Header */}
+        <AppModalContent size="lg">
           <AppModalHeader
-            icon={MessageSquare}
-            iconVariant="green"
-            title="רשימת תפוצה בוואטסאפ"
-            badge={
-              gatewayStatus === "connected" ? (
-                <span className="flex items-center gap-1 text-[10px] font-bold bg-green-500/10 text-green-600 border border-green-500/20 px-2 py-0.5 rounded-full shrink-0">
-                  <Zap className="w-3 h-3 fill-green-600 animate-pulse" />
-                  שליחה אוטומטית פעילה
-                </span>
-              ) : null
-            }
+            icon={Send}
+            title="הודעה ליחידה"
             subtitle={
-              <div className="flex items-center gap-2 mt-0.5">
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className={cn(
-                      "w-2 h-2 rounded-full transition-all",
-                      step === 1 && !showAiView ? "bg-primary w-4" : "bg-primary/20",
-                      broadcastMode && "bg-green-500 w-4",
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      "w-2 h-2 rounded-full transition-all",
-                      (step === 2 || showAiView) && !broadcastMode
-                        ? "bg-primary w-4"
-                        : "bg-primary/20",
-                    )}
-                  />
-                </div>
-                <span className="text-xs font-bold text-muted-foreground/80 truncate">
-                  {broadcastMode
-                    ? "שליחה רציפה"
-                    : showAiView
-                      ? "מחולל הודעות AI"
-                      : step === 1
-                        ? "בחירת נמענים / קבוצות"
-                        : "ניסוח הודעה"}
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => (autoMode ? undefined : setShowConnect(true))}
+                className={cn(
+                  "mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium",
+                  autoMode ? "text-emerald-600 cursor-default" : "text-muted-foreground hover:text-primary",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", autoMode ? "bg-emerald-500" : "bg-muted-foreground/50")} />
+                {gatewayStatus === "checking"
+                  ? "בודק חיבור וואטסאפ..."
+                  : autoMode
+                    ? "וואטסאפ מחובר · שליחה אוטומטית"
+                    : "וואטסאפ לא מחובר · לחצו לחיבור בסריקת QR"}
+              </button>
+            }
+            action={
+              autoMode ? (
+                <Button variant="ghost" size="sm" onClick={handleDisconnectWhatsApp} className="h-8 text-xs text-muted-foreground">
+                  נתק
+                </Button>
+              ) : undefined
             }
           />
 
-          {/* Main Content Area */}
-          <AppModalBody className="p-4 sm:p-5 pt-2 space-y-3.5 relative">
-            
-            {/* Automatic Sending Progress Overlay */}
+          <AppModalBody className="p-4 sm:p-6 space-y-5">
             {isAutoSending ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6 bg-muted/5 rounded-3xl border border-border/20">
-                <div className="relative">
-                  <div className="w-20 h-20 rounded-full bg-green-500/10 flex items-center justify-center mx-auto relative z-10">
-                    <Loader2 className="w-10 h-10 text-green-600 animate-spin" />
-                  </div>
-                  <div className="absolute inset-0 bg-green-500/20 rounded-full blur-xl animate-pulse z-0" />
-                </div>
-
+              <div className="flex flex-col items-center justify-center py-12 text-center space-y-4">
+                <Loader2 className="size-10 text-emerald-600 animate-spin" />
                 <div>
-                  <h3 className="text-xl font-black mb-1">שולח הודעות באופן אוטומטי...</h3>
-                  <p className="text-xs font-bold text-muted-foreground leading-relaxed">
-                    שרת הוואטסאפ משדר כעת את ההודעה ישירות לנמענים שנבחרו ברקע.
-                  </p>
+                  <h3 className="text-lg font-bold">שולח הודעות...</h3>
+                  <p className="text-sm text-muted-foreground">ההודעה נשלחת ברקע לנמענים שנבחרו</p>
                 </div>
-
                 {autoSendProgress.total > 0 && (
-                  <div className="w-full max-w-xs bg-muted/30 border border-border/40 p-3 rounded-2xl text-center">
-                    <p className="text-xs font-black text-primary tabular-nums">
-                      מעבד {autoSendProgress.sent} מתוך {autoSendProgress.total} נמענים
+                  <div className="w-full max-w-xs space-y-1.5">
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 transition-all"
+                        style={{ width: `${(autoSendProgress.sent / autoSendProgress.total) * 100}%` }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {autoSendProgress.sent} מתוך {autoSendProgress.total}
                     </p>
                   </div>
                 )}
               </div>
+            ) : broadcastMode ? (
+              <div className="space-y-4 py-2">
+                <div className="text-center space-y-1">
+                  <h3 className="text-lg font-bold">שליחה אחד-אחד</h3>
+                  <p className="text-sm text-muted-foreground">
+                    כל לחיצה פותחת את הוואטסאפ של הנמען הבא עם ההודעה מוכנה
+                  </p>
+                </div>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-500 transition-all"
+                    style={{ width: `${(currentSendIndex / Math.max(1, selectedEmployeesList.length)) * 100}%` }}
+                  />
+                </div>
+                <div className="rounded-2xl border border-border/50 bg-muted/20 p-4 text-sm whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto">
+                  {message}
+                </div>
+              </div>
             ) : showAiView ? (
-              /* INLINE AI GENERATOR VIEW */
               <AiMessageGeneratorContent
-                onApplyMessage={(_title, body) => {
-                  setMessage(body);
+                onApplyMessage={(title, body) => {
+                  setMessage(title?.trim() && !body.includes(title.trim()) ? `*${title.trim()}*\n\n${body}` : body);
                   setShowAiView(false);
-                  toast.success("תוכן ההודעה שנוצר ב-AI הועבר בהצלחה!");
                 }}
                 onCancel={() => setShowAiView(false)}
                 showBackButton={true}
               />
             ) : (
               <>
-                {/* STEP 1: Target Selection */}
-                {step === 1 && !broadcastMode && (
-                  <div className="flex-1 flex flex-col min-h-0 space-y-3">
-                    <WhatsAppConnectionBar
-                      status={gateway}
-                      onScan={() => setShowConnect(true)}
-                      onDisconnect={handleDisconnectWhatsApp}
-                    />
-
-                    {/* Target Type Selector: Employees vs WhatsApp Groups */}
-                    <div className={cn(pageStyles.tabs, "grid grid-cols-2 w-full")}>
-                      <button
-                        type="button"
-                        onClick={() => setTargetType("employees")}
-                        className={cn(
-                          pageStyles.tab, "justify-center",
-                          targetType === "employees"
-                            ? pageStyles.tabActive
-                            : pageStyles.tabInactive
-                        )}
-                      >
-                        <Users className="w-4 h-4" />
-                        <span>עובדים / אנשי קשר ({employees.filter((e) => !!e.phone_number).length})</span>
+                {/* 1 — Who */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className={sectionLabel}>למי לשלוח</span>
+                    {waCount > 0 && (
+                      <button type="button" onClick={handleCopyNumbers} className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
+                        <Copy className="size-3" />
+                        {isGroups ? "העתק קישורים" : "העתק מספרים"}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setTargetType("groups")}
-                        className={cn(
-                          pageStyles.tab, "justify-center",
-                          targetType === "groups"
-                            ? pageStyles.tabActive
-                            : pageStyles.tabInactive
-                        )}
-                      >
-                        <MessageCircle className="w-4 h-4 text-green-600" />
-                        <span>קבוצות וואטסאפ ({allGroups.length})</span>
-                      </button>
-                    </div>
-
-                    {/* Subordinate Scope selection if multi-level */}
-                    {targetType === "employees" &&
-                      (user.commands_team_id ? 1 : 0) +
-                        (user.commands_section_id ? 1 : 0) +
-                        (user.commands_department_id ? 1 : 0) >
-                        1 && (
-                        <div className="flex gap-2 justify-center shrink-0">
-                          {user.commands_team_id && (
-                            <button
-                              type="button"
-                              onClick={() => setScope("team")}
-                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "team" ? pageStyles.tabActive : pageStyles.tabInactive)}
-                            >
-                              חוליה
-                            </button>
-                          )}
-                          {user.commands_section_id && (
-                            <button
-                              type="button"
-                              onClick={() => setScope("section")}
-                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "section" ? pageStyles.tabActive : pageStyles.tabInactive)}
-                            >
-                              מדור
-                            </button>
-                          )}
-                          {user.commands_department_id && (
-                            <button
-                              type="button"
-                              onClick={() => setScope("department")}
-                              className={cn(pageStyles.tab, "flex-1 justify-center", scope === "department" ? pageStyles.tabActive : pageStyles.tabInactive)}
-                            >
-                              מחלקה
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                    {/* Add Custom Group button when in groups mode */}
-                    {targetType === "groups" && (
-                      <div className="flex items-center justify-between shrink-0 bg-amber-500/5 border border-amber-500/20 p-2.5 rounded-2xl">
-                        <div className="flex items-center gap-2">
-                          <MessageCircle className="w-4 h-4 text-amber-600" />
-                          <span className="text-xs font-black text-foreground">קבוצות מותאמות אישית ({customGroups.length})</span>
-                        </div>
-                        <Button
-                          size="sm"
-                          onClick={() => {
-                            setEditingGroup(null);
-                            setNewGroupName("");
-                            setNewGroupLink("");
-                            setShowAddGroupModal(true);
-                          }}
-                          className="h-8 px-3 bg-amber-500 hover:bg-amber-600 text-amber-950 gap-1"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>קבוצה חדשה</span>
-                        </Button>
-                      </div>
                     )}
-
-                    {/* Counter & Select All */}
-                    <div className="flex items-center justify-between shrink-0 px-1">
-                      <label className="text-[11px] font-black text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                        {targetType === "employees" ? (
-                          <>
-                            <Users className="w-3.5 h-3.5 text-primary" /> נבחרו{" "}
-                            {selectedIds.size} מתוך{" "}
-                            {employees.filter((e) => !!e.phone_number).length}
-                          </>
-                        ) : (
-                          <>
-                            <MessageCircle className="w-3.5 h-3.5 text-green-600" /> נבחרו{" "}
-                            {selectedGroupIds.size} מתוך {allGroups.length} קבוצות
-                          </>
-                        )}
-                      </label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted/50 p-1">
+                    {audienceOptions.map(({ id, label, count, icon: Icon }) => (
                       <button
+                        key={id}
                         type="button"
-                        onClick={
-                          targetType === "employees"
-                            ? toggleSelectAllEmployees
-                            : toggleSelectAllGroups
-                        }
-                        className="text-[11px] font-semibold text-primary hover:underline transition-all bg-primary/10 px-3 py-1 rounded-full cursor-pointer"
+                        onClick={() => chooseAudience(id)}
+                        aria-pressed={audience === id}
+                        className={cn(
+                          "flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-semibold transition-all",
+                          audience === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                        )}
                       >
-                        {targetType === "employees"
-                          ? selectedIds.size ===
-                              employees.filter((e) => !!e.phone_number).length &&
-                            employees.length > 0
-                            ? "בטל הכל"
-                            : "בחר הכל"
-                          : selectedGroupIds.size === allGroups.length &&
-                              allGroups.length > 0
-                            ? "בטל הכל"
-                            : "בחר הכל"}
+                        <Icon className="size-4 shrink-0 max-sm:hidden" aria-hidden="true" />
+                        <span className="truncate">{label}</span>
+                        <span className={cn("text-xs tabular-nums", audience === id ? "text-primary" : "opacity-60")}>{count}</span>
                       </button>
-                    </div>
+                    ))}
+                  </div>
 
-                    {/* Search Bar */}
-                    <div className="relative group shrink-0">
-                      <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        type="text"
-                        placeholder={
-                          targetType === "employees"
-                            ? "חיפוש איש קשר..."
-                            : "חיפוש קבוצת וואטסאפ..."
-                        }
-                        className="w-full bg-muted/30 border border-border/40 rounded-xl h-11 pr-10 pl-4 text-xs font-bold outline-none focus:border-primary/50 transition-all focus:ring-4 focus:ring-primary/5"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                      />
-                    </div>
+                  {audience === "all" && (
+                    <p className="text-xs text-muted-foreground px-1">
+                      ההודעה תישלח ל-{phoneCount} השוטרים ביחידה שיש להם מספר טלפון
+                    </p>
+                  )}
 
-                    {/* Scrollable Items List */}
-                    <div className="flex-1 border border-border/40 rounded-2xl bg-muted/10 overflow-y-auto custom-scrollbar p-2 min-h-[220px]">
-                      <div className="space-y-1.5">
-                        {targetType === "employees" ? (
-                          loading ? (
-                            <div className="p-10 text-center">
-                              <span className="text-xs font-bold animate-pulse text-muted-foreground">
-                                טוען עובדים...
-                              </span>
-                            </div>
-                          ) : filteredEmployees.length === 0 ? (
-                            <div className="p-10 text-center">
-                              <span className="text-xs font-bold text-muted-foreground/40 italic">
-                                לא נמצאו תוצאות לחיפוש
-                              </span>
-                            </div>
+                  {audience !== "all" && (
+                    <div className="rounded-2xl border border-border/50 overflow-hidden">
+                      <div className="flex items-center gap-2 border-b border-border/40 px-3">
+                        <Search className="size-4 text-muted-foreground shrink-0" />
+                        <input
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder={isGroups ? "חיפוש קבוצה" : "חיפוש שוטר"}
+                          className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                        />
+                        <button
+                          type="button"
+                          onClick={isGroups ? toggleSelectAllGroups : toggleSelectAllEmployees}
+                          className="text-xs font-semibold text-primary shrink-0"
+                        >
+                          {(isGroups ? selectedGroupIds.size >= allGroups.length && allGroups.length > 0 : selectedIds.size >= phoneCount && phoneCount > 0)
+                            ? "נקה הכל"
+                            : "בחר הכל"}
+                        </button>
+                        {isGroups && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingGroup(null);
+                              setNewGroupName("");
+                              setNewGroupLink("");
+                              setShowAddGroupModal(true);
+                            }}
+                            className="text-xs font-semibold text-primary shrink-0 inline-flex items-center gap-0.5 border-r border-border/50 pr-2"
+                          >
+                            <Plus className="size-3.5" /> חדשה
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border/30">
+                        {loading && !isGroups ? (
+                          <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-muted-foreground" /></div>
+                        ) : isGroups ? (
+                          filteredGroups.length === 0 ? (
+                            <p className="py-6 text-center text-sm text-muted-foreground">אין קבוצות</p>
                           ) : (
-                            filteredEmployees.map((emp) => (
+                            filteredGroups.map((g) => {
+                              const on = selectedGroupIds.has(g.id);
+                              const custom = customGroups.find((c) => c.id === g.id);
+                              return (
+                                <div
+                                  key={g.id}
+                                  role="checkbox"
+                                  aria-checked={on}
+                                  tabIndex={0}
+                                  onClick={() => toggleSelectGroup(g.id)}
+                                  onKeyDown={(e) => (e.key === " " || e.key === "Enter") && toggleSelectGroup(g.id)}
+                                  className={cn("flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors", on ? "bg-primary/5" : "hover:bg-muted/40")}
+                                >
+                                  <Checkbox checked={on} className="pointer-events-none" />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-medium truncate">{g.name}</p>
+                                    <p className={cn("text-xs truncate", g.link ? "text-muted-foreground" : "text-amber-600")} dir={g.link ? "ltr" : undefined}>
+                                      {g.link ? g.link.replace(/^https?:\/\//, "") : "ללא קישור"}
+                                    </p>
+                                  </div>
+                                  {custom && (
+                                    <div className="flex shrink-0">
+                                      <button type="button" aria-label="עריכה" onClick={(e) => handleOpenEditGroup(custom, e)} className="p-1.5 text-muted-foreground hover:text-foreground">
+                                        <Edit2 className="size-3.5" />
+                                      </button>
+                                      <button type="button" aria-label="מחיקה" onClick={(e) => handleDeleteGroup(custom.id, e)} className="p-1.5 text-muted-foreground hover:text-destructive">
+                                        <Trash2 className="size-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })
+                          )
+                        ) : filteredEmployees.length === 0 ? (
+                          <p className="py-6 text-center text-sm text-muted-foreground">לא נמצאו שוטרים</p>
+                        ) : (
+                          filteredEmployees.map((emp) => {
+                            const on = selectedIds.has(emp.id);
+                            const noPhone = !emp.phone_number;
+                            return (
                               <div
                                 key={emp.id}
-                                onClick={() => emp.phone_number && toggleSelectEmployee(emp.id)}
+                                role="checkbox"
+                                aria-checked={on}
+                                aria-disabled={noPhone}
+                                tabIndex={noPhone ? -1 : 0}
+                                onClick={() => !noPhone && toggleSelectEmployee(emp.id)}
+                                onKeyDown={(e) => !noPhone && (e.key === " " || e.key === "Enter") && toggleSelectEmployee(emp.id)}
                                 className={cn(
-                                  "p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer",
-                                  selectedIds.has(emp.id)
-                                    ? "bg-primary/5 border-primary/30"
-                                    : "bg-card border-transparent hover:border-primary/20",
-                                  !emp.phone_number &&
-                                    "opacity-50 grayscale cursor-not-allowed",
+                                  "flex items-center gap-3 px-3 py-2.5 transition-colors",
+                                  noPhone ? "opacity-50" : "cursor-pointer",
+                                  on ? "bg-primary/5" : !noPhone && "hover:bg-muted/40",
                                 )}
                               >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <Checkbox
-                                    checked={selectedIds.has(emp.id)}
-                                    onCheckedChange={() =>
-                                      emp.phone_number && toggleSelectEmployee(emp.id)
-                                    }
-                                    disabled={!emp.phone_number}
-                                    className="w-5 h-5 rounded-md border-primary/50"
-                                  />
-                                  <div className="min-w-0">
-                                    <p className="text-xs font-black truncate leading-tight">
-                                      {emp.first_name} {emp.last_name}
-                                    </p>
-                                    <p className="text-[11px] font-bold text-muted-foreground tabular-nums opacity-80 mt-0.5">
-                                      {emp.phone_number || "ללא מספר מוזן"}
-                                    </p>
-                                  </div>
-                                </div>
+                                <Checkbox checked={on} disabled={noPhone} className="pointer-events-none" />
+                                <p className="min-w-0 flex-1 text-sm font-medium truncate">
+                                  {emp.first_name} {emp.last_name}
+                                </p>
+                                <span className="text-xs text-muted-foreground tabular-nums shrink-0" dir="ltr">
+                                  {emp.phone_number || "אין טלפון"}
+                                </span>
                               </div>
-                            ))
-                          )
-                        ) : filteredGroups.length === 0 ? (
-                          <div className="p-8 text-center space-y-2">
-                            <MessageCircle className="w-8 h-8 text-muted-foreground/40 mx-auto" />
-                            <p className="text-xs font-bold text-muted-foreground">
-                              טרם הוגדרו קבוצות וואטסאפ במערכת.
-                            </p>
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setEditingGroup(null);
-                                setNewGroupName("");
-                                setNewGroupLink("");
-                                setShowAddGroupModal(true);
-                              }}
-                              className="h-8 gap-1 mt-2"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>צור קבוצה חדשה כעת</span>
-                            </Button>
-                          </div>
-                        ) : (
-                          filteredGroups.map((group) => (
-                            <div
-                              key={group.id}
-                              onClick={() => toggleSelectGroup(group.id)}
-                              className={cn(
-                                "p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer",
-                                selectedGroupIds.has(group.id)
-                                  ? "bg-green-500/10 border-green-500/30"
-                                  : "bg-card border-transparent hover:border-green-500/20",
-                              )}
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <Checkbox
-                                  checked={selectedGroupIds.has(group.id)}
-                                  onCheckedChange={() => toggleSelectGroup(group.id)}
-                                  className="w-5 h-5 rounded-md border-green-600"
-                                />
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <p className="text-xs font-black truncate leading-tight text-foreground">
-                                      {group.name}
-                                    </p>
-                                    {group.type === "unit" && (
-                                      <span className="text-[9px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">
-                                        יחידה
-                                      </span>
-                                    )}
-                                    {group.type === "custom" && (
-                                      <span className="text-[9px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded">
-                                        אישית
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-[10px] font-bold text-muted-foreground dir-ltr truncate">
-                                    {group.link || "ללא קישור מוגדר"}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {group.type === "custom" && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleOpenEditGroup(group, e)}
-                                      className="p-1 text-muted-foreground hover:text-primary transition-colors rounded-md"
-                                    >
-                                      <Edit2 className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => handleDeleteGroup(group.id, e)}
-                                      className="p-1 text-muted-foreground hover:text-destructive transition-colors rounded-md"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </>
-                                )}
-                                <ExternalLink className="w-4 h-4 text-green-600 shrink-0" />
-                              </div>
-                            </div>
-                          ))
+                            );
+                          })
                         )}
                       </div>
                     </div>
+                  )}
+                </section>
+
+                {/* 2 — What */}
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className={sectionLabel}>ההודעה</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{message.length} תווים</span>
                   </div>
-                )}
-
-                {/* STEP 2: Write Message & Inline AI Generator Trigger */}
-                {step === 2 && !broadcastMode && (
-                  <div className="flex-1 flex flex-col min-h-0 space-y-3">
-                    {/* Selected Summary + AI Generator Trigger */}
-                    <div className="bg-primary/10 border border-primary/20 rounded-2xl p-3 shrink-0 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                          {targetType === "employees" ? (
-                            <Users className="w-4.5 h-4.5" />
-                          ) : (
-                            <MessageCircle className="w-4.5 h-4.5 text-green-600" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-black text-xs leading-tight text-foreground truncate">
-                            {targetType === "employees"
-                              ? `הודעה ל-${selectedEmployeesList.length} נמענים`
-                              : `הפצה ל-${selectedGroupsList.length} קבוצות וואטסאפ`}
-                          </p>
-                          <p className="text-[10px] font-bold text-muted-foreground truncate">
-                            {gatewayStatus === "connected"
-                              ? "שליחה אוטומטית ברקע בלחיצה אחת בלבד 🚀"
-                              : "ההודעה תועבר לכל נמען באופן אישי"}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* AI Message Generator Button */}
+                  <div className="rounded-2xl border border-border/60 bg-card focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10 transition-all">
+                    <Textarea
+                      placeholder="כתבו את ההודעה, או תנו ל-AI לנסח אותה בשבילכם"
+                      className="min-h-[150px] sm:min-h-[170px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 p-4 text-sm leading-relaxed"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                    />
+                    <div className="flex items-center gap-2 border-t border-border/40 p-2">
                       <Button
-                        variant="outline"
+                        type="button"
                         size="sm"
                         onClick={() => setShowAiView(true)}
-                        className="h-9 px-3 gap-1.5 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0"
+                        className="h-8 shrink-0 gap-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 shadow-none"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-                        <span>מחולל AI</span>
+                        <Sparkles className="size-3.5" aria-hidden="true" />
+                        נסח עם AI
                       </Button>
-                    </div>
-
-                    {/* Preset Templates bar */}
-                    <div className="space-y-1 shrink-0">
-                      <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                        <FileText className="w-3 h-3 text-primary" /> תבניות הודעה מהירות:
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="h-4 w-px bg-border shrink-0" aria-hidden="true" />
+                      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                         {TEMPLATE_PRESETS.map((preset) => (
                           <button
                             key={preset.id}
                             type="button"
                             onClick={() => setMessage(preset.text)}
-                            className="text-[11px] font-semibold bg-muted/40 hover:bg-primary/10 border border-border/40 hover:border-primary/30 rounded-xl px-2.5 py-1 text-foreground transition-all cursor-pointer"
+                            className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                           >
                             {preset.label}
                           </button>
                         ))}
                       </div>
                     </div>
-
-                    {/* Textarea */}
-                    <div className="flex-1 flex flex-col min-h-0">
-                      <Textarea
-                        placeholder="הקלידו כאן את תוכן ההודעה המלא..."
-                        className="flex-1 min-h-[140px] resize-none bg-muted/10 border-border/40 focus:border-green-500/50 rounded-2xl p-4 font-bold text-sm leading-relaxed w-full custom-scrollbar"
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                      />
-                    </div>
                   </div>
-                )}
-
-                {/* STEP 3: Broadcast Mode (Sending) */}
-                {broadcastMode && (
-                  <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-5 bg-muted/5 rounded-3xl border border-border/20">
-                    <div className="relative">
-                      <div className="w-20 h-20 rounded-full bg-green-500/10 flex items-center justify-center mx-auto relative z-10">
-                        <Send className="w-10 h-10 text-green-500 translate-x-1" />
-                      </div>
-                      <div className="absolute inset-0 bg-green-500/20 rounded-full blur-xl animate-pulse z-0" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-xl font-black mb-1">מצב שיגור הופעל</h3>
-                      <p className="text-xs font-bold text-muted-foreground leading-relaxed">
-                        הודעתכם נשלחת ברצף לכלל הנמענים שנבחרו.
-                        <br />
-                        לחצו על "שלח להבא" כדי להעביר את ההודעה לנמען הבא בתור.
-                      </p>
-                    </div>
-
-                    <div className="w-full bg-background border border-border/40 p-3 rounded-2xl text-right">
-                      <p className="text-[10px] font-black uppercase text-primary/60 mb-1">
-                        תצוגה מקדימה
-                      </p>
-                      <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/30 p-3 rounded-xl text-xs">
-                        <p className="font-medium whitespace-pre-wrap leading-relaxed">
-                          {message}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                </section>
               </>
             )}
           </AppModalBody>
 
-          {/* Footer - Hidden when showAiView or isAutoSending is active */}
           {!showAiView && !isAutoSending && (
             <AppModalFooter>
-              {step === 1 && !broadcastMode && (
-                <div className="flex items-center gap-2.5 w-full">
-                  <Button
-                    variant="outline"
-                    onClick={handleCopyNumbers}
-                    disabled={
-                      targetType === "employees"
-                        ? selectedIds.size === 0
-                        : selectedGroupIds.size === 0
-                    }
-                    className="h-10 gap-1.5 border-border/60 hover:bg-background px-4"
-                  >
-                    <Copy className="w-4 h-4" />
-                    <span>העתק כתובות</span>
+              {broadcastMode ? (
+                <div className="flex w-full gap-2">
+                  <Button variant="outline" onClick={() => setBroadcastMode(false)} className="h-11 flex-1">
+                    עצור
                   </Button>
-                  <Button
-                    onClick={() => setStep(2)}
-                    disabled={
-                      targetType === "employees"
-                        ? selectedIds.size === 0
-                        : selectedGroupIds.size === 0
-                    }
-                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground h-10 gap-2"
-                  >
-                    המשך לניסוח ההודעה
+                  <Button onClick={handleSendNext} className="h-11 flex-[2] gap-2 bg-emerald-600 hover:bg-emerald-700 text-white">
+                    <Send className="size-4 -scale-x-100" />
+                    הבא: {selectedEmployeesList[currentSendIndex]?.first_name}
+                    <span className="text-xs opacity-80 tabular-nums">
+                      ({currentSendIndex + 1}/{selectedEmployeesList.length})
+                    </span>
                   </Button>
                 </div>
-              )}
-
-              {step === 2 && !broadcastMode && (
-                <div className="flex items-center gap-2.5 w-full">
-                  <Button
-                    variant="outline"
-                    onClick={() => setStep(1)}
-                    className="h-10 border-border/60 hover:bg-muted px-4"
-                  >
-                    חזור
-                  </Button>
-                  <Button
-                    onClick={handleStartBroadcast}
-                    disabled={
-                      targetType === "employees"
-                        ? selectedEmployeesList.length === 0
-                        : selectedGroupsList.length === 0
-                    }
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white h-10 gap-2"
-                  >
-                    <Send className="w-4 h-4 -scale-x-100" />
-                    {gatewayStatus === "connected" ? (
-                      <span className="flex items-center gap-1.5">
-                        <Zap className="w-4 h-4 fill-white" />
-                        {targetType === "groups"
-                          ? `שליחה אוטומטית ל-${selectedGroupsList.length} קבוצות`
-                          : `שליחה אוטומטית ל-${selectedEmployeesList.length} נמענים`}
-                      </span>
-                    ) : targetType === "groups" ? (
-                      `פתיחת ${selectedGroupsList.length} קבוצות בוואטסאפ`
-                    ) : selectedEmployeesList.length === 1 ? (
-                      "שליחה בוואטסאפ אישי"
-                    ) : (
-                      `התחל לשלוח ל-${selectedEmployeesList.length} נמענים`
-                    )}
-                  </Button>
-                </div>
-              )}
-
-              {broadcastMode && (
-                <div className="flex flex-col gap-2 w-full">
-                  <div className="flex justify-between items-center px-1">
-                    <span className="text-[11px] font-black text-muted-foreground flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                      סטטוס סבב השליחה
-                    </span>
-                    <span className="text-xs font-black bg-primary/10 text-primary px-2.5 py-1 rounded-xl tabular-nums">
-                      נמען {currentSendIndex + 1} מתוך{" "}
-                      {selectedEmployeesList.length}
-                    </span>
-                  </div>
+              ) : (
+                <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center">
                   <div className="flex gap-2">
                     <Button
-                      onClick={() => setBroadcastMode(false)}
                       variant="outline"
-                      className="h-10 flex-[1] border-destructive/20 text-destructive hover:bg-destructive/10"
+                      onClick={handleCopyMessage}
+                      disabled={!message.trim()}
+                      aria-label="העתק הודעה"
+                      title="העתק הודעה"
+                      className="h-11 w-11 shrink-0 p-0"
                     >
-                      עצור
+                      <Copy className="size-4" />
                     </Button>
-                    <Button
-                      onClick={handleSendNext}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white h-10 flex-[2] gap-1.5"
-                    >
-                      <Send className="w-4 h-4 fill-white -scale-x-100" />
-                      הבא: {selectedEmployeesList[currentSendIndex]?.first_name}
-                    </Button>
+                    {!isGroups && (
+                      <Button
+                        variant="outline"
+                        onClick={handleSendInApp}
+                        disabled={sendingInApp || !message.trim() || inAppRecipients.length === 0}
+                        className="h-11 flex-1 gap-2 sm:flex-none"
+                      >
+                        {sendingInApp ? <Loader2 className="size-4 animate-spin" /> : <Bell className="size-4 text-primary" />}
+                        <span>במערכת</span>
+                        <span className="text-xs text-muted-foreground tabular-nums">{inAppRecipients.length}</span>
+                      </Button>
+                    )}
                   </div>
+                  <Button
+                    onClick={handleStartBroadcast}
+                    disabled={!canSend}
+                    className="h-11 gap-2 bg-emerald-600 hover:bg-emerald-700 text-white sm:flex-1"
+                  >
+                    {autoMode ? <Zap className="size-4 fill-white" /> : <MessageCircle className="size-4" />}
+                    {waLabel}
+                  </Button>
                 </div>
               )}
             </AppModalFooter>

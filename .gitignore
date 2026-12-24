@@ -52,3 +52,4 @@ frontend/dist/
 
 # WhatsApp logins (one folder per user) - never commit
 whatsapp-service/whatsapp_auth/
+whatsapp-service/gateway.log
