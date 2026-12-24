@@ -1605,7 +1605,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
       {/* ── Main Layout: 2 Columns on Desktop, Native Seamless View on Mobile ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Right Column (Desktop Tree): Clean Card */}
-        <div className="hidden lg:block lg:col-span-5">
+        <div id="broadcast-tree" className="hidden lg:block lg:col-span-5">
           <Card className="rounded-2xl border border-border/50 bg-card/60 shadow-xs">
             <CardHeader className="pb-3 border-b border-border/40">
               <div className="flex items-center justify-between">
@@ -1632,7 +1632,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
         </div>
 
         {/* Left Column (Main Composer): Borderless on Mobile, Clean Card on Desktop */}
-        <div className="lg:col-span-7">
+        <div id="broadcast-composer" className="lg:col-span-7">
           <div className="rounded-xl lg:border lg:border-border/50 lg:bg-card/50 lg:shadow-xs flex flex-col space-y-3 p-3 sm:p-4 lg:p-4.5">
             
             {/* Desktop Header Section (Hidden on Mobile since page header already exists) */}
@@ -1985,7 +1985,7 @@ export const WhatsAppBroadcastTab: React.FC = () => {
             )}
 
             {/* Action Buttons Footer: Compact & Clean Layout */}
-            <div className="pt-2.5 border-t border-border/30 space-y-2">
+            <div id="broadcast-actions" className="pt-2.5 border-t border-border/30 space-y-2">
               <div className="flex items-center gap-2">
                 <Button
                   onClick={handleDirectWhatsAppShare}

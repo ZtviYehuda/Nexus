@@ -250,6 +250,46 @@ const TOUR_STEPS: TourStep[] = [
       "כל התקשורת במקום אחד: צ׳אט עם מפקדים, הודעות תפוצה בוואטסאפ, פניות לצוות התמיכה (הצעות, תקלות ובקשות שחזור מהארכיון) ועדכוני \"מה חדש\" במערכת.",
   },
   {
+    id: "messaging_broadcast",
+    selector: "#tab-whatsapp-broadcast",
+    path: "/messaging",
+    title: "תפוצה בוואטסאפ",
+    content:
+      "שליחת הודעה לקבוצת שוטרים בוואטסאפ: בוחרים נמענים (כולם, צוות או שוטרים מסוימים), כותבים הודעה או מנסחים עם AI, ושולחים בבת אחת.",
+  },
+  {
+    id: "broadcast_tree",
+    selector: "#broadcast-tree, #tab-whatsapp-broadcast",
+    path: "/messaging?tab=whatsapp-broadcast",
+    title: "בחירת נמענים",
+    content:
+      "בעץ היחידות בוחרים למי לשלוח: מחלקה, מדור, צוות או שוטרים בודדים. אפשר לחפש לפי שם, לסמן הכול, או לעבור ללשונית \"קבוצות מותאמות\" כדי לשמור קבוצות קבועות לשימוש חוזר. סמל הקישור ליד יחידה פותח את קבוצת הוואטסאפ שלה.",
+  },
+  {
+    id: "broadcast_composer",
+    selector: "#broadcast-composer",
+    path: "/messaging?tab=whatsapp-broadcast",
+    title: "ניסוח ההודעה",
+    content:
+      "כאן כותבים את ההודעה: בוחרים תבנית מוכנה או כותבים חופשי, ואפשר להיעזר ב\"מחולל AI\" שינסח בשבילכם. \"+ תבנית\" שומר את הנוסח לפעם הבאה, ו\"חבר QR\" מחבר את חשבון הוואטסאפ לשליחה ישירה מהמערכת.",
+  },
+  {
+    id: "broadcast_actions",
+    selector: "#broadcast-actions",
+    path: "/messaging?tab=whatsapp-broadcast",
+    title: "שליחה",
+    content:
+      "\"שתף בוואטסאפ\" פותח את ההודעה בוואטסאפ לשליחה, \"העתק\" מעתיק אותה ללוח, ו\"שידור התראה במערכת\" שולח אותה כהתראה לכל הנמענים שנבחרו בתוך Nexus.",
+  },
+  {
+    id: "messaging_tickets",
+    selector: "#tab-admin-tickets, #tab-my-tickets",
+    path: "/messaging",
+    title: "פניות",
+    content:
+      "כאן מטפלים בפניות: הצעות לשיפור, דיווח על תקלות ובקשות לצפייה בנתונים מהארכיון. מנהלים רואים את כל הפניות ומאשרים או דוחים אותן; משתמשים רואים את הפניות שלהם ואת הסטטוס של כל אחת.",
+  },
+  {
     id: "settings_profile",
     selector: "#profile-tab",
     path: "/settings?tab=profile",
