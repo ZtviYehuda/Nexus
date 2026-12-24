@@ -250,6 +250,22 @@ const TOUR_STEPS: TourStep[] = [
       "כל התקשורת במקום אחד: צ׳אט עם מפקדים, הודעות תפוצה בוואטסאפ, פניות לצוות התמיכה (הצעות, תקלות ובקשות שחזור מהארכיון) ועדכוני \"מה חדש\" במערכת.",
   },
   {
+    id: "messaging_broadcast",
+    selector: "#tab-whatsapp-broadcast",
+    path: "/messaging",
+    title: "תפוצה בוואטסאפ",
+    content:
+      "שליחת הודעה לקבוצת שוטרים בוואטסאפ: בוחרים נמענים (כולם, צוות או שוטרים מסוימים), כותבים הודעה או מנסחים עם AI, ושולחים בבת אחת.",
+  },
+  {
+    id: "messaging_tickets",
+    selector: "#tab-admin-tickets, #tab-my-tickets",
+    path: "/messaging",
+    title: "פניות",
+    content:
+      "כאן מטפלים בפניות: הצעות לשיפור, דיווח על תקלות ובקשות לצפייה בנתונים מהארכיון. מנהלים רואים את כל הפניות ומאשרים או דוחים אותן; משתמשים רואים את הפניות שלהם ואת הסטטוס של כל אחת.",
+  },
+  {
     id: "settings_profile",
     selector: "#profile-tab",
     path: "/settings?tab=profile",

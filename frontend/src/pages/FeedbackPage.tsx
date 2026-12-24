@@ -734,6 +734,7 @@ const FeedbackPage = () => {
                 />
                 <TabItem
                   icon={Send}
+                  id="tab-whatsapp-broadcast"
                   label="תפוצה בוואטסאפ"
                   active={activeTab === "whatsapp-broadcast"}
                   onClick={() => {
@@ -744,6 +745,7 @@ const FeedbackPage = () => {
                 {isAdmin ? (
                   <TabItem
                     icon={Filter}
+                    id="tab-admin-tickets"
                     label="ניהול פניות"
                     active={activeTab === "admin-view"}
                     onClick={() => {
@@ -754,6 +756,7 @@ const FeedbackPage = () => {
                 ) : (
                   <TabItem
                     icon={Archive}
+                    id="tab-my-tickets"
                     label="הפניות שלי"
                     active={activeTab === "my-tickets"}
                     onClick={() => {
