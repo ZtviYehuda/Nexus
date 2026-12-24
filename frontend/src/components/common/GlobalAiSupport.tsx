@@ -21,86 +21,92 @@ import { useTheme } from "@/context/ThemeContext";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { TourGuideOverlay } from "./TourGuideOverlay";
+import { SYSTEM_TOUR_EVENT } from "./TourWelcomeCard";
 import type { TourStep } from "./TourGuideOverlay";
 import { useChat } from "@/context/ChatContext";
 import { useAuthContext } from "@/context/AuthContext";
 import { Cog } from "lucide-react";
 
 const TOUR_STEPS: TourStep[] = [
-  // --- CHAT & STATUS (first in tour) ---
+  {
+    id: "welcome_nav",
+    selector: "#sidebar-nav, #mobile-bottom-nav",
+    path: "/",
+    title: "ברוכים הבאים – תפריט הניווט",
+    content:
+      "זה התפריט הראשי של המערכת. מכאן עוברים בין כל העמודים: לוח בקרה, מעקב נוכחות, סידור עבודה, ניהול שוטרים, בקשות העברה, מרכז ההודעות וההגדרות. בטלפון התפריט נמצא בתחתית המסך. בסיור נעבור על כל עמוד, צעד אחר צעד. אפשר להתקדם עם החצים במקלדת ולצאת בכל רגע עם Esc.",
+  },
   {
     id: "system_status",
     selector: "#system-status-dot, #mobile-system-status-dot",
     path: "/",
-    title: "סטטוס פעילות המערכת",
+    title: "חיווי חיבור למערכת",
     content:
-      "כאן מופיע חיווי ירוק קבוע המציין שהחיבור לשרת פעיל ומאובטח. לחיצה עליו תציג פרטים על זמן הכניסה האחרון שלך.",
+      "הנקודה הירוקה מראה שהחיבור לשרת פעיל ומאובטח. אם היא משנה צבע – יש בעיית חיבור, והנתונים עלולים לא להתעדכן עד שהחיבור חוזר.",
+  },
+  {
+    id: "date_header",
+    selector: "[data-date-header]",
+    path: "/",
+    title: "בחירת תאריך",
+    content:
+      "התאריך שבראש המסך קובע לאיזה יום מוצגים כל הנתונים. לחיצה עליו פותחת לוח שנה, וכך אפשר לראות תמונת מצב של כל יום – גם ימים קודמים. נתונים מלפני יותר משלושה חודשים נמצאים בארכיון ודורשים אישור צפייה מצוות התמיכה.",
   },
   {
     id: "chat_status_step",
-    selector: "#chat-toggle-btn",
+    selector: "#notifications-messages-btn",
     path: "/",
-    title: "צ׳אט ישיר בין מפקדים",
+    title: "הודעות, צ׳אט והתראות",
     content:
-      "בסרגל העליון, ליד הפעמון, ישנו אייקון הודעות (בועת שיחה 💬) — לחיצה עליו פותחת את הצ׳אט הצידי לתקשורת ישירה עם שאר המפקדים ביחידה. שם תוכלו לנהל שיחות פרטיות, לראות מי מחובר כעת (נקודה ירוקה/אדומה), ולעדכן את הסטטוס האישי שלכם (זמין/לא זמין). כפתור זה מופיע רק במחשב.",
+      "כאן מתרכזות כל ההודעות: צ׳אט ישיר עם המפקדים ביחידה, הודעות מערכת והתראות (למשל שוטרים שלא דיווחו או בקשות שממתינות לטיפול). המספר על הכפתור מראה כמה דברים חדשים מחכים לכם.",
   },
   {
     id: "group_message_step",
     selector: "#group-message-btn",
     path: "/",
-    title: "שליחת הודעה קבוצתית",
+    title: "שליחת הודעה קבוצתית בצ׳אט",
     content:
-      "בלחיצה על כפתור הקבוצה (👥), ייפתח חלון לשליחת הודעה מרוכזת. תוכלו לבחור מחלקות, מדורים או חוליות שלמות ולשלוח להם הודעה אחת שתגיע לכל החברים ביחידה שבחרתם ללא צורך לשלוח לכל אחד בנפרד.",
+      "בצ׳אט שבצד אפשר לשלוח הודעה אחת לקבוצה שלמה – מחלקה, מדור או חוליה – במקום לכתוב לכל אחד בנפרד. כאן גם רואים מי מחובר עכשיו ומעדכנים את הסטטוס האישי שלכם.",
   },
   {
-    id: "notifications_bell",
-    selector: "#mobile-notifications-btn",
+    id: "report_hub",
+    selector: "#dashboard-report-hub-button, #report-hub-card-mobile",
     path: "/",
-    title: "פעמון ההתראות",
+    title: "מרכז הדוחות",
     content:
-      "בסרגל העליון תמצאו את אייקון הפעמון (🔔). לחיצה עליו פותחת חלון עם 3 לשוניות: פעילות — התראות מהמערכת (שוטרים שלא דיווחו, בקשות ממתינות וכו׳), הודעות — מעבר לצ׳אט הפנימי עם המפקדים, והיסטוריה — התראות שכבר קראתם. מספר אדום/כתום על הפעמון מציין כמה התראות ממתינות לטיפולכם.",
+      "מכאן מפיקים דוחות: דוח נוכחות יומי, דוחות תקופתיים, וייצוא ל-PDF, לאקסל או לתמונה שאפשר לשלוח ישר לקבוצת הוואטסאפ של היחידה.",
   },
-
-  // --- DASHBOARD PAGE ---
+  {
+    id: "dashboard_event",
+    selector: "#dashboard-event-button, #mobile-event-button",
+    path: "/",
+    title: "אירוע יחידתי",
+    content:
+      "קביעת יום מיוחד לכל היחידה או לחלק ממנה – יום מחלקה, יום מדור, תדריך או פעילות. האירוע מעדכן את הסטטוס של כל המשתתפים באותו יום, בלי לעבור על כל אחד.",
+  },
+  {
+    id: "dashboard_broadcast",
+    selector: "#dashboard-broadcast-button, #mobile-broadcast-button",
+    path: "/",
+    title: "רשימת תפוצה – הודעה ליחידה",
+    content:
+      "שליחת הודעה לכל היחידה בשני שלבים: קודם בוחרים למי (כל היחידה, שוטרים מסוימים לפי חוליה, או קבוצות וואטסאפ), ואז כותבים את ההודעה. אפשר לכתוב לבד, לבחור נוסח מוכן, או לתת למחולל ה-AI לנסח לפי נושא, מועד, מיקום וסגנון. ההודעה נשלחת בוואטסאפ ו/או כהודעה בתוך המערכת.",
+  },
   {
     id: "dashboard_filter",
     selector: "#dashboard-filter-btn, #mobile-filter-trigger",
     path: "/",
-    title: "סינון",
+    title: "סינון הנתונים",
     content:
-      "כפתור הסינון מאפשר לכם לסנן את כל הנתונים בלוח הבקרה לפי יחידה ארגונית (מחלקה/מדור/חוליה), סטטוס, מעמד שירות וטווח גילאים. כך תוכלו לראות נתונים ממוקדים של הצוות שלכם בלבד. ניתן לשלב כמה מסננים יחד, ולנקות הכל בלחיצה אחת.",
-  },
-  {
-    id: "report_hub",
-    selector: "#report-hub-card, #report-hub-card-mobile",
-    path: "/",
-    title: "מרכז הפקת דוחות",
-    content:
-      "החלק האהוב על המפקדים. מכאן מוציאים את כל דוחות ה-PDF והתמונות לווטסאפ של היחידה בלחיצת כפור.",
-  },
-  {
-    id: "dashboard_event",
-    selector: "#event-button, #mobile-event-button",
-    path: "/",
-    title: "אירוע יחידתי",
-    content:
-      "יצירת אירועים מיוחדים, תדריכים או פעילויות יחידתיות שיקפצו לכולם בלוח השנה ובהתראות.",
-  },
-  {
-    id: "dashboard_broadcast",
-    selector: "#broadcast-button, #mobile-broadcast-button",
-    path: "/",
-    title: "רשימת תפוצה",
-    content:
-      "מכאן ניתן לשלוח הודעות מרוכזות לכל היחידה, לצוות מסוים או רק לאלה שלא דיווחו נוכחות.",
+      "הסינון קובע את מה שמוצג בכל לוח הבקרה. אפשר לסנן לפי יחידה (מחלקה, מדור, חוליה), לפי סטטוס – גם כמה סטטוסים יחד – לפי מעמד שירות ולפי קבוצות גיל או טווח גילאים מותאם. הסינונים הפעילים מופיעים כתגיות ליד הכותרת, ואפשר להסיר כל אחד בלחיצה.",
   },
   {
     id: "attendance_trend",
-    selector: "#attendance-chart",
+    selector: "#attendance-trend-card",
     path: "/",
     title: "מגמת זמינות",
     content:
-      "גרף המציג את מגמת נוכחות וזמינות השוטרים לאורך זמן (שבועי, חודשי או שנתי). עוזר לזהות מגמות ודפוסי התנהגות ביחידה.",
+      "גרף שמראה איך השתנה אחוז הזמינות לאורך זמן – בתצוגה יומית, שבועית או חודשית. הקו המקווקו הוא הממוצע לתקופה. זה עוזר לזהות ימים חלשים ודפוסים חוזרים.",
   },
   {
     id: "status_distribution",
@@ -108,23 +114,7 @@ const TOUR_STEPS: TourStep[] = [
     path: "/",
     title: "חלוקת סטטוסים",
     content:
-      "תרשים עוגה/דונאט שמראה את התפלגות השוטרים לפי הסטטוסים השונים (משרד, חופשה, מחלה וכו') עבור היום שנבחר.",
-  },
-  {
-    id: "age_distribution",
-    selector: "#age-distribution-card",
-    path: "/",
-    title: "חתך גילאים",
-    content:
-      "גרף עמודות המציג את התפלגות הגילאים של שוטרי היחידה, כולל הצגת הגיל הממוצע של כלל המשרתים.",
-  },
-  {
-    id: "birthdays",
-    selector: "#birthdays-card",
-    path: "/",
-    title: "ימי הולדת השבוע",
-    content:
-      "מרכז החגיגות! כאן תוכלו לראות מי חוגג, לשלוח לו ברכה אישית בוואטסאפ או לראות את הפרופיל שלו.",
+      "תרשים של התפלגות השוטרים לפי סטטוס ביום שנבחר – משרד, חופשה, מחלה, קורס ועוד. לחיצה על סטטוס מסננת את כל לוח הבקרה לפיו, ואפשר לעבור בין תרשים עוגה לתרשים עמודות.",
   },
   {
     id: "stats_comparison",
@@ -132,41 +122,31 @@ const TOUR_STEPS: TourStep[] = [
     path: "/",
     title: "השוואת כוח אדם",
     content:
-      "כלי להשוואת אחוזי נוכחות וזמינות בין המחלקות, המדורים או החוליות השונות. ניתן ללחוץ על יחידה כדי לבצע סינון ולקדוח (Drill-Down) פנימה.",
-  },
-
-  // --- ATTENDANCE PAGE ---
-  {
-    id: "attendance_calendar",
-    selector: "#attendance-calendar-btn, #mobile-attendance-calendar-btn",
-    path: "/attendance",
-    title: "תצוגת לוח שנה",
-    content:
-      "לחץ כאן כדי לעבור מתצוגת רשימה לתצוגת לוח שנה חודשית, המאפשרת ראייה רחבה של הנוכחות לאורך זמן.",
+      "השוואת אחוזי הזמינות בין היחידות שתחת פיקודכם. לחיצה על יחידה נכנסת פנימה ומציגה את הנתונים שלה בלבד. אפשר גם לייצא או לשתף את ההשוואה.",
   },
   {
-    id: "attendance_export",
-    selector: "#attendance-export-btn, #mobile-attendance-export-btn",
-    path: "/attendance",
-    title: "ייצוא נתוני נוכחות",
+    id: "age_distribution",
+    selector: "#age-distribution-card",
+    path: "/",
+    title: "חתך גילאים",
     content:
-      "מכאן תוכל לייצא את דוח הנוכחות היומי לקובץ Excel או PDF, וגם לשתף ישירות לוואטסאפ.",
+      "התפלגות השוטרים לפי קבוצות גיל (18–24, 25–34, 35–44, 45–54, 55+) והגיל הממוצע ביחידה. לחיצה על קבוצה מסננת את הנתונים לפיה.",
   },
   {
-    id: "self_report",
-    selector: "#self-report-button, #mobile-self-report-btn",
-    path: "/attendance",
-    title: "דיווח נוכחות עצמי",
+    id: "birthdays",
+    selector: "#birthdays-card",
+    path: "/",
+    title: "ימי הולדת השבוע",
     content:
-      "בלחיצה אחת תוכל לעדכן את הנוכחות שלך להיום מבלי לחפש את עצמך ברשימה.",
+      "מי חוגג היום ובשבוע הקרוב. מכאן שולחים ברכה בוואטסאפ – מנוסח מוכן, ניסוח עצמי, או בלחיצה על \"נסח עם AI\" בכמה סגנונות. המערכת זוכרת למי כבר נשלחה ברכה.",
   },
   {
-    id: "bulk_update",
-    selector: "#bulk-update-btn, #mobile-bulk-update-btn",
+    id: "page_attendance",
+    selector: '[data-tour="nav-/attendance"], [data-tour="mnav-/attendance"]',
     path: "/attendance",
-    title: "עדכון מרוכז",
+    title: "עמוד מעקב נוכחות",
     content:
-      "כלי מהיר לעדכון סטטוס נוכחות למספר שוטרים בבת אחת. סמן את השוטרים הרלוונטיים ולחץ כאן לעדכון גורף.",
+      "כאן מנהלים את הנוכחות היומית: רואים מי דיווח ומה הסטטוס של כל שוטר, מעדכנים סטטוסים ומפיקים דוחות.",
   },
   {
     id: "attendance_header",
@@ -174,78 +154,152 @@ const TOUR_STEPS: TourStep[] = [
     path: "/attendance",
     title: "ניהול נוכחות יומי",
     content:
-      "כאן מתבצעת העבודה האמיתית. תוכלו לסנן לפי מדור או צוות ולראות בדיוק מי נמצא איפה.",
+      "סרגל העמוד: בחירת היום, סינון לפי מדור או חוליה וחיפוש שוטר. הרשימה מתחת מראה לכל שוטר את הסטטוס שלו, ואפשר לשנות אותו בלחיצה.",
   },
-
-  // --- ROSTER / SHIFTS PAGE ---
+  {
+    id: "bulk_update",
+    selector: "#bulk-update-btn, #mobile-bulk-update-btn",
+    path: "/attendance",
+    title: "עדכון מרוכז",
+    content:
+      "עדכון סטטוס לכמה שוטרים בבת אחת – למשל כל החוליה במשרד. בוחרים את השוטרים, בוחרים סטטוס, וזהו.",
+  },
+  {
+    id: "self_report",
+    selector: "#self-report-button, #mobile-self-report-btn",
+    path: "/attendance",
+    title: "דיווח עצמי",
+    content: "עדכון הנוכחות שלכם להיום בלחיצה אחת, בלי לחפש את עצמכם ברשימה.",
+  },
+  {
+    id: "attendance_export",
+    selector: "#attendance-export-btn, #mobile-attendance-export-btn",
+    path: "/attendance",
+    title: "ייצוא נוכחות",
+    content: "ייצוא דוח הנוכחות לאקסל או ל-PDF, או שיתוף ישיר לוואטסאפ.",
+  },
+  {
+    id: "attendance_calendar",
+    selector: "#attendance-calendar-btn, #mobile-attendance-calendar-btn",
+    path: "/attendance",
+    title: "תצוגת לוח שנה",
+    content:
+      "מעבר מרשימה יומית לתצוגה חודשית, שמראה את הנוכחות לאורך כל החודש ומאפשרת לסנן לפי סטטוס וגיל.",
+  },
   {
     id: "roster_grid",
     selector: "#roster-page-container",
     path: "/roster",
-    title: "סידור עבודה ומשמרות",
+    title: "סידור עבודה",
     content:
-      "זה הלב של תכנון היחידה. כאן בונים את סידור העבודה לשבוע הקרוב, משבצים משמרות וקובעים תגבורים.",
+      "כאן בונים את הסידור לימים הקרובים: לכל שוטר ולכל יום קובעים סטטוס מראש – משרד, חופשה, קורס, תגבור ועוד. הסידור מתעדכן אוטומטית בנוכחות של אותו יום.",
   },
   {
     id: "roster_status_change",
-    selector:
-      "#tour-roster-cell, #mobile-tour-roster-cell, #tour-roster-dialog",
+    selector: "#tour-roster-cell, #mobile-tour-roster-cell, #tour-roster-dialog",
     path: "/roster",
-    title: "שיבוץ עובד בסידור",
+    title: "שיבוץ שוטר",
     content:
-      "במחשב: העבירו את העכבר מעל התא ולחצו על כפתור הפלוס הכחול (+). בנייד: לחצו ישירות על שורת העובד. ייפתח חלון עם כרטיסי סטטוס לבחירה (משרד, חופשה, מחלה ועוד).",
+      "במחשב: מעבירים את העכבר מעל תא ולוחצים על הפלוס (+). בטלפון: לוחצים על שורת השוטר. נפתח חלון עם הסטטוסים לבחירה.",
   },
   {
     id: "roster_weekend_holidays",
-    selector:
-      "#tour-roster-weekend-cell, #mobile-tour-roster-weekend-cell, #tour-roster-dialog",
+    selector: "#tour-roster-weekend-cell, #mobile-tour-roster-weekend-cell, #tour-roster-dialog",
     path: "/roster",
-    title: "שיבוץ בסופי שבוע וחגים",
+    title: "סופי שבוע וחגים",
     content:
-      'בימי שישי, שבת וחגים לא ניתן לבצע שיבוץ עבודה רגיל. המערכת תציג לכם אוטומטית רק אפשרויות לשיבוץ "תגבור" או סטטוס "אחר" עם שדה טקסט חופשי.',
+      'בשישי, שבת וחגים אין שיבוץ עבודה רגיל. אפשר לשבץ רק "תגבור" או "אחר" עם הסבר חופשי.',
   },
-
-  // --- EMPLOYEES PAGE ---
+  {
+    id: "page_employees",
+    selector: '[data-tour="nav-/employees"], [data-tour="mnav-/employees"], #employees-search-container',
+    path: "/employees",
+    title: "ניהול שוטרים",
+    content:
+      "רשימת כל השוטרים ביחידה. לחיצה על שוטר פותחת את הכרטיס שלו: פרטים אישיים, שיוך ארגוני, מעמד, היסטוריית נוכחות ואפשרות עריכה.",
+  },
   {
     id: "employees_search",
     selector: "#employees-search-container",
     path: "/employees",
-    title: "חיפוש שוטרים",
-    content: "מחפשים מישהו ספציפי? פשוט תתחילו להקליד שם או מספר אישי.",
+    title: "חיפוש וסינון שוטרים",
+    content: "חיפוש לפי שם, מספר אישי או טלפון, וסינון לפי יחידה ומעמד.",
   },
   {
     id: "add_employee_btn",
     selector: "#add-employee-button, #import-employees-button",
     path: "/employees",
-    title: "קליטת עובדים חדשים",
+    title: "קליטת שוטרים חדשים",
     content:
-      'הצטרף מישהו חדש ליחידה? דרך כפתור "הוספה" מקימים אותו במערכת תוך שניות. ואם יש לכם כמות גדולה של עובדים להזין בבת אחת, תוכלו ללחוץ על "ייבוא מקובץ" ולהעלות קובץ אקסל (Excel/CSV) כדי להכניס את כל הנתונים במהירות מבלי להוסיף אחד-אחד.',
+      'שוטר חדש? "הוספה" יוצרת אותו במערכת תוך שניות. להרבה שוטרים בבת אחת – "ייבוא מקובץ" מעלה קובץ אקסל או CSV.',
   },
-
-  // --- SETTINGS PAGES ---
   {
-    id: "personal_profile",
-    selector: "#sidebar-profile-container, #sidebar-profile-link-collapsed",
-    path: "/",
-    title: "עריכת פרופיל אישי",
+    id: "page_transfers",
+    selector: '[data-tour="nav-/transfers"], [data-tour="mnav-/transfers"], #main-content',
+    path: "/transfers",
+    title: "בקשות העברה",
     content:
-      "בכל שלב במערכת, לחיצה על תמונת הפרופיל או השם שלכם בתחתית סרגל הניווט תוביל אתכם ישירות לעדכון הפרטים האישיים, הגדרת PIN, ורישום זיהוי ביומטרי.",
+      "העברת שוטר בין יחידות עוברת כאן: יוצרים בקשה, היחידה המקבלת מאשרת או דוחה, ורואים את הסטטוס של כל בקשה. בקשות שממתינות לכם מופיעות גם בהתראות.",
+  },
+  {
+    id: "page_messaging",
+    selector: '[data-tour="nav-/messaging"], [data-tour="mnav-/messaging"], #main-content',
+    path: "/messaging",
+    title: "מרכז הודעות ותקשורת",
+    content:
+      "כל התקשורת במקום אחד: צ׳אט עם מפקדים, הודעות תפוצה בוואטסאפ, פניות לצוות התמיכה (הצעות, תקלות ובקשות שחזור מהארכיון) ועדכוני \"מה חדש\" במערכת.",
+  },
+  {
+    id: "settings_profile",
+    selector: "#profile-tab",
+    path: "/settings?tab=profile",
+    title: "הגדרות – פרטים אישיים",
+    content: "עדכון שם, טלפון, תמונה ופרטי קשר.",
+  },
+  {
+    id: "settings_statuses",
+    selector: "#statuses-tab",
+    path: "/settings?tab=statuses",
+    title: "הגדרות – סטטוסים וזמינות",
+    content:
+      "קובעים אילו סטטוסים נחשבים \"זמין\" לצורך חישוב אחוז הזמינות בלוח הבקרה, ומנהלים את רשימת הסטטוסים.",
   },
   {
     id: "appearance_palette",
-    selector: "#appearance-settings-page",
+    selector: "#appearance-settings-page, #appearance-tab",
     path: "/settings?tab=appearance",
-    title: "נראות ועיצוב המערכת",
-    content:
-      "מכאן תוכלו להתאים את המערכת בדיוק להעדפות שלכם: לבחור מראה יום/לילה, לשנות את גודל הגופן לתצוגה נוחה, ולבחור את צבע התצוגה המרכזי של המערכת.",
+    title: "הגדרות – נראות",
+    content: "מצב בהיר או כהה, גודל הגופן וצבע המערכת.",
   },
   {
     id: "settings_security",
     selector: "#security-tab",
     path: "/settings?tab=security",
-    title: "אבטחה וסיסמה",
+    title: "הגדרות – אבטחה",
+    content: "החלפת סיסמה וניהול חיבורים פעילים. מומלץ להחליף סיסמה מדי כמה חודשים.",
+  },
+  {
+    id: "settings_notifications",
+    selector: "#notifications-tab",
+    path: "/settings?tab=notifications",
+    title: "הגדרות – התראות",
+    content: "בחירה אילו התראות לקבל ואיך – בתוך המערכת או כהתראות לטלפון.",
+  },
+  {
+    id: "tour_again",
+    selector: "#settings-tour-btn",
+    path: "/settings?tab=notifications",
+    title: "אפשר לחזור לסיור בכל רגע",
     content:
-      "צריכים להחליף סיסמה? זה המקום. מומלץ להחליף סיסמה פעם בכמה חודשים לשמירה על אבטחת החשבון.",
+      'אפשר להפעיל את הסיור שוב בכל רגע מכאן – הגדרות › התראות › "התחלת סיור". לשאלות נוספות, צ׳אט התמיכה בפינת המסך זמין תמיד.',
+  },
+  {
+    id: "personal_profile",
+    selector: "#sidebar-profile-container, #sidebar-profile-link-collapsed",
+    path: "/settings?tab=notifications",
+    title: "הפרופיל שלכם",
+    content:
+      "לחיצה על השם או התמונה בתחתית התפריט מובילה לעדכון הפרטים האישיים, קוד PIN וזיהוי ביומטרי. זהו, סיימנו – עכשיו אתם מכירים את כל המערכת!",
   },
 ];
 
@@ -1198,6 +1252,15 @@ export function GlobalAiSupport() {
       }
     }
   };
+
+  // The "סיור במערכת" buttons and the first-visit card start the full tour
+  const handleActionRef = useRef(handleAction);
+  handleActionRef.current = handleAction;
+  useEffect(() => {
+    const start = () => handleActionRef.current("full_tour");
+    window.addEventListener(SYSTEM_TOUR_EVENT, start);
+    return () => window.removeEventListener(SYSTEM_TOUR_EVENT, start);
+  }, []);
 
   const handleCloseSpotlight = () => {
     setCurrentTourIndex(-1);

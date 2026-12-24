@@ -6,6 +6,8 @@ export interface AuthUser {
   phone_number: string | null;
   email?: string | null;
   must_change_password: boolean;
+  /** At most one successful login so far: the guided-tour offer is shown. */
+  is_first_login?: boolean;
   is_admin: boolean;
   is_commander: boolean;
   is_division_commander?: boolean;
