@@ -28,6 +28,7 @@ export function MobileTabBar({ tabs, onOpenMenu, menuOpen }: MobileTabBarProps) 
 
   return (
     <nav
+      id="mobile-bottom-nav"
       aria-label="ניווט ראשי"
       className="lg:hidden flex-none flex items-stretch bg-(--card) border-t border-border/60 px-1 pb-[env(safe-area-inset-bottom,0px)] z-40"
     >
@@ -37,6 +38,7 @@ export function MobileTabBar({ tabs, onOpenMenu, menuOpen }: MobileTabBarProps) 
           <Link
             key={path}
             to={path}
+            data-tour={`mnav-${path}`}
             aria-current={active ? "page" : undefined}
             className={cn(item, active ? "text-primary" : "text-muted-foreground active:text-foreground")}
           >

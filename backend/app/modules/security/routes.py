@@ -282,6 +282,23 @@ def login():
     return _set_refresh_cookie(response, refresh_token), 200
 
 
+def _is_first_login(user_id):
+    """True while the user has at most one successful login (the current one): the guided-tour offer."""
+    if not user_id:
+        return False
+    try:
+        with get_db_connection() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT COUNT(*) FROM security.user_login_history WHERE user_id = %s AND is_successful = TRUE;",
+                (str(user_id),),
+            )
+            return (cur.fetchone()[0] or 0) <= 1
+    except Exception as e:
+        logger.debug(f"Could not count logins for {user_id}: {e}")
+        return False
+
+
 @security_bp.route("/me", methods=["GET"])
 @jwt_required(optional=True)
 def me():
@@ -412,6 +429,7 @@ def me():
         "police_license": user_prefs.get("police_license", False),
         "security_clearance": user_prefs.get("security_clearance", False),
         "must_change_password": bool(user_prefs.get("must_change_password") or disp_prefs.get("must_change_password", False)),
+        "is_first_login": _is_first_login(user.id if user else None),
         "is_admin": is_admin,
         "is_support": is_support,
         "roles": roles,

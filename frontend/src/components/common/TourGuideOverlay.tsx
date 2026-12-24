@@ -429,26 +429,35 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
               />
             </motion.svg>
 
-            {/* Pulse Effect */}
+            {/* Highlight: a thin frame that looks lifted off the page (light edge on top,
+                soft depth shadow below, faint halo) and floats very gently. */}
             {elementRects.map((rect, idx) => (
               <motion.div
                 key={idx}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ 
-                  opacity: [0.3, 0.6, 0.3], 
-                  scale: [1, 1.05, 1],
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: [1, 1.012, 1], y: [0, -2, 0] }}
+                transition={{
+                  opacity: { duration: 0.3 },
+                  scale: { duration: 3.2, repeat: Infinity, ease: "easeInOut" },
+                  y: { duration: 3.2, repeat: Infinity, ease: "easeInOut" },
                 }}
-                transition={{ duration: 2, repeat: Infinity }}
                 style={{
-                  position: 'absolute',
-                  left: rect.left - 12,
-                  top: rect.top - 12,
-                  width: rect.width + 24,
-                  height: rect.height + 24,
-                  border: '4px solid var(--primary)',
-                  borderRadius: '16px',
-                  pointerEvents: 'none',
-                  zIndex: 9998
+                  position: "absolute",
+                  left: rect.left - 8,
+                  top: rect.top - 8,
+                  width: rect.width + 16,
+                  height: rect.height + 16,
+                  borderRadius: 14,
+                  border: "2px solid color-mix(in srgb, var(--primary) 85%, white)",
+                  boxShadow: [
+                    "inset 0 1px 0 rgba(255,255,255,0.45)",
+                    "inset 0 -1px 0 rgba(0,0,0,0.18)",
+                    "0 0 0 5px color-mix(in srgb, var(--primary) 16%, transparent)",
+                    "0 14px 32px -10px rgba(0,0,0,0.55)",
+                    "0 4px 10px -4px rgba(0,0,0,0.35)",
+                  ].join(", "),
+                  pointerEvents: "none",
+                  zIndex: 9998,
                 }}
               />
             ))}
