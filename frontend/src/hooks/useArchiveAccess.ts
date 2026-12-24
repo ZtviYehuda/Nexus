@@ -39,6 +39,20 @@ export function useArchiveAccess() {
     fetchGrants();
   }, [fetchGrants, user?.id, user?.is_impersonated]);
 
+  // Pick up a fresh approval without a reload, and re-lock as soon as a grant expires.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = window.setInterval(() => setNow(Date.now()), 30_000);
+    const poll = window.setInterval(fetchGrants, 60_000);
+    const onFocus = () => fetchGrants();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(poll);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [fetchGrants]);
+
   const threeMonthsAgo = useMemo(() => subMonths(startOfDay(new Date()), 3), []);
 
   const getActiveGrantForDate = useCallback(
@@ -56,16 +70,12 @@ export function useArchiveAccess() {
       if (!grants || grants.length === 0) return null;
 
       const dateStr = format(date, "yyyy-MM-dd");
-      const now = new Date();
 
       for (const g of grants) {
         if (!g.is_valid) continue;
 
         // Check expiration
-        if (g.expires_at) {
-          const exp = new Date(g.expires_at);
-          if (exp <= now) continue;
-        }
+        if (g.expires_at && new Date(g.expires_at).getTime() <= now) continue;
 
         // If grant covers all dates
         if (g.all_dates) return g;
@@ -87,7 +97,7 @@ export function useArchiveAccess() {
 
       return null;
     },
-    [user?.is_admin, grants],
+    [user?.is_admin, grants, now],
   );
 
   const isDateAllowed = useCallback(
