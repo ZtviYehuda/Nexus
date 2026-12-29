@@ -14,6 +14,7 @@ from app.core.authorization.exceptions import AccessDeniedError
 from app.core.authorization.policies import can_manage_unit, can_view_employee
 from app.core.errors import AppError, NotFoundError
 from app.database.connection import get_db_connection
+from app.modules.notifications import dispatch
 
 logger = logging.getLogger("nexus.modules.workforce.deletion_requests")
 
@@ -107,6 +108,11 @@ def create_request(employee_repo, employee_id: str, tenant_id: str, user_id: str
     except psycopg2.errors.UniqueViolation:
         # Two requests at the same moment: the index lets only one through
         raise already_requested
+    dispatch.notify(
+        dispatch.admin_user_ids(), title="בקשת מחיקה ממתינה לאישור",
+        body=f"התקבלה בקשה למחוק את {_employee_name(emp)}",
+        url="/support-workspace/tickets", kind="DELETION_REQUESTED", severity="WARNING", exclude=[user_id],
+    )
     return _row_to_dict(row)
 
 
@@ -228,10 +234,13 @@ def _notify(recipient_id: str, title: str, body: str) -> None:
                 cur.execute(
                     """INSERT INTO core.chat_messages (tenant_id, sender_id, sender_first, sender_last,
                                                        recipient_id, title, description, created_at)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, NOW());""",
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, NOW()) RETURNING id;""",
                     ("default-tenant", SUPPORT_SENDER_ID, "צוות", "תמיכה", str(recipient_id), title, body),
                 )
+                message_id = cur.fetchone()[0]
             conn.commit()
+        dispatch.push([recipient_id], title=title, body=body,
+                      url="/messaging?tab=messages", tag=f"msg-{message_id}")
     except Exception as e:
         logger.warning(f"Could not tell {recipient_id} about the deletion decision: {e}")
 

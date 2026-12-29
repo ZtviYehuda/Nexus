@@ -285,6 +285,7 @@ export default function MainLayout() {
         if (hasDevicePermission) {
           showDeviceNotification(alert.title, alert.description, {
             tag: alert.id,
+            once: true,
             url: alert.link || "/",
           }).catch(() => {});
         }

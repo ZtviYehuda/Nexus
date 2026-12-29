@@ -8,7 +8,7 @@ interface AuthContextType {
   loading: boolean;
   error: string | null;
   login: (username: string, password: string) => Promise<boolean>;
-  logout: (hard?: boolean) => void;
+  logout: (hard?: boolean) => void | Promise<void>;
   changePassword: (oldPassword: string, newPassword: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
 }

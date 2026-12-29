@@ -156,12 +156,26 @@ def build_vapid_headers(endpoint: str, public_key_b64u: str, private_pem: str) -
     }
 
 
+# Browser push services. Anything else would let a user make the server call any address.
+PUSH_HOSTS = ("fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com")
+
+
+def is_allowed_endpoint(endpoint: str) -> bool:
+    try:
+        parsed = urllib.parse.urlsplit(str(endpoint))
+        host = (parsed.hostname or "").lower()
+        return parsed.scheme == "https" and parsed.port in (None, 443) and any(
+            host == allowed or host.endswith("." + allowed) for allowed in PUSH_HOSTS)
+    except ValueError:
+        return False
+
+
 def save_push_subscription(user_id: str, subscription: Dict[str, Any], user_agent: str = "") -> bool:
     endpoint = (subscription or {}).get("endpoint")
     keys = (subscription or {}).get("keys") or {}
     p256dh = keys.get("p256dh")
     auth = keys.get("auth")
-    if not endpoint or not p256dh or not auth:
+    if not endpoint or not p256dh or not auth or not is_allowed_endpoint(endpoint):
         return False
 
     with get_db_connection() as conn:
@@ -228,6 +242,9 @@ def send_push_to_user(
     removed = 0
 
     for endpoint, p256dh, auth in subs:
+        if not is_allowed_endpoint(endpoint):
+            failed += 1
+            continue
         try:
             encrypted = encrypt_webpush_payload(payload_bytes, p256dh, auth)
             headers = build_vapid_headers(endpoint, pub_b64u, priv_pem)

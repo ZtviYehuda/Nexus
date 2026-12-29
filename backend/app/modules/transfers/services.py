@@ -10,6 +10,7 @@ from app.modules.workforce.repositories import EmployeeRepository, EmployeeHisto
 from app.modules.workforce.models import EmployeeHistory, Employee
 from app.modules.organization.repositories import OrganizationRepository
 from app.modules.security.repositories import AuditLogRepository
+from app.modules.notifications import dispatch
 from app.core.authorization import resolve_access_scope, check_authorization, ScopeType, AccessDeniedError
 from app.database.connection import get_db_connection
 
@@ -24,15 +25,13 @@ class TransfersService:
         employee_repo: EmployeeRepository,
         org_repo: OrganizationRepository,
         history_repo: EmployeeHistoryRepository,
-        audit_repo: AuditLogRepository,
-        notification_service=None  # Inject dynamically to avoid circular import dependencies
+        audit_repo: AuditLogRepository
     ):
         self._transfer_repo = transfer_repo
         self._employee_repo = employee_repo
         self._org_repo = org_repo
         self._history_repo = history_repo
         self._audit_repo = audit_repo
-        self._notification_service = notification_service
 
     def _write_audit_log(
         self,
@@ -127,19 +126,13 @@ class TransfersService:
         )
         created = self._transfer_repo.create(req)
 
-        # 6. Publish Notification Alert
-        if self._notification_service:
-            try:
-                self._notification_service.create_notification(
-                    tenant_id=tenant_id,
-                    organization_unit_id=to_unit_id,
-                    user_id=None,
-                    notification_type="TRANSFER_REQUEST_CREATED",
-                    severity="INFO",
-                    message=f"New employee transfer requested for {employee.first_name} {employee.last_name} to unit {to_unit.name}."
-                )
-            except Exception as e:
-                logger.error(f"Failed to generate transfer alert: {e}")
+        dispatch.notify(
+            dispatch.commanders_of(to_unit_id) + dispatch.admin_user_ids(),
+            title="בקשת העברה חדשה",
+            body=f"{employee.first_name} {employee.last_name} אל {to_unit.name}, ממתינה לאישור",
+            url="/transfers", kind="TRANSFER_REQUESTED", preference="notif_transfers",
+            exclude=[operator_user_id],
+        )
 
         # Write audit
         self._write_audit_log(
@@ -233,19 +226,13 @@ class TransfersService:
         transfer.approved_at = now
         transfer.completed_at = now
 
-        # 7. Publish Notification Alert
-        if self._notification_service:
-            try:
-                self._notification_service.create_notification(
-                    tenant_id=tenant_id,
-                    organization_unit_id=transfer.from_unit_id,
-                    user_id=None,
-                    notification_type="TRANSFER_APPROVED",
-                    severity="SUCCESS",
-                    message=f"Transfer approved for {employee.first_name} {employee.last_name} to unit {transfer.to_unit_id}."
-                )
-            except Exception as e:
-                logger.error(f"Failed to generate transfer approved alert: {e}")
+        dispatch.notify(
+            [transfer.requested_by] + dispatch.commanders_of(transfer.from_unit_id)
+            + dispatch.commanders_of(transfer.to_unit_id),
+            title="בקשת העברה אושרה",
+            body=f"ההעברה של {employee.first_name} {employee.last_name} בוצעה",
+            url="/transfers", kind="TRANSFER_APPROVED", severity="SUCCESS", exclude=[operator_user_id],
+        )
 
         # 8. Write audit trail event
         self._write_audit_log(
@@ -293,19 +280,12 @@ class TransfersService:
         transfer.approved_by = operator_user_id
         transfer.approved_at = now
 
-        # Publish alert
-        if self._notification_service:
-            try:
-                self._notification_service.create_notification(
-                    tenant_id=tenant_id,
-                    organization_unit_id=transfer.from_unit_id,
-                    user_id=transfer.requested_by,
-                    notification_type="TRANSFER_REJECTED",
-                    severity="WARNING",
-                    message=f"Transfer request rejected for employee {transfer.employee_id}."
-                )
-            except Exception as e:
-                logger.error(f"Failed to generate transfer reject alert: {e}")
+        rejected_employee = self._employee_repo.get_by_id(transfer.employee_id)
+        name = f"{rejected_employee.first_name} {rejected_employee.last_name}" if rejected_employee else "השוטר"
+        dispatch.notify(
+            [transfer.requested_by], title="בקשת העברה נדחתה", body=f"הבקשה להעביר את {name} נדחתה",
+            url="/transfers", kind="TRANSFER_REJECTED", severity="WARNING", exclude=[operator_user_id],
+        )
 
         # Write audit
         self._write_audit_log(

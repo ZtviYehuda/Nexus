@@ -15,6 +15,7 @@ def test_reset_code_is_dropped_after_five_wrong_attempts():
     repo = MagicMock()
     repo.get_by_email.return_value = MagicMock(id="user-1")
     service = SecurityService(*[repo] + [MagicMock()] * 4)
+    service._reset_codes = {}  # no database in this test
     with patch("app.core.email_service.send_password_reset_email", return_value=True):
         _, _, code = service.request_password_reset("a@b.c")
     for _ in range(5):

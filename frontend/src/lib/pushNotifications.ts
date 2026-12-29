@@ -67,7 +67,7 @@ export async function getActiveServiceWorkerRegistration(): Promise<ServiceWorke
 export async function showDeviceNotification(
   title: string,
   body: string,
-  options?: { tag?: string; url?: string },
+  options?: { tag?: string; url?: string; once?: boolean },
 ): Promise<boolean> {
   if (!isNotificationSupported() || Notification.permission !== "granted") {
     return false;
@@ -79,6 +79,8 @@ export async function showDeviceNotification(
   const reg = await getActiveServiceWorkerRegistration();
   if (reg && typeof reg.showNotification === "function") {
     try {
+      // With `once`, an event the server already pushed under this tag is not announced again
+      if (options?.once && (await reg.getNotifications?.({ tag }))?.length) return true;
       await reg.showNotification(title, {
         body,
         icon: "/pwa-192x192.png",
@@ -163,6 +165,22 @@ export async function syncPushSubscription(): Promise<boolean> {
   } catch (err) {
     console.warn("Push subscription sync skipped/failed:", err);
     return false;
+  }
+}
+
+/** On logout: this device must stop receiving the previous user's notifications. */
+export async function removePushSubscription(): Promise<void> {
+  try {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const subscription = await reg?.pushManager?.getSubscription();
+    if (!subscription) return;
+    const { endpoint } = subscription;
+    // Local first: it works even when the session already expired
+    await subscription.unsubscribe();
+    await apiClient.post("/notifications/push/unsubscribe", { endpoint });
+  } catch (err) {
+    console.warn("Push unsubscribe failed:", err);
   }
 }
 

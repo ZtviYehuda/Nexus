@@ -91,7 +91,7 @@ def require_permission(permission: str, scope: ScopeType = ScopeType.ORGANIZATIO
                         "request_id": request_id,
                         "event_type": "UNAUTHORIZED_ACCESS",
                         "action": "API_DENIAL",
-                        "table_name": None,
+                        "table_name": "authorization",
                         "record_id": None,
                         "old_values": None,
                         "new_values": {
