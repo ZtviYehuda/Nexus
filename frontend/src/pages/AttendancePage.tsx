@@ -172,10 +172,11 @@ export default function AttendancePage() {
     return false;
   }, [
     searchTerm,
-    selectedStatusId,
-    selectedServiceTypeId,
-    selectedDeptId,
-    selectedSectionId,
+    selectedStatusIds,
+    selectedServiceTypeIds,
+    selectedDeptIds,
+    selectedSectionIds,
+    selectedTeamIds,
     selectedTeamId,
     user,
   ]);
@@ -250,6 +251,7 @@ export default function AttendancePage() {
     selectedSectionIds,
     selectedTeamIds,
     selectedStatusIds,
+    selectedServiceTypeIds,
     user?.is_impersonated,
   ]);
 
@@ -480,6 +482,7 @@ export default function AttendancePage() {
     selectedSectionIds,
     selectedTeamIds,
     selectedStatusIds,
+    selectedServiceTypeIds,
   ]);
 
   const employeesForModal = useMemo(() => {

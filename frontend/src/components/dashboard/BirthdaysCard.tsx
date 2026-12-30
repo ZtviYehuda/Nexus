@@ -83,6 +83,8 @@ export const BirthdaysCard = forwardRef(
     const cardRef = useRef<HTMLDivElement>(null);
     const [isGreetingsModalOpen, setIsGreetingsModalOpen] = useState(false);
 
+    const referenceDate = selectedDate || new Date();
+
     const handleDownload = async () => {
       if (!cardRef.current) return;
       try {
@@ -107,13 +109,6 @@ export const BirthdaysCard = forwardRef(
         toast.error("שגיאה בהורדת התמונה");
       }
     };
-
-    useImperativeHandle(ref, () => ({
-      share: handleSendWhatsApp,
-      download: handleDownload,
-    }));
-
-    const referenceDate = selectedDate || new Date();
 
     // Sort birthdays chronologically from referenceDate
     const sortedBirthdays = useMemo(() => {
@@ -159,6 +154,11 @@ export const BirthdaysCard = forwardRef(
       const message = `*${title}*\n\n${list}`;
       window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, "_blank");
     };
+
+    useImperativeHandle(ref, () => ({
+      share: handleSendWhatsApp,
+      download: handleDownload,
+    }));
 
     return (
       <>

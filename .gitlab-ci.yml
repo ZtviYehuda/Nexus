@@ -16,18 +16,14 @@ include:
   - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/workflow@2
 
   # ── Quality checks ─────────────────────────────────────────────────────────
-  # Deviations (need DevOps agreement, see infra/README.md):
-  #   lint_script ""  : eslint reports ~950 errors today (mostly no-explicit-any /
-  #                     no-unused-vars). Turn it on once they are cleaned up.
-  #   test_script ""  : the frontend has no test files (vitest exits 1).
+  # Lint and tests use the component's defaults (package.json "lint" and "test").
+  # Which lint rules are on, and why: frontend/eslint.config.js.
   - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/node@2
     inputs:
       job_prefix: frontend
       working_dir: frontend
       package_manager: npm
-      lint_script: ""
       typecheck_command: npx tsc -b
-      test_script: ""
 
   - component: $CI_SERVER_FQDN/dev-ops/ci-cd/ci-templates/security@2
     inputs:

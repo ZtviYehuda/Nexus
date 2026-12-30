@@ -249,14 +249,13 @@ function MiniDonut({ stats, size = 40 }: { stats: DayStats; size?: number }) {
   const radius = size / 2 - 4;
   const circumference = 2 * Math.PI * radius;
   const reportedPct = reported / total;
-  let accum = 0;
-  const segments = statuses.map((s) => {
-    const pct = s.count / total;
-    const offset = circumference * (1 - accum);
-    const dash = circumference * pct;
-    accum += pct;
-    return { ...s, offset, dash };
-  });
+  const shareOf = (items: typeof statuses) => items.reduce((sum, s) => sum + s.count / total, 0);
+  const accum = shareOf(statuses);
+  const segments = statuses.map((s, i) => ({
+    ...s,
+    offset: circumference * (1 - shareOf(statuses.slice(0, i))),
+    dash: circumference * (s.count / total),
+  }));
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
       <circle cx={size/2} cy={size/2} r={radius} fill="none" stroke="currentColor" strokeOpacity={0.08} strokeWidth={4} />

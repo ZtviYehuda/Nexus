@@ -1295,7 +1295,9 @@ export function GlobalAiSupport() {
 
   // The "סיור במערכת" buttons and the first-visit card start the full tour
   const handleActionRef = useRef(handleAction);
-  handleActionRef.current = handleAction;
+  useEffect(() => {
+    handleActionRef.current = handleAction;
+  });
   useEffect(() => {
     const start = () => handleActionRef.current("full_tour");
     window.addEventListener(SYSTEM_TOUR_EVENT, start);

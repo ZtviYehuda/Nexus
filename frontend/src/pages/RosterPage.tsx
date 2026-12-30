@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { createElement, useState, useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useAuthContext } from "@/context/AuthContext";
@@ -98,7 +98,6 @@ const StatusCard = ({
   large?: boolean;
   active?: boolean;
 }) => {
-  const Icon = getStatusIcon(type.name);
   const color = type.color || "#64748B";
 
   return (
@@ -132,7 +131,9 @@ const StatusCard = ({
         )}
         style={!large && !isSub ? { backgroundColor: `${color}15`, color } : undefined}
       >
-        <Icon className={cn(large ? "w-5 h-5" : isSub ? "w-4 h-4" : "w-4.5 h-4.5 sm:w-5 sm:h-5")} />
+        {createElement(getStatusIcon(type.name), {
+          className: cn(large ? "w-5 h-5" : isSub ? "w-4 h-4" : "w-4.5 h-4.5 sm:w-5 sm:h-5"),
+        })}
       </div>
 
       <div className={cn("flex flex-col min-w-0", large ? "flex-1 items-start" : "items-center text-center mt-1.5")}>

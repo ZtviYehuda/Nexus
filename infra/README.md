@@ -49,10 +49,10 @@ checks only, tag `dev-vX.Y.Z` deploys to dev, `prod-vX.Y.Z` to prod. Project job
 Before the first tag (GitLab project 25): protect `main`, protect tags `dev-v*` and `prod-v*`
 (create: Maintainers), require pipelines to succeed.
 
-Deviations from the standard (need DevOps agreement):
-- **frontend lint off** (`lint_script: ""`): eslint reports ~950 errors, mostly `no-explicit-any` and
-  `no-unused-vars`, plus 10 `react-hooks/rules-of-hooks` errors that are real bugs.
-- **frontend tests off** (`test_script: ""`): there are no test files.
+Frontend lint and tests run with the `node` component's default scripts (expected: `npm run lint`, `npm test`). Lint has
+only the rules that point at likely bugs; the style rules that are off are listed in
+`frontend/eslint.config.js`. `--max-warnings` in `frontend/package.json` stops new
+`react-hooks/exhaustive-deps` warnings: lower it when you fix some.
 
 ## Not done yet
 
