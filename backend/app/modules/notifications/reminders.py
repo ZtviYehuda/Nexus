@@ -98,10 +98,11 @@ def _morning_report(now: datetime) -> int:
         count = sum(1 for unit, user in missing if unit in units and user != commander)
         if not count:
             continue
-        # One reminder a day, even if the number changes later
+        # One reminder a day, even if the number changes later. The title has no year, hence the date.
         if _query("""SELECT 1 FROM core.notifications WHERE user_id::text = %s
-                     AND notification_type = 'MORNING_REPORT' AND message LIKE %s LIMIT 1;""",
-                  (commander, title + "%")):
+                     AND notification_type = 'MORNING_REPORT' AND message LIKE %s
+                     AND created_at > %s LIMIT 1;""",
+                  (commander, title + "%", now - timedelta(days=1))):
             continue
         sent += len(dispatch.notify(
             [commander], title=title, body=f"שוטרים ביחידה שלך ללא סטטוס להיום: {count}",

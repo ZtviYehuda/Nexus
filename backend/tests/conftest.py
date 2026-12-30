@@ -12,6 +12,20 @@ def mock_db_pool():
          patch("app.database.connection.DatabaseConnectionManager.check_health", return_value=True) as mock_health:
         yield mock_init, mock_health
 
+class MemoryResetCodes(dict):
+    """ResetCodeStore without a database."""
+
+    def take_attempt(self, user_id, limit):
+        state = self.get(user_id)
+        if not state or state["attempts"] >= limit:
+            return None
+        state["attempts"] += 1
+        return dict(state)
+
+    def return_attempt(self, user_id):
+        self[user_id]["attempts"] -= 1
+
+
 @pytest.fixture
 def app():
     """Flask application fixture for testing."""

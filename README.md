@@ -10,7 +10,7 @@ support workspace for administrators. Installable as a PWA with Web Push notific
 |---|---|
 | `backend/` | Flask API (Python 3.11, psycopg2 + raw SQL, JWT auth). Entry point: `backend/run.py` → `app/__init__.py:create_app` |
 | `backend/app/modules/` | Domain modules: `security`, `workforce`, `organization`, `workforce_schedule`, `transfers`, `notifications`, `messaging`, `admin`, `analytics`, `reports`, `audit`, `feedback`, `support`, `intelligence` |
-| `backend/tests/` | Pytest suite (DB pool is mocked; no live database needed) |
+| `backend/tests/` | Pytest suite (DB pool is mocked; no live database needed, except `test_notifications_db.py`, which is skipped without `TEST_DATABASE_URL`) |
 | `backend/scripts/` | Scripts that fill a development database with sample data |
 | `frontend/` | React 19 + Vite 7 + Tailwind v4 + shadcn/Radix SPA (PWA) |
 | `whatsapp-service/` | Node service that bridges WhatsApp messaging |
@@ -55,7 +55,8 @@ cd frontend && npx tsc -b && npm run lint
 - Five failed logins lock an account for 15 minutes.
 - Password reset by email needs `SMTP_HOST` / `SMTP_USER`. Without them it is disabled in production;
   in development the code is written to the backend log, never to the response.
-- Existing databases: run the files in `database/migrations/` in order.
+- Existing databases: run the files in `database/migrations/` in order, before starting the new version.
+- `JOBS_TOKEN` (optional) lets a scheduler send reminders when nobody is online. It is a secret; see `infra/README.md`.
 - Cross-origin access is limited to `CORS_ORIGINS` (see `.env.example`).
 
 More detail: [docs/installation_guide.md](docs/installation_guide.md),

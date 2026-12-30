@@ -385,24 +385,19 @@ class SecurityService:
     def _check_reset_code(self, email: str, code: str) -> Tuple[Optional[User], str]:
         """Returns the user when the code is right. A code dies after MAX_RESET_ATTEMPTS wrong guesses."""
         user = self._find_reset_user(email)
-        stored = self._reset_codes.get(str(user.id)) if user else None
-        if not stored or not stored["code"]:
+        stored = self._reset_codes.take_attempt(str(user.id), MAX_RESET_ATTEMPTS) if user else None
+        if not stored:
             return None, "לא נמצאה בקשת איפוס פעילה. נא לבקש קוד חדש."
 
         if _utc_now() > stored["expires_at"]:
-            stored["code"] = None
-            self._reset_codes[str(user.id)] = stored
             return None, "קוד האימות פג תוקף. נא לבקש קוד חדש."
 
         if not secrets.compare_digest(stored["code"], hash_code(code)):
-            stored["attempts"] += 1
             if stored["attempts"] >= MAX_RESET_ATTEMPTS:
-                stored["code"] = None
-                self._reset_codes[str(user.id)] = stored
                 return None, "יותר מדי ניסיונות שגויים. נא לבקש קוד חדש."
-            self._reset_codes[str(user.id)] = stored
             return None, "קוד אימות שגוי"
 
+        self._reset_codes.return_attempt(str(user.id))
         return user, "הקוד אומת בהצלחה"
 
     def verify_reset_code(self, email: str, code: str) -> Tuple[bool, str]:
