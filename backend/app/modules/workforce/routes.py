@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
 from pydantic import ValidationError
 from datetime import datetime, timedelta, date
@@ -566,6 +566,17 @@ def save_statuses_and_service_types_settings():
                         ON CONFLICT (key) DO UPDATE
                             SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP;
                     """, (json.dumps(attendance_statuses, ensure_ascii=False),))
+                    for status in attendance_statuses:
+                        status_id = str(status.get("id") or "").strip()[:50]
+                        name = str(status.get("name") or "").strip()[:100]
+                        if not status_id or not name:
+                            continue
+                        cur.execute("""
+                            INSERT INTO workforce.schedule_statuses (tenant_id, code, name, category, color)
+                            SELECT id, %s, %s, %s, %s FROM core.tenants
+                            ON CONFLICT (tenant_id, code) DO NOTHING;
+                        """, (FRONT_STATUS_CODES.get(status_id, status_id), name,
+                              str(status.get("category") or "OTHER")[:50], str(status.get("color") or "")[:20]))
                 conn.commit()
 
         return jsonify({
@@ -788,6 +799,28 @@ def transfers_pending_count_api():
         return jsonify({"success": True, "pending_count": 0, "count": 0}), 200
 
 
+_SYSTEM_ALERT_LINKS = {
+    "TRANSFER_REQUESTED": "/transfers", "TRANSFER_APPROVED": "/transfers", "TRANSFER_REJECTED": "/transfers",
+    "DELETION_REQUESTED": "/support-workspace/tickets",
+    "MORNING_REPORT": "/attendance", "SICK_LEAVE": "/attendance",
+}
+
+
+def _system_alert(row) -> dict:
+    """A core.notifications row (title and body on separate lines) as a bell alert."""
+    notification_id, kind, severity, message, created_at = row
+    title, _, body = str(message).partition("\n")
+    return {
+        "id": f"notif-{notification_id}",
+        "type": {"WARNING": "warning", "SUCCESS": "success"}.get(severity, "info"),
+        "title": title,
+        "description": body,
+        "link": _SYSTEM_ALERT_LINKS.get(kind, "/"),
+        "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at),
+        "data": {"kind": kind},
+    }
+
+
 @workforce_bp.route("/notifications/alerts", methods=["GET"])
 @jwt_required(optional=True)
 def get_notifications_alerts():
@@ -798,9 +831,12 @@ def get_notifications_alerts():
     alerts = []
     try:
         from app.modules.notifications.chat_service import is_generic_title
+        from app.modules.notifications.reminders import run_if_due
         from app.modules.notifications.routes import _get_aliases
         # Resolved before a connection is leased, so a request never holds two at once
         own_aliases = tuple(_get_aliases(user_id))
+        if not current_app.testing:
+            run_if_due()
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 # 1. Fetch unread support & archive restore tickets
@@ -885,8 +921,12 @@ def get_notifications_alerts():
                           AND f.status IN ('in_progress', 'resolved', 'closed', 'done', 'approved', 'rejected')
                           AND f.updated_at > f.created_at
                           AND r.read_at IS NULL
+                          -- a reply also sent as a message (same transaction, same time) shows once, as the message
+                          AND NOT EXISTS (
+                              SELECT 1 FROM core.chat_messages m
+                              WHERE m.created_at = f.updated_at AND LOWER(m.recipient_id) IN %s)
                         ORDER BY f.updated_at DESC LIMIT 10;
-                    """, (ticket_user_aliases_tuple, ticket_user_aliases_tuple, ticket_user_aliases_tuple))
+                    """, (ticket_user_aliases_tuple, ticket_user_aliases_tuple, ticket_user_aliases_tuple, ticket_user_aliases_tuple))
                     for r in cur.fetchall():
                         fid, category, title, desc, status, comment, updated_at = r
                         upd_iso = updated_at.isoformat() if hasattr(updated_at, "isoformat") else str(updated_at)
@@ -920,6 +960,17 @@ def get_notifications_alerts():
                             "created_at": upd_iso,
                             "data": {"ticket_id": str(fid), "status": status}
                         })
+
+                # System notifications addressed to this user (transfers, deletions, reminders)
+                cur.execute("""
+                    SELECT n.id, n.notification_type, n.severity, n.message, n.created_at
+                    FROM core.notifications n
+                    LEFT JOIN support.alert_reads r
+                        ON r.alert_id = ('notif-' || n.id::text) AND LOWER(r.user_id) IN %s
+                    WHERE LOWER(n.user_id::text) IN %s AND n.status = 'UNREAD' AND r.read_at IS NULL
+                    ORDER BY n.created_at DESC LIMIT 30;
+                """, (own_aliases, own_aliases))
+                alerts.extend(_system_alert(row) for row in cur.fetchall())
 
                 # 2. Check unread chat messages for this user
                 cur.execute("""
@@ -1020,6 +1071,17 @@ def get_notifications_alerts_history():
                         "data": {"ticket_id": str(fid), "status": status}
                     })
 
+                cur.execute("""
+                    SELECT n.id, n.notification_type, n.severity, n.message, n.created_at, r.read_at
+                    FROM core.notifications n
+                    JOIN support.alert_reads r
+                        ON r.alert_id = ('notif-' || n.id::text) AND LOWER(r.user_id) IN %s
+                    WHERE r.read_at IS NOT NULL
+                    ORDER BY r.read_at DESC LIMIT 20;
+                """, (user_aliases,))
+                for row in cur.fetchall():
+                    history.append({**_system_alert(row[:5]), "read_at": row[5].isoformat()})
+
                 # 2. Chat messages in history
                 cur.execute("""
                     SELECT 
@@ -1091,7 +1153,7 @@ def unmark_notification_alert_read(alert_id):
         
         aid_str = str(alert_id).strip()
         clean_id = aid_str
-        for prefix in ["hist-", "restore-", "ticket-reply-", "ticket-", "msg-"]:
+        for prefix in ["notif-", "hist-", "restore-", "ticket-reply-", "ticket-", "msg-"]:
             if clean_id.startswith(prefix):
                 clean_id = clean_id[len(prefix):]
                 break
@@ -1103,6 +1165,7 @@ def unmark_notification_alert_read(alert_id):
             f"ticket-{clean_id}",
             f"ticket-reply-{clean_id}",
             f"msg-{clean_id}",
+            f"notif-{clean_id}",
             f"hist-{clean_id}"
         )
 

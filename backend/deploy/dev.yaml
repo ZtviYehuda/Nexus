@@ -109,6 +109,14 @@ spec:
                 secretKeyRef:
                   name: BOOTSTRAP_ADMIN_PASSWORD
                   key: latest
+            # Lets Cloud Scheduler send reminders when nobody is online. Create the secret first
+            # (infra/README.md, "Reminders when nobody is online"), then uncomment: a deploy that
+            # refers to a missing secret fails. Never write the value here.
+            # - name: JOBS_TOKEN
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: JOBS_TOKEN
+            #       key: latest
   traffic:
     - latestRevision: true
       percent: 100

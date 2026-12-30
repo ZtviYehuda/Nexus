@@ -259,6 +259,8 @@ def login():
         "commands_department_id": scope_info.get("commands_department_id"),
         "commands_section_id": scope_info.get("commands_section_id"),
         "commands_team_id": scope_info.get("commands_team_id"),
+        **{k: (user_prefs.get("notification_preferences") or {}).get(k, True)
+           for k in ("notif_sick_leave", "notif_transfers", "notif_morning_report")},
         "role_name": "מנהל מערכת ראשי" if is_admin else ("מפקד" if is_commander else "שוטר"),
         "terms_accepted": bool(user.terms_accepted),
         "terms_accepted_at": user.terms_accepted_at.isoformat() if user.terms_accepted_at else None,
@@ -450,6 +452,8 @@ def me():
         "commands_department_id": scope_info.get("commands_department_id"),
         "commands_section_id": scope_info.get("commands_section_id"),
         "commands_team_id": scope_info.get("commands_team_id"),
+        **{k: (user_prefs.get("notification_preferences") or {}).get(k, True)
+           for k in ("notif_sick_leave", "notif_transfers", "notif_morning_report")},
         "role_name": "צוות התמיכה" if is_admin else getattr(emp, "rank", "מפקד"),
     }
 
@@ -572,6 +576,8 @@ def update_profile():
         "department_name": "מטה הפיקוד",
         "section_name": "ניהול מערכת",
         "team_name": "צוות תמיכה",
+        **{k: (updated_prefs.get("notification_preferences") or {}).get(k, True)
+           for k in ("notif_sick_leave", "notif_transfers", "notif_morning_report")},
         "role_name": "מנהל מערכת ראשי" if is_admin else "מפקד",
     }
 

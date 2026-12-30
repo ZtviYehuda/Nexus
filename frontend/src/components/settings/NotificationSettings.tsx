@@ -11,6 +11,7 @@ import {
   Info,
   Save,
 } from "lucide-react";
+import apiClient from "@/config/api.client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Compass } from "lucide-react";
@@ -61,14 +62,26 @@ export function NotificationSettings({
   );
   const [isTestingPush, setIsTestingPush] = useState(false);
 
+  // Each switch is saved at once; there is no separate save button on this tab
+  const setToggle = async (key: string, value: boolean) => {
+    setFormData({ ...formData, [key]: value });
+    try {
+      await apiClient.put("/auth/update-profile", { [key]: value });
+    } catch {
+      setFormData({ ...formData, [key]: !value });
+      toast.error("שמירת ההגדרה נכשלה");
+    }
+  };
+
   const handleEnablePush = async () => {
     setIsTestingPush(true);
     try {
       const res = await requestAndEnableDeviceNotifications();
       setPermState(res.permission);
       if (res.permission === "granted") {
-        await sendTestDeviceNotification();
-        toast.success("ההתראות אושרו! התראת בדיקה נשלחה למכשיר.");
+        const test = await sendTestDeviceNotification();
+        if (test.pushSent > 0) toast.success("ההתראות אושרו! התראת בדיקה נשלחה מהשרת למכשיר.");
+        else toast.warning("ההתראות אושרו, אך השרת לא הצליח לשלוח למכשיר. ההתראות יופיעו רק כשהאפליקציה פתוחה.");
       } else if (res.permission === "denied") {
         toast.error("התראות נחסמו בהגדרות הדפדפן. יש לאשרן בהגדרות האתר.");
       } else {
@@ -83,8 +96,10 @@ export function NotificationSettings({
     setIsTestingPush(true);
     try {
       const res = await sendTestDeviceNotification();
-      if (res.displayedLocally || res.pushSent > 0) {
-        toast.success("התראת בדיקה נשלחה למכשיר שלך!");
+      if (res.pushSent > 0) {
+        toast.success("התראת בדיקה נשלחה מהשרת למכשיר שלך!");
+      } else if (res.displayedLocally) {
+        toast.warning("המכשיר מציג התראות, אך השרת לא הצליח לשלוח אליו. כשהאפליקציה סגורה לא יגיעו התראות.");
       } else {
         toast.error("לא ניתן להציג התראה במכשיר. בדוק הרשאות בדפדפן.");
       }
@@ -204,27 +219,21 @@ export function NotificationSettings({
                 label="התראות מחלה ממושכת"
                 desc="קבל התראה כאשר שוטר נמצא בסטטוס מחלה מעל 4 ימים רצופים"
                 checked={formData.notif_sick_leave}
-                onChange={(v: boolean) =>
-                  setFormData({ ...formData, notif_sick_leave: v })
-                }
+                onChange={(v: boolean) => setToggle("notif_sick_leave", v)}
                 icon={AlertCircle}
               />
               <SwitchItem
                 label="בקשות העברה חדשות"
                 desc="קבל עדכון כאשר מפקד מגיש בקשת העברה הממתינה לאישורך"
                 checked={formData.notif_transfers}
-                onChange={(v: boolean) =>
-                  setFormData({ ...formData, notif_transfers: v })
-                }
+                onChange={(v: boolean) => setToggle("notif_transfers", v)}
                 icon={ArrowRightLeft}
               />
               <SwitchItem
                 label="חוסר דיווח בוקר"
                 desc="התראה על שוטרים כפופים שטרם הוזן להם סטטוס נוכחות"
                 checked={formData.notif_morning_report}
-                onChange={(v: boolean) =>
-                  setFormData({ ...formData, notif_morning_report: v })
-                }
+                onChange={(v: boolean) => setToggle("notif_morning_report", v)}
                 icon={Users}
               />
             </div>
@@ -296,7 +305,7 @@ export function NotificationSettings({
             <div className="space-y-4 py-1">
               <InfoItemSimple
                 title="תדירות עדכונים"
-                desc="התראות המערכת נשלחות בזמן אמת ללוח הבקרה ולמייל האישי."
+                desc="התראות המערכת נשלחות בזמן אמת ללוח ההתראות ולמכשירים שאושרו."
               />
               <InfoItemSimple
                 title="מדרג פיקודי"

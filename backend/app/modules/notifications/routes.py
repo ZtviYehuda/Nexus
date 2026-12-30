@@ -1,6 +1,8 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt
+import hmac
 import logging
+import os
 
 from app.core.webpush_service import (
     delete_push_subscription,
@@ -15,6 +17,8 @@ from app.modules.notifications.services import NotificationService
 from app.modules.notifications.schemas import NotificationResponse
 from app.core.authorization import require_permission, ScopeType, AccessDeniedError
 from app.core.responses import ApiResponse
+
+from app.modules.notifications.reminders import run_due_jobs
 
 logger = logging.getLogger("nexus.modules.notifications.routes")
 
@@ -183,6 +187,15 @@ def unsubscribe_web_push():
     endpoint = data.get("endpoint") or (data.get("subscription") or {}).get("endpoint")
     delete_push_subscription(endpoint)
     return jsonify({"success": True, "message": "רישום ההתראות הוסר"}), 200
+
+
+@notifications_bp.route("/notifications/jobs/run", methods=["POST"])
+def run_reminder_jobs():
+    """For cron / Cloud Scheduler. Off unless JOBS_TOKEN is set on the server."""
+    token = os.getenv("JOBS_TOKEN") or ""
+    if not token or not hmac.compare_digest(request.headers.get("X-Jobs-Token", "").encode(), token.encode()):
+        return jsonify({"success": False}), 404
+    return jsonify({"success": True, **run_due_jobs()}), 200
 
 
 @notifications_bp.route("/notifications/push/test", methods=["POST"])

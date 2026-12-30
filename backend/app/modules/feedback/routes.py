@@ -11,6 +11,7 @@ from werkzeug.utils import secure_filename
 
 from app.database.connection import get_db_connection
 from app.core.cloud_storage import upload_to_gcs, download_from_gcs
+from app.modules.notifications import dispatch
 
 logger = logging.getLogger("nexus.modules.feedback.routes")
 
@@ -248,6 +249,11 @@ def create_feedback():
 
                 conn.commit()
 
+        dispatch.push(
+            dispatch.admin_user_ids(), title=f"פניית תמיכה: {title}", body=description,
+            url="/feedback?tab=admin-view", tag=f"ticket-{ticket_id}", exclude=[user_uuid],
+        )
+
         return jsonify({
             "success": True,
             "message": "הפנייה נשלחה בהצלחה",
@@ -313,6 +319,11 @@ def create_archive_restore_request():
                     parsed_start, parsed_end
                 ))
                 conn.commit()
+
+        dispatch.push(
+            dispatch.admin_user_ids(), title="בקשת שחזור מהארכיון", body=reason,
+            url="/feedback?tab=admin-view", tag=f"restore-{ticket_id}", exclude=[user_uuid],
+        )
 
         return jsonify({"success": True, "ticket_id": ticket_id, "message": "Archive restore request submitted successfully"}), 201
     except Exception as e:
@@ -590,6 +601,7 @@ def update_feedback_ticket(ticket_id):
                 ))
                 row = cur.fetchone()
 
+                mirrored = None
                 # If there is a reply and a recipient user, also dispatch a chat message from support
                 if resolution_comment and t_user_id and str(t_user_id) != "691b0694-1c0f-49de-9213-1f4ed4ea2936":
                     try:
@@ -605,15 +617,27 @@ def update_feedback_ticket(ticket_id):
                         cur.execute("""
                             INSERT INTO core.chat_messages (
                                 tenant_id, sender_id, sender_first, sender_last, recipient_id, title, description, created_at
-                            ) VALUES (%s, %s, %s, %s, %s, %s, %s, NOW());
+                            ) VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                            RETURNING id;
                         """, (
                             "default-tenant", "691b0694-1c0f-49de-9213-1f4ed4ea2936", "צוות", "תמיכה",
                             str(t_user_id), chat_title, str(resolution_comment).strip()
                         ))
+                        mirrored = (cur.fetchone()[0], chat_title)
                     except Exception as err:
                         logger.warning(f"Could not mirror ticket reply into chat_messages: {err}")
 
                 conn.commit()
+
+        if t_user_id and (mirrored or new_status):
+            dispatch.push(
+                [t_user_id],
+                title=mirrored[1] if mirrored else f"עדכון בפנייה: {t_title or 'פניית תמיכה'}",
+                body=str(resolution_comment or "סטטוס הפנייה עודכן").strip(),
+                url=f"/feedback?tab=my-tickets&ticket_id={t_id}",
+                tag=f"msg-{mirrored[0]}" if mirrored else f"ticket-reply-{t_id}",
+                exclude=[get_jwt_identity()],
+            )
 
         return jsonify({"success": True, "message": "Ticket updated successfully"}), 200
     except Exception as e:

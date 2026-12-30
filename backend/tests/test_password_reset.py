@@ -6,6 +6,7 @@ import pytest
 
 from app.modules.security import services as services_module
 from app.modules.security.services import SecurityService
+from tests.conftest import MemoryResetCodes
 
 EMAIL = "dana@example.com"
 
@@ -19,7 +20,7 @@ def reset(client):
     users.get_by_username.side_effect = lambda u: user if u == "dana" else None
     users.get_all.return_value = []
     service = SecurityService(users, MagicMock(), MagicMock(), MagicMock(), MagicMock())
-    service._reset_codes = {}
+    service._reset_codes = MemoryResetCodes()
     sent = []
     env = SimpleNamespace(client=client, service=service, users=users, sent=sent, configured=True, debug=False)
     with patch("app.modules.security.routes.security_service", service), \
@@ -75,6 +76,21 @@ def test_code_is_burned_after_too_many_guesses(reset):
         assert _post(reset, path, code=_wrong(code), **extra).status_code == 400
     assert _post(reset, "reset-password-with-code", code=code, new_password="new-pass-1").status_code == 400
     reset.users.update_password_hash.assert_not_called()
+
+
+def test_a_right_code_does_not_use_up_a_guess(reset):
+    _post(reset, "forgot-password")
+    code = reset.sent[0][1]
+    for _ in range(services_module.MAX_RESET_ATTEMPTS - 1):
+        assert _post(reset, "verify-code", code=_wrong(code)).status_code == 400
+    assert _post(reset, "verify-code", code=code).status_code == 200
+    assert _post(reset, "reset-password-with-code", code=code, new_password="new-pass-1").status_code == 200
+
+
+def test_expired_code_is_refused(reset):
+    _post(reset, "forgot-password")
+    reset.service._reset_codes["u1"]["expires_at"] -= services_module.RESET_CODE_LIFETIME * 2
+    assert _post(reset, "verify-code", code=reset.sent[0][1]).status_code == 400
 
 
 def test_requesting_new_codes_is_limited(reset):

@@ -1113,3 +1113,11 @@ ALTER TABLE support.feedback_reports
     ADD COLUMN IF NOT EXISTS end_date DATE,
     ADD COLUMN IF NOT EXISTS access_duration VARCHAR(20),
     ADD COLUMN IF NOT EXISTS access_expires_at TIMESTAMPTZ;
+
+
+-- Password reset codes, shared by all server instances. Only a hash of the code is kept.
+CREATE TABLE IF NOT EXISTS security.password_reset_codes (
+    user_id TEXT PRIMARY KEY,
+    state JSONB NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);

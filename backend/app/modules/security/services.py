@@ -5,6 +5,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
+from app.modules.security.reset_codes import ResetCodeStore, hash_code
 from app.modules.security.models import User, UserSession, UserLoginHistory
 from app.modules.security.repositories import (
     UserRepository, 
@@ -339,9 +340,9 @@ class SecurityService:
         )
         return True, "הסיסמה שונתה בהצלחה. כל החיבורים הקודמים נותקו."
 
-    # Verification codes by user id: {code, expires_at, attempts, requests}.
-    # Held in process memory, so codes are not shared between several server workers.
-    _reset_codes = {}
+    # Verification state by user id: {code (hash), expires_at, attempts, requests}.
+    # In the database, so every server instance sees the same codes.
+    _reset_codes = ResetCodeStore()
 
     def _find_reset_user(self, identifier: str) -> Optional[User]:
         clean = (identifier or "").strip().lower()
@@ -371,7 +372,7 @@ class SecurityService:
 
         code = f"{secrets.randbelow(1_000_000):06d}"
         self._reset_codes[str(user.id)] = {
-            "code": code,
+            "code": hash_code(code),
             "expires_at": now + RESET_CODE_LIFETIME,
             "attempts": 0,
             "requests": requests + [now],
@@ -384,21 +385,19 @@ class SecurityService:
     def _check_reset_code(self, email: str, code: str) -> Tuple[Optional[User], str]:
         """Returns the user when the code is right. A code dies after MAX_RESET_ATTEMPTS wrong guesses."""
         user = self._find_reset_user(email)
-        stored = self._reset_codes.get(str(user.id)) if user else None
-        if not stored or not stored["code"]:
+        stored = self._reset_codes.take_attempt(str(user.id), MAX_RESET_ATTEMPTS) if user else None
+        if not stored:
             return None, "לא נמצאה בקשת איפוס פעילה. נא לבקש קוד חדש."
 
         if _utc_now() > stored["expires_at"]:
-            stored["code"] = None
             return None, "קוד האימות פג תוקף. נא לבקש קוד חדש."
 
-        if not secrets.compare_digest(stored["code"].encode(), (code or "").strip().encode()):
-            stored["attempts"] += 1
+        if not secrets.compare_digest(stored["code"], hash_code(code)):
             if stored["attempts"] >= MAX_RESET_ATTEMPTS:
-                stored["code"] = None
                 return None, "יותר מדי ניסיונות שגויים. נא לבקש קוד חדש."
             return None, "קוד אימות שגוי"
 
+        self._reset_codes.return_attempt(str(user.id))
         return user, "הקוד אומת בהצלחה"
 
     def verify_reset_code(self, email: str, code: str) -> Tuple[bool, str]:

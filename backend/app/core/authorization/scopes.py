@@ -68,6 +68,8 @@ def resolve_access_scope(user_id: str, tenant_id: str, claims: Optional[dict] = 
         "analytics.view",
         "organization.view",
         "transfers.view",
+        "transfers.request",
+        "transfers.approve",
     ]
 
     support_perms = [

@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, EmailStr, field_validator, model_validato
 from typing import Optional, List, Any
 import re
 from datetime import datetime
+from uuid import uuid4
 
 def is_valid_israeli_phone(phone: str) -> bool:
     if not phone or not phone.strip():
@@ -53,7 +54,7 @@ class EmployeeCreateRequest(BaseModel):
     def alias_and_fallback_fields(cls, data: Any) -> Any:
         if isinstance(data, dict):
             if not data.get("employee_number"):
-                data["employee_number"] = str(data.get("personal_id") or data.get("username") or f"emp_{int(datetime.now().timestamp())}")
+                data["employee_number"] = str(data.get("personal_id") or data.get("username") or f"emp_{uuid4().hex[:10]}")
             if not data.get("birthdate"):
                 data["birthdate"] = str(data.get("birth_date") or "1990-01-01")
             if not data.get("phone"):

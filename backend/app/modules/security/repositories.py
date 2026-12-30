@@ -650,6 +650,11 @@ class UserPreferenceRepository:
                     disp_prefs.pop("availability_statuses", None)
                     merged.pop("availability_statuses", None)
             merged["display_preferences"] = disp_prefs
+            toggles = dict(merged.get("notification_preferences") or {})
+            for k in ["notif_sick_leave", "notif_transfers", "notif_morning_report"]:
+                if k in (data or {}):
+                    toggles[k] = bool(data[k])
+            merged["notification_preferences"] = toggles
 
             with get_db_connection() as conn:
                 with conn.cursor() as cur:

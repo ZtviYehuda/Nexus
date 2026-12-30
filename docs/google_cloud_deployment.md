@@ -67,6 +67,7 @@ instances can serve the same conversation.
 | Area | Limit |
 |---|---|
 | Feedback screenshots | Stored on the instance's own disk; lost when Cloud Run replaces it |
-| Forgot-password codes | Held in one instance's memory, so a code can fail with several instances; needs SMTP settings as well |
+| Forgot-password codes | Need SMTP settings, and `database/migrations/005_statuses_and_reset_codes.sql` on an existing database |
+| Reminders | Sent while someone has the app open; otherwise a scheduler must call the backend with `JOBS_TOKEN` (see `infra/README.md`) |
 | WhatsApp | The image is built but not deployed; it needs a machine that stays on |
 | Phone notifications | Need HTTPS (Cloud Run provides it) and the user's permission in the browser |

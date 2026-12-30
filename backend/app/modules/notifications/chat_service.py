@@ -387,11 +387,13 @@ def send_message(user_id: str, tenant_id: str, recipient_ids: Iterable[Any], tex
         body=text if len(text) <= 180 else text[:177] + "...",
         url=f"/messaging?tab=messages&contact_id={sender['id']}",
         tag=f"chat-{sender['id']}",
+        # The bell alert of each copy, so an open app does not show the message twice
+        tags={person["id"]: f"msg-{message['id']}" for person, message in zip(recipients.values(), sent)},
     )
     return sent
 
 
-def _notify_devices(people: Iterable[Dict[str, Any]], **payload) -> None:
+def _notify_devices(people: Iterable[Dict[str, Any]], tags: Optional[Dict[str, str]] = None, **payload) -> None:
     """
     Sends Web Push before the response goes out, for at most PUSH_WAIT_SECONDS.
 
@@ -400,7 +402,8 @@ def _notify_devices(people: Iterable[Dict[str, Any]], **payload) -> None:
     """
     def push(person):
         try:
-            send_push_to_user(list(person["aliases"]), **payload)
+            own = {**payload, "tag": tags[person["id"]]} if tags and person["id"] in tags else payload
+            send_push_to_user(list(person["aliases"]), **own)
         except Exception as err:
             logger.warning(f"Chat push failed for {person['id']}: {err}")
 

@@ -11,7 +11,6 @@ from app.modules.transfers.services import TransfersService
 from app.modules.transfers.schemas import TransferCreateRequest, TransferResponse
 from app.core.authorization import require_permission, ScopeType, AccessDeniedError
 from app.core.responses import ApiResponse
-from app.modules.notifications.services import NotificationService # Resolve dependency
 
 logger = logging.getLogger("nexus.modules.transfers.routes")
 
@@ -24,18 +23,12 @@ org_repo = OrganizationRepository()
 history_repo = EmployeeHistoryRepository()
 audit_repo = AuditLogRepository()
 
-# Notifications service initialization
-from app.modules.notifications.repositories import NotificationRepository
-notif_repo = NotificationRepository()
-notif_service = NotificationService(notification_repo=notif_repo)
-
 transfers_service = TransfersService(
     transfer_repo=transfer_repo,
     employee_repo=employee_repo,
     org_repo=org_repo,
     history_repo=history_repo,
-    audit_repo=audit_repo,
-    notification_service=notif_service
+    audit_repo=audit_repo
 )
 
 @transfers_bp.route("/transfers", methods=["GET"])

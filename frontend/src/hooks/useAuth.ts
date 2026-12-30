@@ -3,6 +3,7 @@ import apiClient from "@/config/api.client";
 import * as endpoints from "@/config/auth.endpoints";
 import type { AuthUser, LoginResponse } from "@/types/auth.types";
 import { extractErrorMessage } from "@/lib/utils";
+import { removePushSubscription } from "@/lib/pushNotifications";
 
 export const useAuth = () => {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -92,7 +93,9 @@ export const useAuth = () => {
   };
 
   // Logout Function
-  const logout = (hard: boolean = false) => {
+  const logout = async (hard: boolean = false) => {
+    // Needs the token, so before it is removed. A slow network must not block leaving.
+    await Promise.race([removePushSubscription(), new Promise((resolve) => setTimeout(resolve, 2000))]);
     if (!hard && user) {
       localStorage.setItem(
         "locked_user",

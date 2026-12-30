@@ -37,6 +37,8 @@ _PUBLIC_PATTERNS = [
     re.compile(r"^(/api)?/static/uploads/screenshots/"),
     # Web Push public key is public by definition
     re.compile(r"^/api/notifications/push/vapid-public-key/?$"),
+    # Reminder cron: protected by its own X-Jobs-Token header, not a user token
+    re.compile(r"^/api/notifications/jobs/run/?$"),
     # WebAuthn (biometric) login ceremony happens before a token exists
     re.compile(r"^/api/(auth/|security/)?webauthn/login/"),
 ]

@@ -10,7 +10,7 @@ logger = logging.getLogger("nexus.core.authorization.policies")
 def match_permission(user_perms: List[str], required_perm: str) -> bool:
     """Matches permission codes supporting exact matches and trailing wildcard patterns (e.g. employees.*)."""
     for perm in user_perms:
-        if perm == required_perm:
+        if perm == "*" or perm == required_perm:
             return True
         if perm.endswith(".*"):
             prefix = perm[:-2] # "employees" from "employees.*"
