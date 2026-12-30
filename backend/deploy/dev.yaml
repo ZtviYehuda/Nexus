@@ -65,7 +65,8 @@ spec:
               value: '8'
             - name: DB_MAX_CONNECTIONS
               value: '10'
-            # Load docker/postgres.init.sql into the database if it is empty (first start).
+            # On start: load docker/postgres.init.sql if the database is empty, then apply
+            # the database/migrations files that have not run yet.
             - name: DB_AUTO_INIT
               value: 'true'
             - name: USE_GCS
