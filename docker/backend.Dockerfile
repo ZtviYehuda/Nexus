@@ -31,6 +31,8 @@ COPY backend/ /app/
 
 # Schema loaded into an empty database on first start (DB_AUTO_INIT=true)
 COPY docker/postgres.init.sql /app/schema/init.sql
+# Applied to an existing database on start, each file once (DB_AUTO_INIT=true)
+COPY database/migrations/ /app/schema/migrations/
 
 # Run as an unprivileged user. It owns only the folders the app writes to:
 # feedback screenshots (app/uploads), the terms log (data) and local reports (/storage).

@@ -44,7 +44,9 @@ The browser only talks to the frontend address, so login cookies work without CO
 ## Existing database
 
 The script loads the tables only when it creates the instance. For a database that already holds
-data, run the files in `database/migrations/` in order. All of them can be run again safely.
+data, set `DB_AUTO_INIT=true` on the backend: it applies the files in `database/migrations/` that have
+not run yet on every start and records them in `core.schema_migrations`. Without it, run them by hand
+in order. All of them can be run again safely.
 
 After changing `database/schema/`, run `python database/build_init.py`; a test fails if
 `docker/postgres.init.sql` is out of date.

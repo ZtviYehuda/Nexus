@@ -35,6 +35,16 @@ The backend loads `docker/postgres.init.sql` into an empty database on its first
 inside the VPC. The first admin is `admin`; its password is the secret `BOOTSTRAP_ADMIN_PASSWORD`, given to the
 backend as `INITIAL_ADMIN_PASSWORD`, and must be changed at first login.
 
+On every start the backend then applies the files in `database/migrations/` that are not yet in
+`core.schema_migrations`, in name order, one transaction each. If one fails, it is rolled back, the
+new revision does not start and the previous one keeps serving; the log names the file.
+
+Adding a migration: put `NNN_name.sql` in `database/migrations/` and make the same change in
+`database/schema/`. It must be safe to run again (new databases already have the change), and must
+not contain `BEGIN` / `COMMIT` or `CREATE INDEX CONCURRENTLY`. Do not edit or rename a file that was
+released. The database user must own the tables: if some migrations were run by hand as another user,
+transfer the ownership first (`ALTER TABLE ... OWNER TO`).
+
 `docker/postgres.init.sql` is generated from `database/schema/*.sql` by `database/build_init.py`
 (a test checks they match). The `backend-schema` CI job proves it loads on PostgreSQL 16 in one
 transaction.

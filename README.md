@@ -55,7 +55,8 @@ cd frontend && npx tsc -b && npm run lint
 - Five failed logins lock an account for 15 minutes.
 - Password reset by email needs `SMTP_HOST` / `SMTP_USER`. Without them it is disabled in production;
   in development the code is written to the backend log, never to the response.
-- Existing databases: run the files in `database/migrations/` in order.
+- Existing databases: with `DB_AUTO_INIT=true` (set in docker-compose and on Cloud Run) the backend applies new
+  files from `database/migrations/` on start. Otherwise run them by hand, in order.
 - Cross-origin access is limited to `CORS_ORIGINS` (see `.env.example`).
 
 More detail: [docs/installation_guide.md](docs/installation_guide.md),
