@@ -85,7 +85,6 @@ export default function StatusHistoryList({
   }, [history, selectedDate]);
 
   const CustomDayButton = useMemo(() => {
-    // eslint-disable-next-line react/display-name
     return (props: DayButtonProps) => {
       const { day } = props;
       // Check for status log on this day

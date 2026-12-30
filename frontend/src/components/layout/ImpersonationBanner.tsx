@@ -13,7 +13,6 @@ export const ImpersonationBanner = () => {
     user &&
     !user.is_admin &&
     user.username !== "admin" &&
-    // @ts-ignore
     (user.is_impersonated || localStorage.getItem("admin_token"))
   );
 

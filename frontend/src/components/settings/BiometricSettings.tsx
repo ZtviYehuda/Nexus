@@ -33,11 +33,6 @@ export function BiometricSettings() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
-  useEffect(() => {
-    checkSupport();
-    loadCredentials();
-  }, []);
-
   const checkSupport = async () => {
     const supported = isWebAuthnSupported();
     setIsSupported(supported);
@@ -54,6 +49,11 @@ export function BiometricSettings() {
     setCredentials(creds);
     setIsLoading(false);
   };
+
+  useEffect(() => {
+    checkSupport();
+    loadCredentials();
+  }, []);
 
   const handleRegister = async () => {
     setIsRegistering(true);

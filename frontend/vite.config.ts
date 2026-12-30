@@ -126,7 +126,6 @@ export default defineConfig(({ mode }) => {
       force: false,
     },
 
-    // @ts-ignore: Vitest test config recognized at runtime
     test: {
       environment: "jsdom",
       globals: true,

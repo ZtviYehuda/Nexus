@@ -32,6 +32,17 @@ interface TourGuideOverlayProps {
   onCloseCompletion?: () => void;
 }
 
+const SPARKLE_COUNT = 12;
+
+/** Random path of one completion-screen sparkle, picked once so a re-render does not restart it. */
+const createSparkle = () => ({
+  startX: `${20 + Math.random() * 60}%`,
+  startY: `${20 + Math.random() * 60}%`,
+  path: [`${30 + Math.random() * 40}%`, `${10 + Math.random() * 20}%`],
+  duration: 2.5 + Math.random() * 2,
+  delay: Math.random() * 3,
+});
+
 export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
   steps,
   currentStepIndex,
@@ -44,6 +55,7 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
   onCloseCompletion
 }) => {
   const [elementRects, setElementRects] = useState<DOMRect[]>([]);
+  const [sparkles] = useState(() => Array.from({ length: SPARKLE_COUNT }, createSparkle));
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
   const [isVisible, setIsVisible] = useState(false);
@@ -186,24 +198,24 @@ export const TourGuideOverlay: React.FC<TourGuideOverlayProps> = ({
         />
 
         {/* Floating sparkle particles */}
-        {[...Array(12)].map((_, i) => (
+        {sparkles.map((sparkle, i) => (
           <motion.div
             key={i}
             initial={{ 
               opacity: 0,
-              x: `${20 + Math.random() * 60}%`,
-              y: `${20 + Math.random() * 60}%`,
+              x: sparkle.startX,
+              y: sparkle.startY,
               scale: 0
             }}
             animate={{ 
               opacity: [0, 0.7, 0],
               scale: [0, 1, 0],
-              y: [`${30 + Math.random() * 40}%`, `${10 + Math.random() * 20}%`]
+              y: sparkle.path
             }}
             transition={{ 
-              duration: 2.5 + Math.random() * 2,
+              duration: sparkle.duration,
               repeat: Infinity,
-              delay: Math.random() * 3,
+              delay: sparkle.delay,
               ease: 'easeOut'
             }}
             className="absolute pointer-events-none"

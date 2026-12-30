@@ -6,9 +6,7 @@ const START_EVENT = "start-system-tour";
 const offerKey = (userId: string | number) => `nexus_tour_offer_seen_${userId}`;
 
 /** Starts the full guided tour (handled by GlobalAiSupport). */
-// eslint-disable-next-line react-refresh/only-export-components
 export const startSystemTour = () => window.dispatchEvent(new Event(START_EVENT));
-// eslint-disable-next-line react-refresh/only-export-components
 export const SYSTEM_TOUR_EVENT = START_EVENT;
 
 /**
